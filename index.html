@@ -1365,7 +1365,8 @@ function vRestOrders(){
     var acts='';
     var mvB=o.dest==='room'||o.room?mvBtn(o).replace('data-v="mv-item"','data-v="mv-item" data-b="rest"'):'';
     if(o.st==='ready'&&canServe)acts='<button class="btn b-ok" data-a="served" data-id="'+h(o.id)+'">'+ICON.check+' استلمته واتقدّم</button>';
-    if(o.st==='new'&&canServe)acts='<button class="btn b-warn" style="min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">إلغاء الطلب</button>';
+    if(o.st==='new'&&isRestMgr())acts='<button class="btn b-warn" style="min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">إلغاء الطلب</button>';
+    else if(o.st==='new'&&canServe)acts='<span class="sub" style="text-align:center">إلغاء الطلب من المدير بس</span>';
     else if((o.st==='prep'||o.st==='ready'||o.st==='served')&&!o.void&&isRestMgr())acts+=(S.p.ocx===o.id?'<div class="row" style="gap:8px"><span class="sub grow" style="color:var(--warn);font-weight:700">الطلب اتحضّر · تلغيه وتشيله من الحساب؟</span><button class="btn b-warn" style="width:auto;min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">أيوه، إلغاء</button><button class="btn b-line" style="width:auto;min-height:44px" data-a="ocxOff">لأ</button></div>':'<button class="btn b-line" style="min-height:40px;color:var(--warn)" data-a="ocxOn" data-id="'+h(o.id)+'">إلغاء (مدير)</button>');
     else if(o.st==='prep'&&canServe)acts+='<span class="sub" style="text-align:center">المطبخ بدأ يحضّر · الإلغاء من المدير بس</span>';
     return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+h(wname(o.by))+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
@@ -3009,9 +3010,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.29.7';
+var APP_VER='2026.11.29.8';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v60';
+var APP_LABEL='v61';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3434,7 +3435,7 @@ app.addEventListener('click',function(ev){
     Promise.all(CL.map(function(x){return db.collection('orders').doc(x.id).update({paid:true});})).then(function(){flash('✓ شيك ترابيزة '+co1.table+' اتقفل · الطلب الجاي هيفتح شيك جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'ما اتقفلش · لازم كل الطلبات تكون اتقدّمت الأول، أو المدير يقفله':'ما اتقفلش، اتأكد من النت وجرّب تاني');});render();return;}
   if(a==='ocxOff'){S.p.ocx=null;render();return;}
   if(a==='oCancel'){var ok4=ordById(b.dataset.id);if(!ok4)return;
-    if(ok4.st!=='new'&&!isRestMgr()){flash('الطلب اتحضّر · الإلغاء من المدير بس');return;}
+    if(!isRestMgr()){flash('إلغاء الطلب من المدير بس');return;}
     if(ok4.st==='cancel')return;
     ordUpd(ok4.id,{st:'cancel',paid:true,cancelAt:now,cancelBy:S.uid});S.p.ocx=null;
     if(ok4.st!=='new'&&ok4.room)logEv('void',ok4.room,{amount:ok4.total,reason:'إلغاء طلب بعد التحضير',what:'مطعم'});flash('طلب #'+ok4.no+' اتلغى',waFor(kitchenStaff(),'اتلغى طلب #'+ok4.no+' · '+destTxt(ok4)));return;}
