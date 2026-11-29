@@ -554,7 +554,7 @@ function planForm(no){var A=S.planAsk,r=room(no)||{},up=PLAN_RANK[A.to]>PLAN_RAN
    (S.err?'<p class="err" role="alert">'+h(S.err)+'</p>':'')+
    '<div class="row" style="gap:8px"><button class="btn b-main grow" data-a="planOk" data-n="'+no+'">تأكيد التغيير</button><button class="btn b-line" style="width:auto" data-a="planNo">إلغاء</button></div></div>';}
 function planTot(){var el=document.getElementById('pl_tot');if(!el)return;var c=planCalc();el.textContent='الإجمالي: '+money(c.total)+(c.disc?' (بدل '+money(c.full)+' · خصم '+c.disc+'%)':'')+' · '+c.px+' فرد × '+c.nt+' ليلة';}
-document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#planForm'))planTot();});
+document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#planForm'))planTot();if(e.target&&e.target.id==='otable')otHint();});
 function isAdminU(){return myRole()==='admin';}
 function isRestMgr(){return myRole()==='admin'||myRole()==='restm'||myRole()==='shiftm';}
 
@@ -1171,7 +1171,7 @@ function vRestCart(){
         return '<button class="check" style="border:2px solid '+(S.draft.bb?'var(--ok)':'var(--line)')+';width:100%;text-align:start" data-a="bbToggle" aria-pressed="'+!!S.draft.bb+'"><span><b>'+t+'</b><br><span class="sub">'+sub+'</span></span><span class="chip '+(S.draft.bb?'c-ok':'c-grey')+'">'+(S.draft.bb?'✓ مشمول':'بيتحسب')+'</span></button>';})():'');
     extra+='<span class="ttl">التوصيل فين؟</span><div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+PLACES.map(function(x){var on=(S.draft.place||'room')===x[0];return '<button class="pick" data-a="ordPlace" data-p="'+x[0]+'" aria-pressed="'+on+'">'+x[2]+'</button>';}).join('')+'</div>';
   }else if(d==='table'){
-    extra='<label class="f" for="otable">رقم الترابيزة<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10"></label><span class="sub">الدفع نقدي</span>';
+    extra='<label class="f" for="otable">رقم الترابيزة<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10"></label><span id="otHint" role="status" style="display:none;padding:10px;border-radius:10px;background:#FFF4DB;color:#6A4A06;font-weight:800"></span><span class="sub">الدفع نقدي · الشيك بيفضل مفتوح لحد ما تقفله من «طلبات المطعم»</span>';
   }else if(d==='co'){
     extra='<span class="sub">الحساب بيتسجّل على الشركة وبيتحاسب آخر الشهر</span><div class="picks" style="grid-template-columns:1fr 1fr">'+coList().map(function(c){return '<button class="pick" style="min-height:52px" data-a="pickCo" data-k="'+h(c.id)+'" aria-pressed="'+(S.draft.co===c.id)+'"><b>'+h(c.name)+'</b></button>';}).join('')+'</div><label class="f" for="otable">رقم الترابيزة (اختياري)<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10"></label>';
   }else extra='<span class="sub">الدفع نقدي</span>';
@@ -1350,9 +1350,14 @@ function salesXls(){var R=S.sales;if(!R||!R.rows)return;loadXLSX().then(function
   var s3=[['التاريخ','الساعة','رقم','المكان','الأصناف','الأصناف $','الخدمة $','الضريبة $','الإجمالي $','الدفع','بواسطة']].concat(rows.map(function(x){var o=x.o;return [o.d,hm(o.at),o.no||'',x.where,(o.items||[]).map(function(i){return i.q+'× '+i.n+(+i.p>0?'':' (مجاني)');}).join('، '),x.sub,x.svc,x.vat,x.total,x.pay,wname(o.by)||''];}));
   [[s1,'الملخص'],[s2,'الأصناف'],[s3,'الأوردرات']].forEach(function(z){var ws=X.utils.aoa_to_sheet(z[0]);ws['!cols']=z[0][0].map(function(){return {wch:18};});X.utils.book_append_sheet(wb,ws,z[1]);});
   X.writeFile(wb,'مبيعات-المطعم-'+R.from+(R.to!==R.from?'_'+R.to:'')+'.xlsx');}).catch(function(){flash('ما قدرتش أعمل ملف الإكسل، اتأكد من النت');});}
+function chkBox(o){var open=o.dest==='table'&&o.paid===false,L=tblOrders(o,1),n=L.length;
+  var head=o.dest==='table'?'<span class="chip '+(open?'c-warn':'c-grey')+'" style="align-self:flex-start">'+(open?'🧾 شيك مفتوح · ترابيزة '+h(o.table)+(n>1?' · '+n+' طلبات · '+money(billSum(L)):''):'✓ الشيك اتقفل')+'</span>':'';
+  var pr='<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button>'+(o.table&&n>1?'<button class="btn b-main" style="min-height:44px" data-a="tblPrint" data-all="1" data-id="'+h(o.id)+'">🖨️ اطبع الشيك كله · '+n+' طلبات</button>':'')+'</div>';
+  var last=!L.length||L[L.length-1].id===o.id;if(!last)pr='<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button></div>';var cl='';if(open&&last){var k=chkOf(o);cl=S.p.chkc===k?'<div class="row" style="gap:8px"><span class="sub grow" style="font-weight:700">تقفل شيك ترابيزة '+h(o.table)+'؟ ('+money(billSum(L))+' اتدفعت)</span><button class="btn b-ok" style="width:auto;min-height:44px" data-a="chkClose" data-id="'+h(o.id)+'">أيوه، اقفله</button><button class="btn b-line" style="width:auto;min-height:44px" data-a="chkOff">لا</button></div>':'<button class="btn b-ok" style="min-height:44px" data-a="chkAsk" data-id="'+h(o.id)+'">✓ اقفل الشيك · اتدفع '+money(billSum(L))+'</button>';}
+  return head+pr+cl;}
 function vRestOrders(){
   var t=today();
-  var list=S.orders.filter(function(o){return isFood(o)&&(o.d===t||o.st==='new'||o.st==='prep'||o.st==='ready');}).sort(function(a,b){return b.at-a.at;});
+  var list=S.orders.filter(function(o){return isFood(o)&&(o.d===t||o.st==='new'||o.st==='prep'||o.st==='ready'||(o.dest==='table'&&o.paid===false&&o.st!=='cancel'));}).sort(function(a,b){return b.at-a.at;});
   var live=list.filter(function(o){return o.st!=='cancel';});
   var tot=live.filter(function(o){return o.d===t;}).reduce(function(s,o){return s+(o.total||0);},0);
   var canServe=has('rest')||has('rec');
@@ -1365,7 +1370,7 @@ function vRestOrders(){
     else if(o.st==='prep'&&canServe)acts+='<span class="sub" style="text-align:center">المطبخ بدأ يحضّر · الإلغاء من المدير بس</span>';
     return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+h(wname(o.by))+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
      '<div class="items" style="font-size:14px">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note">'+h(o.note)+'</span>':'')+
-     '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+(mvB?'<div class="row" style="justify-content:flex-end">'+mvB+'</div>':'')+(o.st!=='cancel'&&o.dest!=='room'&&canServe?'<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button>'+(o.table&&tblOrders(o,1).length>1?'<button class="btn b-main" style="min-height:44px" data-a="tblPrint" data-all="1" data-id="'+h(o.id)+'">🖨️ حساب ترابيزة '+h(o.table)+' كله · '+tblOrders(o,1).length+' طلبات</button>':'')+'</div>':'')+'</div>';}).join(''):'<p class="empty">مفيش طلبات النهارده</p>';
+     '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+(mvB?'<div class="row" style="justify-content:flex-end">'+mvB+'</div>':'')+(o.st!=='cancel'&&o.dest!=='room'&&canServe?chkBox(o):'')+'</div>';}).join(''):'<p class="empty">مفيش طلبات النهارده</p>';
   var back=(has('rest')||has('rec'))?'rest':homeOf();
   return top('طلبات المطعم',fmt(t),back,canServe?'<button class="ib on" data-a="go" data-v="rest" aria-label="طلب جديد"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>':'')+
    '<div class="stack">'+toastHtml()+(S.prMsg&&S.view==='rest-orders'?'<p role="status" style="margin:0;padding:10px;border-radius:10px;font-weight:700;background:'+(S.prMsg.ok?'var(--ok-bg,#E7F6EC);color:var(--ok)':'var(--warn-bg);color:var(--warn)')+'">'+h(S.prMsg.t)+'</p>':'')+'<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat c-soft"><b>'+live.filter(function(o){return o.d===t;}).length+'</b><span>طلب النهارده</span></div><div class="stat c-ok"><b class="money">'+money(tot)+'</b><span>إجمالي النهارده</span></div></div>'+body+'</div>';
@@ -2532,7 +2537,12 @@ function rcptPrint(build){
     f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:80mm '+hmm+'mm;margin:0}html,body{margin:0;padding:0;background:#fff;width:80mm}img{display:block;width:72mm;height:auto;margin:2mm 4mm 0 4mm;image-rendering:pixelated}</style></head><body><img src="'+u+'"></body></html>';
     f.onload=function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){window.print();}},150);};document.body.appendChild(f);});}
 function hmEn(ts){var d=new Date(ts),hh=d.getHours(),mm=d.getMinutes();return ((hh%12)||12)+':'+(mm<10?'0':'')+mm+(hh<12?' AM':' PM');}
-function tblOrders(o,all){if(!all)return [o];return S.orders.filter(function(x){return x.st!=='cancel'&&!x.void&&x.dest===o.dest&&String(x.table||'')===String(o.table||'')&&(x.dest!=='co'||x.co===o.co)&&x.d===o.d;}).sort(function(a,b){return a.at-b.at;});}
+// one open check per table: table orders stay unpaid (paid:false) until the check is closed · new orders for the same table join that check
+function openChk(tb){tb=String(tb||'').trim();if(!tb)return null;var L=S.orders.filter(function(x){return x.dest==='table'&&String(x.table||'').trim()===tb&&x.paid===false&&x.st!=='cancel'&&!x.void&&x.at>Date.now()-20*3600000;}).sort(function(a,b){return a.at-b.at;});if(!L.length)return null;return {id:L[0].chk||L[0].id,list:L,no:L[0].no};}
+function chkOf(o){return o.chk||o.id;}
+function chkOrders(o){var k=chkOf(o);return S.orders.filter(function(x){return x.dest==='table'&&chkOf(x)===k&&x.st!=='cancel'&&!x.void;}).sort(function(a,b){return a.at-b.at;});}
+function otHint(){var el=document.getElementById('otHint'),inp=document.getElementById('otable');if(!el||!inp)return;var c=openChk(inp.value);el.innerHTML=c?'🧾 ترابيزة '+h(inp.value.trim())+' عليها شيك مفتوح ('+c.list.length+' طلب · '+money(billSum(c.list))+') · الطلب ده هيتضاف على نفس الشيك':'';el.style.display=c?'block':'none';}
+function tblOrders(o,all){if(!all)return [o];if(o.dest==='table'&&(o.paid===false||o.chk))return chkOrders(o);return S.orders.filter(function(x){return x.st!=='cancel'&&!x.void&&x.dest===o.dest&&String(x.table||'')===String(o.table||'')&&(x.dest!=='co'||x.co===o.co)&&x.d===o.d;}).sort(function(a,b){return a.at-b.at;});}
 function tblCanvas(L,img){var K=2,W=576,c=document.createElement('canvas'),x=c.getContext('2d'),pad=14,y=8,ops=[],o0=L[0]||{};
   function wrap(t,font,max){x.font=font;var out=[],cur='';String(t).split(' ').forEach(function(w){var n=cur?cur+' '+w:w;if(x.measureText(n).width>max&&cur){out.push(cur);cur=w;}else cur=n;});if(cur)out.push(cur);return out;}
   function line(t,sz,b,al,right){var f=(b?'bold ':'')+(sz*K)+'px sans-serif';var rw=0;if(right){x.font=f;rw=x.measureText(right).width+16;}wrap(t,f,W-2*pad-rw).forEach(function(tt,i){ops.push(['t',tt,y+sz*K,f,al||'left',i===0?right:null]);y+=sz*K+8;});}
@@ -2999,9 +3009,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.29.6';
+var APP_VER='2026.11.29.7';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v59';
+var APP_LABEL='v60';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3186,7 +3196,7 @@ app.addEventListener('click',function(ev){
     var eg=cartEgp();if(eg>0){if(dd==='room'){S.err='الباقة بالجنيه مينفعش تتحمّل على حساب غرفة · اختار شركة أو ترابيزة';render();return;}o.egp=eg;}
     var du=((document.getElementById('odue')||{}).value||'').trim();if(/^\d{1,2}:\d{2}$/.test(du)){o.due=du;var dd0=new Date(),pp=du.split(':');dd0.setHours(+pp[0],+pp[1],0,0);if(dd0.getTime()<Date.now()-30*60000)dd0.setDate(dd0.getDate()+1);o.dueAt=dd0.getTime();}
     if(dd==='room'){var rn=S.draft.room;if(!rn||!META[rn]){S.err='اختار الغرفة';render();return;}if(room(rn).status!=='occ'){S.err='غرفة '+rn+' مش مشغولة · مينفعش يتحمّل عليها طلب';render();return;}o.room=rn;o.pay='room';o.paid=false;o.stayIn=room(rn).in||null;if(S.draft.place&&S.draft.place!=='room')o.place=S.draft.place;}
-    else if(dd==='table'){var tb=((document.getElementById('otable')||{}).value||'').trim();if(!tb){S.err='اكتب رقم الترابيزة';render();return;}o.table=tb.slice(0,10);o.pay='cash';o.paid=true;}
+    else if(dd==='table'){var tb=((document.getElementById('otable')||{}).value||'').trim();if(!tb){S.err='اكتب رقم الترابيزة';render();return;}o.table=tb.slice(0,10);o.pay='cash';o.paid=false;var oc=openChk(o.table);if(oc)o.chk=oc.id;}
     else if(dd==='co'){var cc=coById(S.draft.co);if(!cc){S.err='اختار الشركة';render();return;}o.co=cc.id;o.coName=cc.name;o.pay='co';o.paid=false;var tb2=((document.getElementById('otable')||{}).value||'').trim();if(tb2)o.table=tb2.slice(0,10);}
     else{o.pay='cash';o.paid=true;}
     o.no=S.orders.filter(function(x){return isFood(x)&&x.d===o.d;}).reduce(function(m,x){return Math.max(m,x.no||0);},0)+1;
@@ -3194,7 +3204,7 @@ app.addEventListener('click',function(ev){
     db.collection('orders').add(o).then(function(ref){pushEvt('order',ref&&ref.id);if(o.gq)gstatSet(o.gq,'new',o.no);if(prtUsed()){if(stationOn()){stDone[ref.id+':0']=1;prtSet(ref.id,o,'ok','');kitPrint(o,function(r){if(r!=='ok')prtSet(ref.id,o,'fail',('جهاز الطباعة: '+r).slice(0,120));});}else prtSet(ref.id,o,'none','');}}).catch(function(e){flash(e&&e.code==='permission-denied'?'الطلب ما اتبعتش · فيه تحديث ناقص في السيستم · بلّغ المدير':'الطلب ما اتبعتش، اتأكد من النت وجرّب تاني');});
     if(S.draft.greq)gqSet(S.draft.greq,'acc');
     S.cart={};S.draft={dest:dd,room:null,bb:false,co:dd==='co'?S.draft.co:null};S.err='';go('rest-orders');
-    flash('طلب #'+o.no+' ('+destTxt(o)+') اتبعت للمطبخ'+(o.pay==='room'?' واتسجّل على حساب الغرفة':o.pay==='co'?' واتسجّل على حساب الشركة':''),waFor(kitchenStaff(),'طلب جديد #'+o.no+' · '+destTxt(o)+'\n'+itemsTxt(o)+(o.note?'\nملاحظة: '+o.note:'')));return;
+    flash('طلب #'+o.no+' ('+destTxt(o)+') اتبعت للمطبخ'+(o.dest==='table'&&o.chk?' · 🧾 اتضاف على الشيك المفتوح للترابيزة':o.dest==='table'?' · 🧾 اتفتح شيك جديد للترابيزة':'')+(o.pay==='room'?' واتسجّل على حساب الغرفة':o.pay==='co'?' واتسجّل على حساب الشركة':''),waFor(kitchenStaff(),'طلب جديد #'+o.no+' · '+destTxt(o)+'\n'+itemsTxt(o)+(o.note?'\nملاحظة: '+o.note:'')));return;
   }
   if(a==='mq'){var mi=+b.dataset.i;S.mcart[mi]=Math.max(0,(S.mcart[mi]||0)+(+b.dataset.d));if(!S.mcart[mi])delete S.mcart[mi];render();return;}
   if(a==='mRoom'){if(room(no).status!=='occ'){S.err='غرفة '+no+' فاضية · مينفعش يتحمّل عليها حاجة';render();return;}S.mdraft.room=no;S.err='';render();return;}
@@ -3418,6 +3428,10 @@ app.addEventListener('click',function(ev){
     flash('طلب #'+ok2.no+' جاهز · اتبعت للويتر',waFor(waiters(),'طلب #'+ok2.no+' جاهز في المطبخ · '+destTxt(ok2)));return;}
   if(a==='served'){var ok3=ordById(b.dataset.id);if(!ok3)return;ordUpd(ok3.id,{st:'served',servedAt:now,servedBy:S.uid});gstatSet(ok3.gq,'served',ok3.no);flash('طلب #'+ok3.no+' اتقدّم');return;}
   if(a==='ocxOn'){S.p.ocx=b.dataset.id;render();return;}
+  if(a==='chkAsk'){var co0=S.orders.filter(function(x){return x.id===b.dataset.id;})[0];if(co0){S.p.chkc=chkOf(co0);render();}return;}
+  if(a==='chkOff'){S.p.chkc=null;render();return;}
+  if(a==='chkClose'){var co1=S.orders.filter(function(x){return x.id===b.dataset.id;})[0];if(!co1)return;var CL=chkOrders(co1).filter(function(x){return x.paid===false;});S.p.chkc=null;
+    Promise.all(CL.map(function(x){return db.collection('orders').doc(x.id).update({paid:true});})).then(function(){flash('✓ شيك ترابيزة '+co1.table+' اتقفل · الطلب الجاي هيفتح شيك جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'ما اتقفلش · لازم كل الطلبات تكون اتقدّمت الأول، أو المدير يقفله':'ما اتقفلش، اتأكد من النت وجرّب تاني');});render();return;}
   if(a==='ocxOff'){S.p.ocx=null;render();return;}
   if(a==='oCancel'){var ok4=ordById(b.dataset.id);if(!ok4)return;
     if(ok4.st!=='new'&&!isRestMgr()){flash('الطلب اتحضّر · الإلغاء من المدير بس');return;}
