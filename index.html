@@ -1365,10 +1365,10 @@ function vRestOrders(){
     else if(o.st==='prep'&&canServe)acts+='<span class="sub" style="text-align:center">المطبخ بدأ يحضّر · الإلغاء من المدير بس</span>';
     return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+h(wname(o.by))+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
      '<div class="items" style="font-size:14px">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note">'+h(o.note)+'</span>':'')+
-     '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+(mvB?'<div class="row" style="justify-content:flex-end">'+mvB+'</div>':'')+'</div>';}).join(''):'<p class="empty">مفيش طلبات النهارده</p>';
+     '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+(mvB?'<div class="row" style="justify-content:flex-end">'+mvB+'</div>':'')+(o.st!=='cancel'&&o.dest!=='room'&&canServe?'<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button>'+(o.table&&tblOrders(o,1).length>1?'<button class="btn b-main" style="min-height:44px" data-a="tblPrint" data-all="1" data-id="'+h(o.id)+'">🖨️ حساب ترابيزة '+h(o.table)+' كله · '+tblOrders(o,1).length+' طلبات</button>':'')+'</div>':'')+'</div>';}).join(''):'<p class="empty">مفيش طلبات النهارده</p>';
   var back=(has('rest')||has('rec'))?'rest':homeOf();
   return top('طلبات المطعم',fmt(t),back,canServe?'<button class="ib on" data-a="go" data-v="rest" aria-label="طلب جديد"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>':'')+
-   '<div class="stack">'+toastHtml()+'<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat c-soft"><b>'+live.filter(function(o){return o.d===t;}).length+'</b><span>طلب النهارده</span></div><div class="stat c-ok"><b class="money">'+money(tot)+'</b><span>إجمالي النهارده</span></div></div>'+body+'</div>';
+   '<div class="stack">'+toastHtml()+(S.prMsg&&S.view==='rest-orders'?'<p role="status" style="margin:0;padding:10px;border-radius:10px;font-weight:700;background:'+(S.prMsg.ok?'var(--ok-bg,#E7F6EC);color:var(--ok)':'var(--warn-bg);color:var(--warn)')+'">'+h(S.prMsg.t)+'</p>':'')+'<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat c-soft"><b>'+live.filter(function(o){return o.d===t;}).length+'</b><span>طلب النهارده</span></div><div class="stat c-ok"><b class="money">'+money(tot)+'</b><span>إجمالي النهارده</span></div></div>'+body+'</div>';
 }
 
 // ----- laundry -----
@@ -2521,6 +2521,38 @@ function invPrint(fb){var D=S.invData;if(!D)return;
   S.prMsg={t:'⏳ بيطبع على طابعة الاستقبال…'};render();
   logoImg(function(img){try{var id='i'+Date.now();printCb[id]=function(r){S.prMsg=r==='ok'?{ok:1,t:'✓ الفاتورة اتطبعت'}:{t:'✗ ما طبعتش · الموبايل مش شايف طابعة الاستقبال ('+r+')'};render();};
     VKApp.printRaw(S.printer.rec,9100,escpos(invCanvas(D,img)),id);}catch(e){S.prMsg={t:'✗ '+e};render();}});}
+// ----- table bill: same 80 mm receipt as the room statement, for one order or all of a table's orders today -----
+function rcptPrint(build){
+  if(invUsbOn()&&!(S.printer&&S.printer.rec)){S.prMsg={t:'⏳ بيطبع على طابعة الاستقبال…'};render();
+    logoImg(function(img){try{var id='t'+Date.now();printCb[id]=function(r){if(r==='ok'){S.prMsg={ok:1,t:'✓ الحساب اتطبع'};render();}else{S.prMsg={t:'✗ الطابعة ما ردتش ('+r+')'};render();}};VKApp.printRaw('usb',0,escpos(build(img)),id);}catch(e){S.prMsg={t:'✗ '+e};render();}});return;}
+  if(window.VKApp&&VKApp.printRaw&&S.printer&&S.printer.rec){S.prMsg={t:'⏳ بيطبع على طابعة الاستقبال…'};render();
+    logoImg(function(img){try{var id='t'+Date.now();printCb[id]=function(r){S.prMsg=r==='ok'?{ok:1,t:'✓ الحساب اتطبع'}:{t:'✗ ما طبعتش · الموبايل مش شايف طابعة الاستقبال ('+r+')'};render();};VKApp.printRaw(S.printer.rec,9100,escpos(build(img)),id);}catch(e){S.prMsg={t:'✗ '+e};render();}});return;}
+  logoImg(function(img){var c=build(img),u=c.toDataURL('image/png'),f=document.getElementById('rcptFrame');if(f)f.remove();f=document.createElement('iframe');f.id='rcptFrame';f.style.cssText='position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0';
+    var hmm=Math.ceil(c.height*72/c.width)+6;
+    f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>@page{size:80mm '+hmm+'mm;margin:0}html,body{margin:0;padding:0;background:#fff;width:80mm}img{display:block;width:72mm;height:auto;margin:2mm 4mm 0 4mm;image-rendering:pixelated}</style></head><body><img src="'+u+'"></body></html>';
+    f.onload=function(){setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print();}catch(e){window.print();}},150);};document.body.appendChild(f);});}
+function hmEn(ts){var d=new Date(ts),hh=d.getHours(),mm=d.getMinutes();return ((hh%12)||12)+':'+(mm<10?'0':'')+mm+(hh<12?' AM':' PM');}
+function tblOrders(o,all){if(!all)return [o];return S.orders.filter(function(x){return x.st!=='cancel'&&!x.void&&x.dest===o.dest&&String(x.table||'')===String(o.table||'')&&(x.dest!=='co'||x.co===o.co)&&x.d===o.d;}).sort(function(a,b){return a.at-b.at;});}
+function tblCanvas(L,img){var K=2,W=576,c=document.createElement('canvas'),x=c.getContext('2d'),pad=14,y=8,ops=[],o0=L[0]||{};
+  function wrap(t,font,max){x.font=font;var out=[],cur='';String(t).split(' ').forEach(function(w){var n=cur?cur+' '+w:w;if(x.measureText(n).width>max&&cur){out.push(cur);cur=w;}else cur=n;});if(cur)out.push(cur);return out;}
+  function line(t,sz,b,al,right){var f=(b?'bold ':'')+(sz*K)+'px sans-serif';var rw=0;if(right){x.font=f;rw=x.measureText(right).width+16;}wrap(t,f,W-2*pad-rw).forEach(function(tt,i){ops.push(['t',tt,y+sz*K,f,al||'left',i===0?right:null]);y+=sz*K+8;});}
+  function rule(th){ops.push(['r',y+4,th||2]);y+=14;}
+  if(img){var iw=img.width,ih=img.height;ops.push(['i',img,(W-iw)/2,y,iw,ih]);y+=ih+6;}
+  line('Giza, Egypt',26,0,'center');rule(3);line('RESTAURANT BILL',29,1,'center');line(fmtEn(o0.d||today())+'  ·  '+hmEn(Date.now()),22,0,'center');rule(3);
+  line((o0.dest==='co'?(o0.coName||'Company')+'  ·  ':'')+(o0.table?'Table '+o0.table:'Take away'),36,1);
+  if(L.length===1&&o0.no)line('Order #'+o0.no,28);rule(2);
+  var sub=0,svc=0,vat=0,tot=0,egp=0,allTx=true;
+  L.forEach(function(o){if(L.length>1)line('#'+(o.no||'')+'  ·  '+hmEn(o.at),24,1);
+    (o.items||[]).forEach(function(i){var a=r2((+i.p||0)*(+i.q||0));line(i.q+' x '+i.n,26,0,'left',a?money(a):'');});
+    var sb=r2((o.items||[]).reduce(function(s,i){return s+(+i.p||0)*(+i.q||0);},0));
+    if(o.tx){var t=taxB(sb);sub+=t.sub;svc+=t.svc;vat+=t.vat;tot+=t.total;}else{allTx=false;tot+=+o.total||0;sub+=+o.total||0;}
+    egp+=+o.egp||0;y+=4;});
+  sub=r2(sub);svc=r2(svc);vat=r2(vat);tot=r2(tot);rule(3);
+  if(tot&&allTx&&svc){line('Subtotal',30,0,'left',money(sub));line('Service 12%',30,0,'left',money(svc));line('VAT 14%',30,0,'left',money(vat));}
+  line('TOTAL',40,1,'left',amtEn(tot,egp));rule(2);line('Thank you!',28,1,'center');
+  c.width=W;c.height=y+16;x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#000';
+  ops.forEach(function(o){if(o[0]==='r'){x.fillRect(pad,o[1],W-2*pad,o[2]);return;}if(o[0]==='i'){x.imageSmoothingEnabled=false;x.drawImage(o[1],o[2],o[3],o[4],o[5]);return;}
+    x.font=o[3];x.direction='ltr';x.textAlign=o[4];var tx=o[4]==='center'?W/2:pad;x.fillText(o[1],tx,o[2]);x.lineWidth=1.5;x.strokeText(o[1],tx,o[2]);if(o[5]){x.textAlign='right';x.fillText(o[5],W-pad,o[2]);x.strokeText(o[5],W-pad,o[2]);}});return c;}
 function vMvItem(){var o=(S.bills.concat(S.orders)).filter(function(x){return x.id===S.p.id;})[0],back=S.p.back||'home';
   if(!o||!canMoveO(o))return top('نقل لغرفة تانية','',back)+'<div class="stack">'+toastHtml()+'<p class="empty">الطلب ده مينفعش يتنقل (اتدفع أو اتلغى)</p></div>';
   S.p.q=S.p.q||{};var Q=S.p.q,it=o.items||[],from=o.room,to=S.p.to||'';
@@ -2967,9 +2999,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.29.5';
+var APP_VER='2026.11.29.6';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v58';
+var APP_LABEL='v59';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3319,6 +3351,7 @@ app.addEventListener('click',function(ev){
   if(a==='apkGot'){try{localStorage.setItem('vkApk','1');}catch(e){}render();return;}
   if(a==='appInstall'){if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(function(){deferredInstall=null;render();});}return;}
   if(a==='invPrint'){invPrint();return;}
+  if(a==='tblPrint'){var to=S.orders.filter(function(x){return x.id===b.dataset.id;})[0];if(!to)return;var TL=tblOrders(to,b.dataset.all==='1');rcptPrint(function(img){return tblCanvas(TL,img);});return;}
   if(a==='restClose'){if(!canClose())return;var cl0=restClosed(),v0=cl0?false:Date.now();S.avail=Object.assign({},S.avail,{__closed:v0});render();
     db.collection('menu').doc('avail').set({off:{__closed:v0},by:S.uid,at:Date.now()},{merge:true}).then(function(){flash(cl0?'🔓 المطعم اتفتح · الزباين يقدروا يطلبوا':'🔒 المطعم اتقفل · الزباين مش هيقدروا يطلبوا من الـ QR لحد 7 الصبح');logEv('restClose',null,{reason:cl0?'فتح المطعم':'قفل المطعم بالليل'});}).catch(function(e){flash(e&&e.code==='permission-denied'?'ما اتسجّلش · فيه تحديث ناقص في السيستم · بلّغ المدير':'ما اتسجّلش، اتأكد من النت');});return;}
   if(a==='availT'){if(!canAvail())return;var an=b.dataset.k,on=!soldOut(an),up={};up['off.'+an.replace(/[.~*\/\[\]]/g,'_')]=on;var ob={};ob[an]=on;
