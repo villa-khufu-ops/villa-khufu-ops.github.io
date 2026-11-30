@@ -240,6 +240,31 @@ public class WebActivity extends Activity {
         @JavascriptInterface public void setup() {
             runOnUiThread(() -> startActivity(new Intent(WebActivity.this, MainActivity.class).putExtra("setup", true)));
         }
+        /** Share a picture straight to WhatsApp (or the share menu if WhatsApp is missing). */
+        @JavascriptInterface public void shareImage(String name, String b64, String text) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                    cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    if (Build.VERSION.SDK_INT >= 29) cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Villa Khufu");
+                    Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) { os.write(data); }
+                    Intent send = new Intent(Intent.ACTION_SEND).setType("image/jpeg")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (text != null && !text.isEmpty()) send.putExtra(Intent.EXTRA_TEXT, text);
+                    for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                        try { getPackageManager().getPackageInfo(pkg, 0);
+                              startActivity(new Intent(send).setPackage(pkg)); return; } catch (Exception ignored) { }
+                    }
+                    startActivity(Intent.createChooser(send, "ابعت الكارت"));
+                } catch (Exception e) {
+                    Toast.makeText(WebActivity.this, "ما اتبعتش: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }
         /** Excel/CSV reports: saved in the phone's Downloads, then opened. */
         @JavascriptInterface public void saveFile(String name, String b64, String mime) {
             runOnUiThread(() -> {

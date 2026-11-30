@@ -3043,9 +3043,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.30.4';
+var APP_VER='2026.11.30.5';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v65';
+var APP_LABEL='v66';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3462,9 +3462,12 @@ app.addEventListener('click',function(ev){
     flash('طلب #'+ok2.no+' جاهز · اتبعت للويتر',waFor(waiters(),'طلب #'+ok2.no+' جاهز في المطبخ · '+destTxt(ok2)));return;}
   if(a==='served'){var ok3=ordById(b.dataset.id);if(!ok3)return;ordUpd(ok3.id,{st:'served',servedAt:now,servedBy:S.uid});gstatSet(ok3.gq,'served',ok3.no);flash('طلب #'+ok3.no+' اتقدّم');return;}
   if(a==='partyLoad'){loadParty();return;}
-  if(a==='partyShare'){var cu='print/party-card.jpg?v='+APP_VER;fetch(cu).then(function(r){return r.blob();}).then(function(bl){var f=new File([bl],'Villa-Khufu-New-Years-Eve-2027.jpg',{type:'image/jpeg'});
-      if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:"🎉 New Year's Eve 2027 at Villa Khufu Pyramids · scan the code to book"}).catch(function(){});
-      window.open(cu,'_blank');flash('افتح الصورة، دوس عليها ضغطة طويلة واحفظها، وابعتها على واتساب');}).catch(function(){window.open(cu,'_blank');});return;}
+  if(a==='partyShare'){var cu='print/party-card.jpg?v='+APP_VER,txt="🎉 New Year's Eve 2027 at Villa Khufu Pyramids · scan the code to book";flash('⏳ بيجهّز الكارت…');
+    fetch(cu).then(function(r){return r.blob();}).then(function(bl){
+      if(window.VKApp&&VKApp.shareImage){var fr=new FileReader();fr.onload=function(){VKApp.shareImage('Villa-Khufu-New-Years-Eve-2027.jpg',String(fr.result).split(',')[1],txt);};fr.readAsDataURL(bl);return;}
+      var f=new File([bl],'Villa-Khufu-New-Years-Eve-2027.jpg',{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:txt}).catch(function(){});
+      flash(window.VKApp?'حدّث أبلكيشن الموبايل علشان الكارت يتبعت على الواتساب على طول':'الجهاز ده مش بيدعم المشاركة · ابعت الكارت من الموبايل');}).catch(function(){flash('ما قدرتش أجهّز الكارت، اتأكد من النت');});return;}
   if(a==='partySt'){var px=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px)return;var ns=b.dataset.s;
     db.collection('party').doc(px.id).update({st:ns,stAt:Date.now(),stBy:S.uid}).then(function(){px.st=ns;flash(ns==='ok'?'✓ الحجز اتأكد':ns==='cancel'?'الحجز اتلغى':'الحجز رجع جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
   if(a==='partySave'){if(myRole()!=='admin')return;var pv=function(id){return ((document.getElementById(id)||{}).value||'').trim();};var pc={on:!!(document.getElementById('pyOn')||{}).checked,when:pv('pyWhen').slice(0,80),price:pv('pyPrice').slice(0,80),details:pv('pyDet').slice(0,800),by:S.uid,at:Date.now()};
