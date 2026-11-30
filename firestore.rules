@@ -258,6 +258,10 @@ service cloud.firestore {
       allow write: if hasRole(['admin', 'restm', 'kit', 'rest', 'shiftm']) && id == 'avail'
         && request.resource.data.keys().hasOnly(['off', 'by', 'at'])
         && request.resource.data.by == request.auth.uid;
+      // غرف الهاف بورد والفول بورد (الربط مع أيوسيل بيكتبها) علشان صفحة النزيل متعرضش الإضافات عليهم
+      allow write: if hasRole(['admin', 'rec', 'shiftm']) && id == 'board'
+        && request.resource.data.keys().hasOnly(['rooms', 'at'])
+        && request.resource.data.rooms is list;
       // تفاصيل حفلة رأس السنة: المدير بس
       allow write: if isAdmin() && id == 'party'
         && request.resource.data.keys().hasOnly(['on', 'when', 'price', 'details', 'by', 'at'])

@@ -486,8 +486,9 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         // rooms on half / full board, for the guest page (it can't read rooms): no add-ons sheet for them
         const brd = Object.keys(R).filter((no) => { const c = Object.assign({}, R[no], upd[no] || {}); return c.status === 'occ' && /^(HB|FB)$/i.test(String(c.plan || '')); }).sort();
         const bkey = brd.join(',');
-        if (bkey !== global.__vkBoard) { b.set(db.collection('menu').doc('board'), { rooms: brd, at: Date.now() }); global.__vkBoard = bkey; }
         await b.commit();
+        // separate write: if the rules don't allow it yet, the rooms update above still goes through
+        if (bkey !== window.__vkBoard) { try { await db.collection('menu').doc('board').set({ rooms: brd, at: Date.now() }); window.__vkBoard = bkey; } catch (e) { /* rules not published yet */ } }
       }
       if (DRY) {
         const pr = []; (await db.collection('prt').where('at', '>=', Date.now() - 6 * 3600e3).get()).forEach((d) => { const x = d.data(); pr.push(d.id.slice(0, 6) + ' ' + x.st + ' ' + new Date(x.at).toISOString().slice(11, 16) + ' ' + String(x.err || '').slice(0, 40)); });
