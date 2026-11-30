@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New Year's Eve · Villa Khufu</title>
+<meta name="description" content="New Year's Eve party at Villa Khufu Pyramids · book your place">
+<meta name="theme-color" content="#140A03">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#140A03;--card:#22130A;--line:#4A2E17;--tx:#F6E7C8;--sub:#D9BF8E;--gold:#F1B65A;--gold2:#FFD98C;--err:#FF9B8A;--ok:#8FE0A6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;font-size:16px;line-height:1.45}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.hero{text-align:center;padding:12px 0 6px}
+.hero .nm{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:30px;letter-spacing:3px;background:linear-gradient(180deg,#FFE3A0,#F1B65A 45%,#D9822F);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .py{font-size:12px;letter-spacing:6px;color:var(--sub)}
+.hero h1{margin:14px 0 4px;font-size:28px;line-height:1.15}
+.hero .yr{display:block;font-family:Georgia,serif;font-size:56px;font-weight:700;line-height:1;background:linear-gradient(180deg,#FFF1C4,#F1B65A 50%,#C9652A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .when{color:var(--gold2);font-weight:700;margin-top:6px}
+.langs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 14px}
+.langs button{background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;min-height:36px;cursor:pointer}
+.langs button[aria-pressed="true"]{background:var(--gold);color:#2A1505;border-color:var(--gold);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+video{display:block;width:100%;border-radius:12px;background:#000;max-height:70vh}
+.det{white-space:pre-line}
+.price{font-size:20px;font-weight:800;color:var(--gold2)}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px;color:var(--sub)}
+input,select,textarea{width:100%;background:#140A03;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:12px;font:inherit;font-size:16px;min-height:48px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.pp{border-top:1px dashed var(--line);margin-top:14px;padding-top:6px}
+.pp b{color:var(--gold)}
+.cnt{display:flex;align-items:center;gap:10px}
+.cnt button{width:52px;height:52px;border-radius:12px;border:1px solid var(--line);background:#2E1A0D;color:var(--tx);font-size:26px;cursor:pointer}
+.cnt output{flex:1;text-align:center;font-size:28px;font-weight:800}
+.go{display:block;width:100%;margin-top:18px;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:18px;color:#2A1505;background:linear-gradient(90deg,#C9652A,#EE9C47 25%,#FFD98C 50%,#EE9C47 75%,#C9652A);cursor:pointer;min-height:54px}
+.go[disabled]{opacity:.6}
+.err{color:var(--err);font-weight:700;margin:10px 0 0}
+.ok{text-align:center}
+.ok b{display:block;font-size:24px;color:var(--ok);margin-bottom:6px}
+.sub{color:var(--sub);font-size:14px}
+.closed{text-align:center;color:var(--sub)}
+[dir="rtl"] .hero,[dir="rtl"] .card{text-align:right}
+[dir="rtl"] .hero{text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="sub" style="text-align:center">…</p></div>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+var T={
+ en:{title:"New Year's Eve Party",when:"31 December 2026",watch:"Watch last year's party",book:"Book your place",pax:"Number of guests",guest:"Guest",name:"Full name",phone:"Phone (with country code)",nat:"Nationality",room:"Room number (if you stay with us)",note:"Notes (optional)",send:"Book now",sending:"Sending…",need:"Please fill the name, phone and nationality of every guest.",fail:"Sorry, the booking was not sent. Please check your internet and try again.",done:"Thank you! ✓",doneTx:"Your booking request was received. Our reception will contact you to confirm.",again:"Make another booking",closed:"Bookings are closed for now. Please contact reception.",per:"per person",call:"Questions? Call or WhatsApp reception"},
+ ar:{title:"حفلة رأس السنة",when:"31 ديسمبر 2026",watch:"شوف فيديو الحفلة",book:"احجز مكانك",pax:"عدد الأفراد",guest:"الفرد",name:"الاسم بالكامل",phone:"رقم التليفون (بكود الدولة)",nat:"الجنسية",room:"رقم الغرفة (لو نازل عندنا)",note:"ملاحظات (اختياري)",send:"احجز دلوقتي",sending:"بيتبعت…",need:"من فضلك اكتب الاسم ورقم التليفون والجنسية لكل فرد.",fail:"معلش، الحجز ما اتبعتش. اتأكد من النت وجرّب تاني.",done:"شكراً! ✓",doneTx:"طلب الحجز وصلنا، والاستقبال هيكلمك يأكد الحجز.",again:"احجز حجز تاني",closed:"الحجز مقفول دلوقتي. كلم الاستقبال.",per:"للفرد",call:"عندك سؤال؟ كلم الاستقبال أو ابعت واتساب"},
+ it:{title:"Festa di Capodanno",when:"31 dicembre 2026",watch:"Guarda la festa dell'anno scorso",book:"Prenota il tuo posto",pax:"Numero di ospiti",guest:"Ospite",name:"Nome e cognome",phone:"Telefono (con prefisso)",nat:"Nazionalità",room:"Numero di camera (se alloggi da noi)",note:"Note (facoltative)",send:"Prenota ora",sending:"Invio…",need:"Inserisci nome, telefono e nazionalità di ogni ospite.",fail:"Spiacenti, la prenotazione non è stata inviata. Controlla la connessione e riprova.",done:"Grazie! ✓",doneTx:"Abbiamo ricevuto la tua richiesta. La reception ti contatterà per confermare.",again:"Nuova prenotazione",closed:"Le prenotazioni sono chiuse. Contatta la reception.",per:"a persona",call:"Domande? Chiama o scrivi su WhatsApp alla reception"},
+ fr:{title:"Soirée du Nouvel An",when:"31 décembre 2026",watch:"Regardez la soirée de l'an dernier",book:"Réservez votre place",pax:"Nombre de personnes",guest:"Invité",name:"Nom complet",phone:"Téléphone (avec indicatif)",nat:"Nationalité",room:"Numéro de chambre (si vous séjournez chez nous)",note:"Remarques (facultatif)",send:"Réserver",sending:"Envoi…",need:"Merci d'indiquer le nom, le téléphone et la nationalité de chaque invité.",fail:"Désolé, la réservation n'a pas été envoyée. Vérifiez votre connexion et réessayez.",done:"Merci ! ✓",doneTx:"Votre demande a bien été reçue. La réception vous contactera pour confirmer.",again:"Nouvelle réservation",closed:"Les réservations sont fermées. Contactez la réception.",per:"par personne",call:"Des questions ? Appelez la réception ou écrivez sur WhatsApp"},
+ es:{title:"Fiesta de Nochevieja",when:"31 de diciembre de 2026",watch:"Mira la fiesta del año pasado",book:"Reserva tu lugar",pax:"Número de personas",guest:"Invitado",name:"Nombre completo",phone:"Teléfono (con prefijo)",nat:"Nacionalidad",room:"Número de habitación (si te alojas con nosotros)",note:"Notas (opcional)",send:"Reservar ahora",sending:"Enviando…",need:"Escribe el nombre, teléfono y nacionalidad de cada invitado.",fail:"Lo sentimos, la reserva no se envió. Revisa tu conexión e inténtalo de nuevo.",done:"¡Gracias! ✓",doneTx:"Hemos recibido tu solicitud. La recepción te contactará para confirmar.",again:"Hacer otra reserva",closed:"Las reservas están cerradas. Contacta con recepción.",per:"por persona",call:"¿Preguntas? Llama o escribe por WhatsApp a recepción"}
+};
+var LN=[['en','English'],['it','Italiano'],['fr','Français'],['es','Español'],['ar','العربية']];
+var NAT=["Egyptian","Italian","French","Spanish","German","British","American","Canadian","Brazilian","Mexican","Argentinian","Colombian","Chilean","Portuguese","Dutch","Belgian","Swiss","Austrian","Polish","Czech","Romanian","Greek","Turkish","Russian","Ukrainian","Swedish","Norwegian","Danish","Finnish","Irish","Indian","Pakistani","Chinese","Japanese","Korean","Indonesian","Malaysian","Filipino","Thai","Vietnamese","Australian","New Zealander","Saudi","Emirati","Kuwaiti","Qatari","Bahraini","Omani","Jordanian","Lebanese","Syrian","Iraqi","Palestinian","Moroccan","Algerian","Tunisian","Libyan","Sudanese","Nigerian","South African","Kenyan","Ethiopian","Israeli","Iranian","Other"];
+var q=new URLSearchParams(location.search);
+var L=(function(){var l=q.get('lang')||'';try{l=l||localStorage.getItem('vkLang')||'';}catch(e){}return T[l]?l:(navigator.language||'').slice(0,2) in T?(navigator.language||'').slice(0,2):'en';})();
+var cfg={on:true,when:'',price:'',details:''},st={pax:2,sent:false,busy:false,err:'',people:[]};
+var db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.firestore();}catch(e){}
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function t(k){return (T[L]||T.en)[k]||T.en[k];}
+function keep(){document.querySelectorAll('[data-f]').forEach(function(el){var i=+el.dataset.i,f=el.dataset.f;st.people[i]=st.people[i]||{};st.people[i][f]=el.value;});var r=document.getElementById('room'),n=document.getElementById('note');if(r)st.room=r.value;if(n)st.note=n.value;}
+function render(){
+  document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';document.title=t('title')+' · Villa Khufu';
+  var langs='<div class="langs" role="group" aria-label="Language">'+LN.map(function(x){return '<button type="button" data-l="'+x[0]+'" aria-pressed="'+(x[0]===L)+'">'+x[1]+'</button>';}).join('')+'</div>';
+  var hero='<div class="hero"><div class="nm">VILLA KHUFU</div><div class="py">PYRAMIDS</div><h1>🎉 '+h(t('title'))+'<span class="yr">2027</span></h1><div class="when">'+h(cfg.when||t('when'))+'</div></div>';
+  var vid='<div class="card" id="vcard"><span class="sub">'+h(t('watch'))+'</span><video src="party.mp4" controls playsinline preload="metadata" poster="party-poster.jpg" onerror="document.getElementById(\'vcard\').style.display=\'none\'"></video></div>';
+  var det=(cfg.price||cfg.details)?'<div class="card">'+(cfg.price?'<div class="price">'+h(cfg.price)+'</div>':'')+(cfg.details?'<div class="det">'+h(cfg.details)+'</div>':'')+'</div>':'';
+  var call='<p class="sub" style="text-align:center">'+h(t('call'))+' · <a style="color:var(--gold2)" href="https://wa.me/201094128452">+20 109 412 8452</a></p>';
+  var body;
+  if(st.sent)body='<div class="card ok" role="status"><b>'+h(t('done'))+'</b><div>'+h(t('doneTx'))+'</div><button class="go" type="button" id="again">'+h(t('again'))+'</button></div>';
+  else if(cfg.on===false)body='<div class="card closed">'+h(t('closed'))+'</div>';
+  else{var rows='';for(var i=0;i<st.pax;i++){var p=st.people[i]||{};rows+='<div class="pp"><b>'+h(t('guest'))+' '+(i+1)+'</b>'+
+      '<label for="n'+i+'">'+h(t('name'))+'</label><input id="n'+i+'" data-i="'+i+'" data-f="n" autocomplete="'+(i?'off':'name')+'" maxlength="80" value="'+h(p.n||'')+'">'+
+      '<label for="p'+i+'">'+h(t('phone'))+'</label><input id="p'+i+'" data-i="'+i+'" data-f="ph" type="tel" inputmode="tel" dir="ltr" autocomplete="'+(i?'off':'tel')+'" maxlength="25" placeholder="+39 333 123 4567" value="'+h(p.ph||'')+'">'+
+      '<label for="c'+i+'">'+h(t('nat'))+'</label><input id="c'+i+'" data-i="'+i+'" data-f="nat" list="nats" autocomplete="off" maxlength="40" value="'+h(p.nat||'')+'"></div>';}
+    body='<form class="card" id="f" novalidate><h2 style="margin:0 0 6px;font-size:20px">'+h(t('book'))+'</h2>'+
+     '<label id="paxl">'+h(t('pax'))+'</label><div class="cnt" role="group" aria-labelledby="paxl"><button type="button" data-d="-1" aria-label="−">−</button><output aria-live="polite">'+st.pax+'</output><button type="button" data-d="1" aria-label="+">+</button></div>'+
+     rows+'<datalist id="nats">'+NAT.map(function(n){return '<option value="'+n+'">';}).join('')+'</datalist>'+
+     '<label for="room">'+h(t('room'))+'</label><input id="room" inputmode="numeric" maxlength="3" dir="ltr" value="'+h(st.room||'')+'">'+
+     '<label for="note">'+h(t('note'))+'</label><textarea id="note" rows="2" maxlength="400">'+h(st.note||'')+'</textarea>'+
+     (st.err?'<p class="err" role="alert">'+h(st.err)+'</p>':'')+
+     '<button class="go" type="submit"'+(st.busy?' disabled':'')+'>'+h(st.busy?t('sending'):t('send'))+'</button></form>';}
+  document.getElementById('app').innerHTML=langs+hero+vid+det+body+call;
+}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l){keep();L=b.dataset.l;try{localStorage.setItem('vkLang',L);}catch(x){}render();return;}
+  if(b.dataset.d){keep();st.pax=Math.max(1,Math.min(20,st.pax+(+b.dataset.d)));render();return;}
+  if(b.id==='again'){st={pax:2,sent:false,busy:false,err:'',people:[]};render();}});
+document.addEventListener('submit',function(e){e.preventDefault();keep();if(st.busy)return;
+  var P=[];for(var i=0;i<st.pax;i++){var p=st.people[i]||{},n=(p.n||'').trim(),ph=(p.ph||'').trim(),nat=(p.nat||'').trim();
+    if(n.length<2||ph.replace(/\D/g,'').length<6||nat.length<2){st.err=t('need');render();var el=document.getElementById(n.length<2?'n'+i:ph.replace(/\D/g,'').length<6?'p'+i:'c'+i);if(el)el.focus();return;}
+    P.push({n:n.slice(0,80),ph:ph.slice(0,25),nat:nat.slice(0,40)});}
+  if(!db){st.err=t('fail');render();return;}
+  var doc={at:Date.now(),pax:st.pax,people:P,note:(st.note||'').trim().slice(0,400),lang:L,st:'new'};var rm=(st.room||'').replace(/\D/g,'');if(rm.length===3)doc.room=rm;
+  st.busy=true;st.err='';render();
+  db.collection('party').add(doc).then(function(){st.busy=false;st.sent=true;render();window.scrollTo(0,0);}).catch(function(){st.busy=false;st.err=t('fail');render();});});
+render();
+if(db)db.collection('menu').doc('party').get().then(function(d){if(d.exists){var x=d.data();cfg={on:x.on!==false,when:x.when||'',price:x.price||'',details:x.details||''};keep();render();}}).catch(function(){});
+})();
+</script>
+</body>
+</html>

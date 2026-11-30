@@ -881,6 +881,7 @@ function vRec(){
   big('exp','الحسابات والمصاريف','دخّل مصروف · سلفة · مشتريات',ICON.cash,false)+
   big('rec-rep','تقرير غرفة','اختار الغرفة والتاريخ · كل اللي حصل فيها',ICON.report,false)+
   big('rec-shift','تسليم الوردية','الفلوس اللي اتحصّلت · المفتوح · ملاحظات للي بعدك',ICON.users,false)+
+  big('party','🎉 حفلة رأس السنة','حجوزات الحفلة من الـ QR · الأسامي والتليفونات والجنسيات',ICON.bed,false)+
   big('rec-lost','المفقودات',S.lost.length?S.lost.length+' حاجة محفوظة عندنا':'مفيش مفقودات محفوظة',ICON.bed,false)+
   (function(){var o=S.orders.filter(function(x){return isFood(x)&&x.d===today()&&x.st!=='cancel';});return big('rest','المطعم','طلب جديد · '+o.length+' طلب النهارده',ICON.food,false);})()+
   big('mini','التلاجة','مياه · سوفت درينك · شوكولاتة · على حساب الغرفة',ICON.fridge,false)+
@@ -2235,12 +2236,14 @@ var GLINKS=[['Our full menu','📖','menu.pdf?v=6'],['Hotel location','📍','ht
 function gLinks(){return '<div class="card" style="gap:8px"><span class="ttl">'+tr('Useful links')+'</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+GLINKS.map(function(l){return '<a class="btn b-line" style="text-decoration:none;justify-content:flex-start;gap:8px;min-height:52px;font-size:15px" href="'+l[2]+'"'+(/^tel:/.test(l[2])?'':' target="_blank" rel="noopener"')+'><span aria-hidden="true" style="font-size:20px">'+l[1]+'</span>'+tr(l[0])+'</a>';}).join('')+'</div></div>';}
 // cheapest price per person of a tour (tours with no price yet go last)
 function tourMin(id){return tourFrom(id)||1e9;}
+function gParty(){if(Date.now()>new Date(2027,0,1,6).getTime())return '';var l=S.g.lang||'en',M={en:["New Year's Eve Party 2027","Watch the video & book your place"],ar:['حفلة رأس السنة 2027','شوف الفيديو واحجز مكانك'],it:['Festa di Capodanno 2027','Guarda il video e prenota il tuo posto'],fr:['Soirée du Nouvel An 2027','Regardez la vidéo et réservez votre place'],es:['Fiesta de Nochevieja 2027','Mira el vídeo y reserva tu lugar']}[l]||["New Year's Eve Party 2027","Watch the video & book your place"];
+  return '<a class="card" href="party.html?lang='+l+'" style="flex-direction:row;align-items:center;gap:14px;padding:16px;text-decoration:none;color:#2A1505;background:linear-gradient(90deg,#C9652A,#EE9C47 30%,#FFD98C 60%,#EE9C47);border:0"><span style="font-size:40px;line-height:1" aria-hidden="true">🎉</span><span class="grow"><b style="font-size:19px">'+h(M[0])+'</b><br><span style="font-weight:600">'+h(M[1])+'</span></span><span aria-hidden="true" style="font-size:22px">›</span></a>';}
 function vGuest(){
   var G=S.g,head='<div class="top" style="direction:'+gDir()+'"><img src="icon-192.png" alt="Villa Khufu" width="76" height="76" style="border-radius:50%;flex:none;width:76px;height:76px"><div class="t" style="text-align:'+(gAr()?'right':'left')+'"><h1>Villa Khufu</h1><p>'+(GP?tr('Welcome · before your arrival'):G.room?''+tr('Room ')+''+h(G.room)+' · <a href="#" data-a="gRoomChange" style="color:inherit">'+tr('change')+'</a>':''+tr('Room service &amp; tours')+'')+'</p></div><span class="grow"></span>'+gLangBtn()+'</div>';
   var wrap=function(x){return '<div style="direction:'+gDir()+';text-align:'+(gAr()?'right':'left')+'">'+head+'<div class="stack">'+gLangPick()+x+'</div></div>';};
   if(!G.room&&!GP)return wrap('<div class="card" style="gap:12px;align-items:center;text-align:center"><img src="logo.jpg" alt="Villa Khufu Pyramids" width="200" height="252" style="border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)"><span class="ttl" style="font-size:18px">'+tr('Welcome! What is your room number?')+'</span>'+
     '<input class="inp ltr" id="groom" inputmode="numeric" maxlength="3" placeholder="'+tr('Enter your room number')+'" style="font-size:20px;text-align:center" aria-label="'+tr('Room number')+'">'+
-    (G.err?'<p class="err" role="alert">'+h(G.err)+'</p>':'')+'<button class="btn b-main" data-a="gRoom">'+tr('Continue')+'</button></div>'+gLinks());
+    (G.err?'<p class="err" role="alert">'+h(G.err)+'</p>':'')+'<button class="btn b-main" data-a="gRoom">'+tr('Continue')+'</button></div>'+gParty()+gLinks());
   if(G.sent==='wa')return wrap('<div class="card" style="align-items:center;text-align:center;gap:10px"><b style="font-size:20px">'+tr('Almost done! ✓')+'</b><span>'+tr('WhatsApp opened with your request. Please press send in WhatsApp, and our reception will confirm your booking.')+'</span><a class="btn b-wa" target="_blank" rel="noopener" href="'+h(G.waUrl||'#')+'">'+ICON.wa+' '+tr('Open WhatsApp again')+'</a><button class="btn b-main" data-a="gAgain">'+tr('Back to home')+'</button></div>');
   if(G.sent)return wrap((G.sent==='food'?gTrack():'')+'<div class="card" style="align-items:center;text-align:center;gap:10px"><b style="font-size:20px">'+tr('Thank you! ✓')+'</b><span>'+tr(G.sent==='clean'?'Your cleaning request was sent to housekeeping.':G.sent==='complaint'?'We are sorry for the trouble. The manager will look into it and get back to you.':G.sent==='survey'?'Thank you for your feedback! It helps us a lot.':G.sent==='food'?'Your order was sent to the kitchen and added to your room bill. Enjoy your meal!':'Your request was sent to reception. They will confirm it with you shortly.')+'</span>'+(G.sent==='clean'&&!hkOpen()?'<span class="sub">'+tr('Housekeeping starts at 8:00 AM.')+'</span>':'')+(G.sent==='clean'?'<b style="color:var(--warn)">'+tr('🔑 Please leave your room key at the reception so housekeeping can clean your room.')+'</b>':'')+(G.sent==='survey'?'<a class="btn b-ok" style="text-decoration:none;display:flex;align-items:center;justify-content:center" target="_blank" rel="noopener" href="'+REVIEW_URL+'">⭐ '+tr('Share your review on Google')+'</a>':'')+(G.sent==='tour'?'<span class="sub">'+tr('The tour price will be confirmed by reception.')+'</span>':'')+'<button class="btn b-main" data-a="gAgain">'+tr('Back to home')+'</button></div>');
   // after the room number: a home screen with two big icons, each opens its list
@@ -2259,7 +2262,7 @@ function vGuest(){
      '<button class="card" style="flex-direction:row;align-items:center;gap:14px;padding:16px" data-a="gTab" data-t="food">'+ic(IC_FOOD).replace('84px;height:84px','64px;height:64px')+'<span class="grow" style="text-align:left"><b style="font-size:19px">'+tr('Our restaurant menu')+'</b><br><span class="sub">'+tr('You can order to your room after check-in')+'</span></span></button>'+
      '<a class="card" style="flex-direction:row;align-items:center;gap:14px;padding:16px;text-decoration:none;color:inherit" target="_blank" rel="noopener" href="'+h(waLink(HOTEL_WA,'Hello Villa Khufu, I have a booking and a question: '))+'">'+ic(IC_CHAT).replace('84px;height:84px','64px;height:64px')+'<span class="grow" style="text-align:left"><b style="font-size:19px">'+tr('Chat with us on WhatsApp')+'</b><br><span class="sub">'+tr('Airport pickup, questions & special requests')+'</span></span></a>'+gLinks());
   if(!G.tab){var un=gUnread();
-    return wrap((GP?'':gTrack())+'<p class="ttl" style="font-size:18px;margin:4px 0">'+tr('Seamless stay')+'</p>'+
+    return wrap((GP?'':gTrack())+gParty()+'<p class="ttl" style="font-size:18px;margin:4px 0">'+tr('Seamless stay')+'</p>'+
      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+
      '<button class="card" style="align-items:center;text-align:center;gap:10px;padding:22px 10px" data-a="gTab" data-t="food">'+ic(IC_FOOD)+'<b style="font-size:19px">'+tr('Order your food')+'</b><span class="sub">'+tr('Order food &amp; drinks to your room')+'</span></button>'+
      '<button class="card" style="align-items:center;text-align:center;gap:10px;padding:22px 10px" data-a="gTab" data-t="tour"><img src="tours.jpg" alt="Pyramids and Sphinx" width="84" height="84" style="border-radius:50%;object-fit:cover;flex:none"><b style="font-size:19px">'+tr('Make your tours')+'</b><span class="sub">'+tr('Book a trip with our team')+'</span></button></div>'+
@@ -2736,6 +2739,33 @@ function vRecAio(){
 }
 
 // ----- lost & found (reception) -----
+// ----- New Year's Eve party: bookings come from party.html (public QR) -----
+function partyUrl(){return location.origin+location.pathname.replace(/[^\/]*$/,'')+'party.html';}
+function loadParty(){if(!db)return;S.party=S.party||{list:[]};S.party.loading=true;render();
+  db.collection('party').get().then(function(sn){var l=[];sn.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});l.sort(function(a,b){return b.at-a.at;});S.party={list:l,at:Date.now()};render();})
+   .catch(function(e){S.party={list:[],err:e&&e.code==='permission-denied'?'الحجوزات محتاجة تحديث القواعد في Firebase · بلّغ المدير':'ما قدرتش أحمّل، جرّب تاني'};render();});
+  db.collection('menu').doc('party').get().then(function(d){S.partyCfg=d.exists?d.data():{};render();}).catch(function(){S.partyCfg={};});}
+function vParty(){
+  if(!S.party)setTimeout(loadParty,0);
+  var P=S.party||{list:[],loading:true},L=P.list||[],act=L.filter(function(x){return x.st!=='cancel';});
+  var pax=function(l){return l.reduce(function(s,x){return s+(+x.pax||0);},0);};
+  var C=S.partyCfg||{},adm=myRole()==='admin';
+  var u=partyUrl();
+  var stats='<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat c-soft"><b>'+act.length+'</b><span>حجز</span></div><div class="stat c-ok"><b>'+pax(act.filter(function(x){return x.st==='ok';}))+'</b><span>فرد اتأكد</span></div><div class="stat c-warn"><b>'+pax(act.filter(function(x){return x.st==='new';}))+'</b><span>فرد مستني تأكيد</span></div></div>';
+  var set=adm?'<details class="card"><summary class="ttl" style="cursor:pointer">⚙️ تفاصيل الحفلة اللي بتظهر للزبون</summary>'+
+    '<label class="f" for="pyOn" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pyOn"'+(C.on===false?'':' checked')+' style="width:22px;height:22px"> الحجز مفتوح</label>'+
+    '<label class="f" for="pyWhen">الميعاد (بالإنجليزي)<input class="inp ltr" id="pyWhen" maxlength="80" placeholder="31 December 2026 · from 8:00 PM" value="'+h(C.when||'')+'"></label>'+
+    '<label class="f" for="pyPrice">السعر (بالإنجليزي)<input class="inp ltr" id="pyPrice" maxlength="80" placeholder="$50 per person · open buffet & soft drinks" value="'+h(C.price||'')+'"></label>'+
+    '<label class="f" for="pyDet">فيها إيه (بالإنجليزي)<textarea class="inp ltr" id="pyDet" rows="4" maxlength="800" placeholder="Live music, DJ, Tanoura show, fireworks view of the Pyramids…">'+h(C.details||'')+'</textarea></label>'+
+    '<button class="btn b-main" data-a="partySave">حفظ التفاصيل</button></details>':'';
+  var qr='<div class="card" style="align-items:center;text-align:center;gap:8px"><span class="ttl">QR الحجز</span><div style="width:200px;max-width:70vw">'+qrSvg(u)+'</div><a class="btn b-line" target="_blank" rel="noopener" href="party.html">🔗 افتح صفحة الحجز</a><a class="btn b-line" target="_blank" rel="noopener" href="'+h(waLink('','🎉 New Year\'s Eve at Villa Khufu Pyramids · book your place: '+u))+'">ابعت لينك الحجز على واتساب</a><span class="sub ltr" style="word-break:break-all">'+h(u)+'</span></div>';
+  var list=P.loading&&!L.length?'<p class="empty">بيحمّل…</p>':P.err?'<p class="err">'+h(P.err)+'</p>':L.length?L.map(function(x){
+    var chip=x.st==='ok'?'<span class="chip c-ok">✓ اتأكد</span>':x.st==='cancel'?'<span class="chip c-grey">اتلغى</span>':'<span class="chip c-warn">جديد · مستني تأكيد</span>';
+    var ppl=(x.people||[]).map(function(p,i){var ph=String(p.ph||''),wa=ph.replace(/[^\d]/g,'');return '<div class="row" style="gap:8px;border-top:1px solid var(--line);padding-top:6px"><b style="min-width:22px">'+(i+1)+'</b><span class="grow"><b>'+h(p.n)+'</b><br><span class="sub">'+h(p.nat)+' · <a class="ltr" href="tel:'+h(ph)+'">'+h(ph)+'</a>'+(wa.length>=8?' · <a target="_blank" rel="noopener" href="https://wa.me/'+h(wa)+'">واتساب</a>':'')+'</span></span></div>';}).join('');
+    var acts=x.st==='new'?'<div class="row" style="gap:8px"><button class="btn b-ok" data-a="partySt" data-s="ok" data-id="'+h(x.id)+'">✓ أكّد الحجز</button><button class="btn b-line" style="width:auto" data-a="partySt" data-s="cancel" data-id="'+h(x.id)+'">إلغاء</button></div>':x.st==='ok'?'<button class="btn b-line" data-a="partySt" data-s="cancel" data-id="'+h(x.id)+'">إلغاء الحجز</button>':'<button class="btn b-line" data-a="partySt" data-s="new" data-id="'+h(x.id)+'">رجّعه</button>';
+    return '<div class="card" style="gap:8px'+(x.st==='cancel'?';opacity:.6':'')+'"><div class="row"><span class="badge"><small>أفراد</small><b>'+(+x.pax||0)+'</b></span><span class="grow"><span class="ttl">'+h(((x.people||[])[0]||{}).n||'')+'</span><br><span class="sub">'+fmt(iso(new Date(x.at)))+' '+hm(x.at)+(x.room?' · غرفة '+h(x.room):'')+' · '+h((x.lang||'').toUpperCase())+'</span></span>'+chip+'</div>'+ppl+(x.note?'<p class="note" style="margin:0">'+h(x.note)+'</p>':'')+acts+'</div>';}).join(''):'<p class="empty">لسه مفيش حجوزات</p>';
+  return top('🎉 حفلة رأس السنة',act.length+' حجز · '+pax(act)+' فرد','rec')+'<div class="stack">'+toastHtml()+stats+'<button class="btn b-line" data-a="partyLoad">🔄 حدّث الحجوزات</button>'+list+qr+set+'</div>';
+}
 function vRecLost(){
   var l=S.lost.slice().sort(function(a,b){return b.at-a.at;});
   return top('المفقودات',l.length+' حاجة محفوظة','rec')+'<div class="stack">'+toastHtml()+
@@ -2994,8 +3024,8 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'co-acc':['rec','users'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec'],meals:['users','rest','rec','kit'],'tr-rep':'rec',transfer:'rec','pay-all':'users',errs:'users','att-all':'users',eod:'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec','rec-shift':'rec','rec-mpick':'rec','rec-rep':'rec','rec-acc':'rec','rec-acc-room':'rec',mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:'hk',rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var VIEWS={'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var NEED={'co-acc':['rec','users'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec'],meals:['users','rest','rec','kit'],'tr-rep':'rec',transfer:'rec','pay-all':'users',errs:'users','att-all':'users',eod:'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:'rec','rec-shift':'rec','rec-mpick':'rec','rec-rep':'rec','rec-acc':'rec','rec-acc-room':'rec',mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:'hk',rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3010,9 +3040,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.29.8';
+var APP_VER='2026.11.30.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v61';
+var APP_LABEL='v62';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3428,6 +3458,11 @@ app.addEventListener('click',function(ev){
   if(a==='kReady'){var ok2=ordById(b.dataset.id);if(!ok2)return;ordUpd(ok2.id,{st:'ready',readyAt:now});gstatSet(ok2.gq,'ready',ok2.no);setTimeout(function(){pushEvt('ready',ok2.id);},1500);
     flash('طلب #'+ok2.no+' جاهز · اتبعت للويتر',waFor(waiters(),'طلب #'+ok2.no+' جاهز في المطبخ · '+destTxt(ok2)));return;}
   if(a==='served'){var ok3=ordById(b.dataset.id);if(!ok3)return;ordUpd(ok3.id,{st:'served',servedAt:now,servedBy:S.uid});gstatSet(ok3.gq,'served',ok3.no);flash('طلب #'+ok3.no+' اتقدّم');return;}
+  if(a==='partyLoad'){loadParty();return;}
+  if(a==='partySt'){var px=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px)return;var ns=b.dataset.s;
+    db.collection('party').doc(px.id).update({st:ns,stAt:Date.now(),stBy:S.uid}).then(function(){px.st=ns;flash(ns==='ok'?'✓ الحجز اتأكد':ns==='cancel'?'الحجز اتلغى':'الحجز رجع جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
+  if(a==='partySave'){if(myRole()!=='admin')return;var pv=function(id){return ((document.getElementById(id)||{}).value||'').trim();};var pc={on:!!(document.getElementById('pyOn')||{}).checked,when:pv('pyWhen').slice(0,80),price:pv('pyPrice').slice(0,80),details:pv('pyDet').slice(0,800),by:S.uid,at:Date.now()};
+    db.collection('menu').doc('party').set(pc).then(function(){S.partyCfg=pc;flash('✓ تفاصيل الحفلة اتحفظت');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
   if(a==='ocxOn'){S.p.ocx=b.dataset.id;render();return;}
   if(a==='chkAsk'){var co0=S.orders.filter(function(x){return x.id===b.dataset.id;})[0];if(co0){S.p.chkc=chkOf(co0);render();}return;}
   if(a==='chkOff'){S.p.chkc=null;render();return;}

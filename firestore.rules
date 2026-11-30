@@ -258,6 +258,25 @@ service cloud.firestore {
       allow write: if hasRole(['admin', 'restm', 'kit', 'rest', 'shiftm']) && id == 'avail'
         && request.resource.data.keys().hasOnly(['off', 'by', 'at'])
         && request.resource.data.by == request.auth.uid;
+      // تفاصيل حفلة رأس السنة: المدير بس
+      allow write: if isAdmin() && id == 'party'
+        && request.resource.data.keys().hasOnly(['on', 'when', 'price', 'details', 'by', 'at'])
+        && request.resource.data.by == request.auth.uid;
+    }
+
+    // حجوزات حفلة رأس السنة: أي حد يحجز من صفحة الحفلة · الاستقبال ومدير الوردية والمدير يشوفوها ويأكدوها
+    match /party/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['at', 'pax', 'people', 'note', 'lang', 'st', 'room'])
+        && request.resource.data.st == 'new'
+        && request.resource.data.at is number
+        && request.resource.data.pax is int && request.resource.data.pax >= 1 && request.resource.data.pax <= 20
+        && request.resource.data.people is list && request.resource.data.people.size() == request.resource.data.pax
+        && request.resource.data.note is string && request.resource.data.note.size() <= 400
+        && request.resource.data.lang is string && request.resource.data.lang.size() <= 3
+        && (!('room' in request.resource.data) || (request.resource.data.room is string && request.resource.data.room.size() == 3));
+      allow read: if hasRole(['admin', 'rec', 'shiftm']);
+      allow update: if hasRole(['admin', 'rec', 'shiftm']) && onlyKeys(['st', 'stAt', 'stBy'])
+        && request.resource.data.st in ['new', 'ok', 'cancel'];
     }
 
     // مكان الفندق للحضور: المدير بس يحدده
