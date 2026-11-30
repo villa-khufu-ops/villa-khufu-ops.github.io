@@ -170,7 +170,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room))
         && get(/databases/$(database)/documents/rooms/$(request.resource.data.room)).data.status == 'occ';
       // طلبات التنظيف من النزيل: مدير ومشرف التنظيف كمان يشوفوها ويحوّلوها لطلب نظافة على الغرفة
-      allow read: if hasRole(['admin', 'rec', 'shiftm'])
+      allow read: if hasRole(['admin', 'rec', 'shiftm', 'acc'])
         || (hasRole(['hkm', 'hks']) && resource.data.type == 'clean');
       allow update: if (hasRole(['admin', 'rec', 'shiftm'])
           || (hasRole(['hkm', 'hks']) && resource.data.type == 'clean'))
@@ -208,7 +208,7 @@ service cloud.firestore {
 
     // تسليم الشيفت
     match /shift/{id} {
-      allow read: if hasRole(['admin', 'rec', 'shiftm']);
+      allow read: if hasRole(['admin', 'rec', 'shiftm', 'acc']);
       allow create: if hasRole(['admin', 'rec', 'shiftm']) && byMe();
       allow update: if false;
       allow delete: if isAdmin();
@@ -226,7 +226,7 @@ service cloud.firestore {
 
     // الحضور والانصراف التلقائي بالموقع: كل موظف يسجل لنفسه بس، والمدير ومدير وسوبر فايزر الهاوس كيبنج يشوفوا الحضور
     match /att/{id} {
-      allow read: if hasRole(['admin', 'hkm', 'hks', 'shiftm']) || (isStaff() && resource.data.uid == request.auth.uid);
+      allow read: if hasRole(['admin', 'hkm', 'hks', 'shiftm', 'acc']) || (isStaff() && resource.data.uid == request.auth.uid);
       allow create: if isStaff() && request.resource.data.uid == request.auth.uid
         && request.resource.data.st == 'open'
         && request.resource.data.keys().hasOnly(['uid', 'd', 'inAt', 'lastAt', 'inLat', 'inLng', 'inAcc', 'st', 'srvAt'])
@@ -275,7 +275,7 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 400
         && request.resource.data.lang is string && request.resource.data.lang.size() <= 3
         && (!('room' in request.resource.data) || (request.resource.data.room is string && request.resource.data.room.size() == 3));
-      allow read: if hasRole(['admin', 'rec', 'shiftm']);
+      allow read: if hasRole(['admin', 'rec', 'shiftm', 'acc']);
       allow update: if hasRole(['admin', 'rec', 'shiftm']) && onlyKeys(['st', 'stAt', 'stBy'])
         && request.resource.data.st in ['new', 'ok', 'cancel'];
     }
@@ -288,7 +288,7 @@ service cloud.firestore {
 
     // المرتب: المدير بس يكتبه · كل موظف يشوف مرتبه هو بس
     match /pay/{uid} {
-      allow read: if isAdmin() || (isStaff() && request.auth.uid == uid);
+      allow read: if hasRole(['admin', 'acc']) || (isStaff() && request.auth.uid == uid);
       allow write: if isAdmin();
     }
 
@@ -300,7 +300,7 @@ service cloud.firestore {
           || (hasRole(['restm']) && teamRole(uid) in ['rest', 'kit']);
     }
     match /adj/{id} {
-      allow read: if isAdmin()
+      allow read: if hasRole(['admin', 'acc'])
         || (isStaff() && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid));
       allow create: if byMe()
         && (isAdmin() || myTeam(request.resource.data.uid))

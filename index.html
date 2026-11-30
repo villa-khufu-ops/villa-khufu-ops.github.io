@@ -241,7 +241,7 @@ var CATS=[
  ['Family w/ Pyramids View',[['001','3',1],['002','4',1],['003','4',1],['111','4',1],['112','4',1],['211','4',1]]]
 ];
 var META={};CATS.forEach(function(c){c[1].forEach(function(r){META[r[0]]={cat:c[0],beds:r[1],sofa:!!r[2]};});});
-var ROLES={admin:{label:'مدير',areas:['rec','hk','rest','kit','lnd','mnt','users','exp']},acc:{label:'المحاسب',areas:['exp']},shiftm:{label:'مدير وردية',areas:['rec','hk','rest','kit','lnd','mnt']},stew:{label:'استيورد',areas:[]},rec:{label:'استقبال',areas:['rec']},hkm:{label:'مدير التنظيف',areas:['hk','lnd']},hks:{label:'مشرف التنظيف',areas:['hk','work','lnd']},hk:{label:'عاملة نظافة',areas:['work']},restm:{label:'مدير المطعم',areas:['rest','kit']},rest:{label:'المطعم (ويتر)',areas:['rest']},kit:{label:'المطبخ',areas:['kit']},lnd:{label:'المغسلة',areas:['lnd']},mnt:{label:'فني صيانة',areas:['mnt']},drv:{label:'سواق',areas:['drv']}};
+var ROLES={admin:{label:'مدير',areas:['rec','hk','rest','kit','lnd','mnt','users','exp']},acc:{label:'المحاسب',areas:['exp','rep']},shiftm:{label:'مدير وردية',areas:['rec','hk','rest','kit','lnd','mnt']},stew:{label:'استيورد',areas:[]},rec:{label:'استقبال',areas:['rec']},hkm:{label:'مدير التنظيف',areas:['hk','lnd']},hks:{label:'مشرف التنظيف',areas:['hk','work','lnd']},hk:{label:'عاملة نظافة',areas:['work']},restm:{label:'مدير المطعم',areas:['rest','kit']},rest:{label:'المطعم (ويتر)',areas:['rest']},kit:{label:'المطبخ',areas:['kit']},lnd:{label:'المغسلة',areas:['lnd']},mnt:{label:'فني صيانة',areas:['mnt']},drv:{label:'سواق',areas:['drv']}};
 var ST={free:['فاضية','c-ok'],occ:['مشغولة','c-soft'],clean:['محتاجة تنظيف','c-warn'],maint:['صيانة','c-grey']};
 var ISSUES=['تكييف','سباكة','كهربا','تلفزيون / واي فاي','أثاث','حاجة تانية'];
 var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -855,18 +855,21 @@ function vHome(){
   if(a.indexOf('lnd')>=0)tiles+=big('lnd','المغسلة','غسيل جديد · موجود بالمغسلة',ICON.wash,false,urg('lnd'));
   if(a.indexOf('mnt')>=0)tiles+=big('mnt','الصيانة','البلاغات المفتوحة',ICON.wrench.replace('width="18" height="18"','width="28" height="28"'),false,urg('mnt'));
   if(a.indexOf('kit')>=0)tiles+=big('kit','المطبخ','الطلبات الجاية من المنيو',ICON.pot,false,urg('kit'));
-  if(a.indexOf('hk')>=0)tiles+=big('daily','التقارير','تقرير النظافة والخروج لكل غرفة بالتاريخ',ICON.report,false);
+  var RP=a.indexOf('rep')>=0;
+  if(RP){tiles+=big('co-acc','حسابات الشركات','Blue Sky · Blue Bus · الكشوفات والمدفوع',ICON.cash,false);tiles+=big('tr-rep','تقارير الانتقالات','العربيات · السواقين · يومي',ICON.report,false);tiles+=big('rec-acc','حسابات الغرف','الحسابات المفتوحة والمدفوعة لكل غرفة',ICON.cash,false);}
+  if(RP)tiles+=big('party','🎉 حجوزات حفلة رأس السنة','الأسامي والعدد وطريقة الدفع',ICON.report,false);
+  if(a.indexOf('hk')>=0||RP)tiles+=big('daily','التقارير','تقرير النظافة والخروج لكل غرفة بالتاريخ',ICON.report,false);
   if(myRole()==='shiftm')tiles+=big('exp','الحسابات والمصاريف','دخّل مصروف · سلفة · مشتريات',ICON.cash,false);
   if(a.indexOf('users')>=0)tiles+=big('errs','أخطاء الأبلكيشن','أي مشكلة حصلت على موبايل أي موظف'+((S.errs||[]).length?' · '+S.errs.length:''),ICON.bell,false);
   if(canDrv()){var nd=trNeedDrv().length;tiles+=big('tr-drv','توزيع السواقين',nd?nd+' انتقال مستني سواق':'اختار السواق لكل انتقال',ICON.out,!!nd,nd);}
   if(adjCan())tiles+=big('adj-mgr','الإضافي والجزاءات',myRole()==='admin'?'لكل الموظفين':myRole()==='hkm'?'لفريق التنظيف':'لفريق المطعم والمطبخ',ICON.cash,false);
-  if(a.indexOf('users')>=0)tiles+=big('gfb','آراء وشكاوى النزلاء','التقييمات والشكاوى اللي النزلاء بعتوها من الـ QR',ICON.bell,false);
+  if(a.indexOf('users')>=0||RP)tiles+=big('gfb','آراء وشكاوى النزلاء','التقييمات والشكاوى اللي النزلاء بعتوها من الـ QR',ICON.bell,false);
   if(canSales())tiles+=big('sales','مبيعات المطعم','يومي أو شهري · الأوردرات · الأصناف · الخدمة والضريبة',ICON.report,false);
-  if(a.indexOf('users')>=0||['restm','kit','rec','shiftm'].indexOf(myRole())>=0)tiles+=big('meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',ICON.food,false);
+  if(a.indexOf('users')>=0||RP||['restm','kit','rec','shiftm'].indexOf(myRole())>=0)tiles+=big('meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',ICON.food,false);
   if(a.indexOf('users')>=0)tiles+=big('msg-new','رسالة لموظف','بتظهرله في الأبلكيشن لحد ما يقراها',ICON.bell,false);
-  if(a.indexOf('users')>=0)tiles+=big('pay-all','ورقة المرتبات','كل الاستاف · المرتب · الحضور · الإضافي · الجزاءات · السلف',ICON.cash,false);
-  if(a.indexOf('users')>=0)tiles+=big('att-all','حضور الموظفين','مين موجود · ساعات كل موظف بالشهر',ICON.users,false);
-  if(a.indexOf('users')>=0)tiles+=big('eod','تقرير آخر اليوم','الدخول والخروج · النظافة · الإيراد · الحسابات المفتوحة',ICON.report,false);
+  if(a.indexOf('users')>=0||RP)tiles+=big('pay-all','ورقة المرتبات','كل الاستاف · المرتب · الحضور · الإضافي · الجزاءات · السلف',ICON.cash,false);
+  if(a.indexOf('users')>=0||RP)tiles+=big('att-all','حضور الموظفين','مين موجود · ساعات كل موظف بالشهر',ICON.users,false);
+  if(a.indexOf('users')>=0||RP)tiles+=big('eod','تقرير آخر اليوم','الدخول والخروج · النظافة · الإيراد · الحسابات المفتوحة',ICON.report,false);
   if(a.indexOf('users')>=0)tiles+=big('users','المستخدمين','الحسابات وأرقام الواتساب',ICON.users,false);
   return top('أهلاً، '+m.name,ROLES[m.role].label,null,soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+
    '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0?syncAlert():'')+attCard()+tiles+soundHint()+'</div>';
@@ -1224,7 +1227,7 @@ function vRestCart(){
 }
 var OST={new:['مستني المطبخ يستلم','c-warn'],prep:['بيتحضّر','c-info'],ready:['جاهز · قدّمه','c-ok'],served:['اتقدّم','c-grey'],cancel:['اتلغى','c-grey']};
 // ----- restaurant sales report: one day or a date range · orders, items sold, price, service, VAT -----
-function canSales(){return myRole()==='admin';}
+function canSales(){return myRole()==='admin'||myRole()==='acc';}
 function salesOrder(o){var items=o.items||[],sub=r2(items.reduce(function(s,i){return s+(+i.p||0)*(+i.q||0);},0)),t=o.tx?taxB(sub):{sub:sub,svc:0,vat:0,total:r2(o.total||sub)};
   var pay=o.pay==='co'?'على حساب الشركة':o.pay==='room'||(!o.pay&&o.dest==='room')?'على الغرفة':'نقدي';
   return {o:o,sub:t.sub,svc:t.svc,vat:t.vat,total:t.total,pay:pay,where:o.dest==='co'?destTxt(o):o.dest==='room'?'غرفة '+o.room:o.dest==='table'?'ترابيزة '+(o.table||''):'تيك أواي'};}
@@ -1276,7 +1279,7 @@ function drvExport(){var R=S.drvR,rows=drvRepRows();var A=[['التاريخ','ا
   loadXLSX().then(function(X){var wb=X.utils.book_new();var s1=X.utils.aoa_to_sheet(A),s2=X.utils.aoa_to_sheet(B);s1['!views']=s2['!views']=[{RTL:true}];X.utils.book_append_sheet(wb,s1,'المشاوير');X.utils.book_append_sheet(wb,s2,'كل سواق');X.writeFile(wb,name+'.xlsx');}).catch(function(){flash('ماقدرتش أعمل ملف Excel');});}
 // the dashboard is Fawzy's alone (his app name or username is fawzy)
 // the numbers dashboard + daily report: the owner (Fawzy) and anyone he ticks in the user form (staff.dash)
-function dashMine(){var m=meDoc()||{},n=String(m.name||'').trim().toLowerCase(),u=String(m.username||'').trim().toLowerCase();return m.dash===true||(myRole()==='admin'&&(n==='fawzy'||u==='fawzy'));}
+function dashMine(){var m=meDoc()||{},n=String(m.name||'').trim().toLowerCase(),u=String(m.username||'').trim().toLowerCase();return m.dash===true||myRole()==='acc'||(myRole()==='admin'&&(n==='fawzy'||u==='fawzy'));}
 function dashMonthLoad(){var D=S.dashM;if(D&&(D.loading||S.now-D.at<30*60000))return;var m1=Date.parse(today().slice(0,8)+'01T00:00:00');
   S.dashM={loading:true,at:S.now};
   var days=[];for(var d=today().slice(0,8)+'01';d<=today();d=dAdd(d,1))days.push(d);
@@ -2109,7 +2112,7 @@ function coRows(){var m=S.coM||today().slice(0,7),l=(S.coAll||[]).filter(functio
   var sm=function(L,k){return r2(L.reduce(function(x,o){return x+(o[k]||0);},0));},un=l.filter(function(o){return !o.paid;});
   return {m:m,rows:l,tot:sm(l,'total'),due:sm(un,'total'),totE:sm(l,'egp'),dueE:sm(un,'egp')};}
 function vCoAcc(){
-  var adm=myRole()==='admin',cs=adm?(S.cos||[]):coList();
+  var adm=myRole()==='admin',cs=(adm||myRole()==='acc')?(S.cos||[]):coList();
   if(!S.coSel&&cs.length)S.coSel=cs[0].id;var c=coById(S.coSel);if(c)coListen(c.id);
   var mgr=adm?'<div class="card noprint" style="gap:8px"><span class="ttl">الشركات</span>'+(S.coEd?(function(){var e=S.coEd!=='new'?coById(S.coEd)||{}:{};return '<label class="f" for="co_n">اسم الشركة<input class="inp" id="co_n" maxlength="60" value="'+h(e.name||'')+'"></label><label class="f" for="co_p">رقم الواتساب بتاعهم<input class="inp ltr" id="co_p" type="tel" maxlength="25" value="'+h(e.phone||'')+'"></label><label class="f" for="co_note">ملاحظة (اختياري)<input class="inp" id="co_note" maxlength="200" placeholder="مثلاً: الأسعار العادية · بيتحاسبوا أول الشهر" value="'+h(e.note||'')+'"></label>'+(S.coEd!=='new'?'<label class="check" for="co_on">الشركة شغالة (تظهر في المطعم)<input type="checkbox" id="co_on"'+(e.on!==false?' checked':'')+'></label>':'')+(S.err?'<p class="err">'+h(S.err)+'</p>':'')+'<div class="row" style="gap:8px"><button class="btn b-main grow" data-a="coSave">حفظ</button><button class="btn b-line" data-a="coEdit" data-k="">إلغاء</button></div>';})():
     '<button class="btn b-line" data-a="coEdit" data-k="new">+ إضافة شركة</button>'+(c?'<button class="btn b-line" data-a="coEdit" data-k="'+h(c.id)+'">✏️ تعديل '+h(c.name)+'</button>':''))+'</div>':'';
@@ -3069,7 +3072,7 @@ function vUserForm(){
 
 // ---------- render ----------
 var VIEWS={'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'co-acc':['rec','users'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec'],meals:['users','rest','rec','kit'],'tr-rep':'rec',transfer:'rec','pay-all':'users',errs:'users','att-all':'users',eod:'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:'rec','rec-shift':'rec','rec-mpick':'rec','rec-rep':'rec','rec-acc':'rec','rec-acc-room':'rec',mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:'hk',rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var NEED={'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3084,9 +3087,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.30.15';
+var APP_VER='2026.11.30.16';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v73';
+var APP_LABEL='v74';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
