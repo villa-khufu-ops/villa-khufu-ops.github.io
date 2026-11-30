@@ -267,7 +267,7 @@ service cloud.firestore {
     // حجوزات حفلة رأس السنة: أي حد يحجز من صفحة الحفلة · الاستقبال ومدير الوردية والمدير يشوفوها ويأكدوها
     match /party/{id} {
       allow create: if request.resource.data.keys().hasOnly(['at', 'pax', 'people', 'note', 'lang', 'st', 'room', 'pay'])
-        && request.resource.data.get('pay', 'cash') in ['cash', 'card', 'bank']
+        && request.resource.data.get('pay', 'cash') in ['cash', 'card', 'instapay', 'bank']
         && request.resource.data.st == 'new'
         && request.resource.data.at is number
         && request.resource.data.pax is int && request.resource.data.pax >= 1 && request.resource.data.pax <= 20

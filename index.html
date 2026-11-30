@@ -2761,7 +2761,7 @@ function vParty(){
   var qr='<div class="card" style="align-items:center;text-align:center;gap:8px"><span class="ttl">QR الحجز</span><div style="width:200px;max-width:70vw">'+qrSvg(u)+'</div><a class="btn b-line" target="_blank" rel="noopener" href="party.html">🔗 افتح صفحة الحجز</a><img src="print/party-card.jpg?v='+APP_VER+'" alt="كارت الحفلة" style="width:200px;max-width:70vw;border-radius:8px;border:1px solid var(--line)"><button class="btn b-main" data-a="partyShare">📤 ابعت الكارت صورة (واتساب)</button><a class="btn b-line" target="_blank" rel="noopener" href="'+h(waLink('','🎉 New Year\'s Eve at Villa Khufu Pyramids · book your place: '+u))+'">ابعت لينك الحجز على واتساب</a><span class="sub ltr" style="word-break:break-all">'+h(u)+'</span></div>';
   var list=P.loading&&!L.length?'<p class="empty">بيحمّل…</p>':P.err?'<p class="err">'+h(P.err)+'</p>':L.length?L.map(function(x){
     var chip=x.st==='ok'?'<span class="chip c-ok">✓ اتأكد</span>':x.st==='cancel'?'<span class="chip c-grey">اتلغى</span>':'<span class="chip c-warn">جديد · مستني تأكيد</span>';
-    var PAYT={cash:'💵 كاش في الفندق',card:'💳 كارت في الفندق',bank:'🏦 تحويل بنكي'};
+    var PAYT={cash:'💵 كاش في الفندق',card:'💳 كارت في الفندق',instapay:'📱 إنستاباي',bank:'🏦 تحويل بنكي'};
     var ppl=(x.people||[]).map(function(p,i){var ph=String(p.wa||p.ph||''),wa=ph.replace(/[^\d]/g,'');var info=[];if(p.nat)info.push(h(p.nat));if(ph)info.push('<a class="ltr" href="tel:'+h(ph)+'">'+h(ph)+'</a>'+(wa.length>=8?' · <a target="_blank" rel="noopener" href="https://wa.me/'+h(wa)+'">واتساب</a>':''));
       var more=(p.em?'<br><a class="ltr" href="mailto:'+h(p.em)+'">'+h(p.em)+'</a>':'')+(p.addr?'<br>📍 '+h(p.addr):'');
       return '<div class="row" style="gap:8px;border-top:1px solid var(--line);padding-top:6px"><b style="min-width:22px">'+(i+1)+'</b><span class="grow"><b>'+h(p.n)+'</b>'+(info.length||more?'<br><span class="sub">'+info.join(' · ')+more+'</span>':'')+'</span></div>';}).join('')+(x.pay?'<p class="sub" style="margin:0;font-weight:700">طريقة الدفع: '+(PAYT[x.pay]||h(x.pay))+'</p>':'');
@@ -3043,9 +3043,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.30.3';
+var APP_VER='2026.11.30.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v64';
+var APP_LABEL='v65';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
