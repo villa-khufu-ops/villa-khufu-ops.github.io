@@ -2758,7 +2758,7 @@ function vParty(){
     '<label class="f" for="pyPrice">السعر (بالإنجليزي)<input class="inp ltr" id="pyPrice" maxlength="80" placeholder="$50 per person · open buffet & soft drinks" value="'+h(C.price||'')+'"></label>'+
     '<label class="f" for="pyDet">فيها إيه (بالإنجليزي)<textarea class="inp ltr" id="pyDet" rows="4" maxlength="800" placeholder="Live music, DJ, Tanoura show, fireworks view of the Pyramids…">'+h(C.details||'')+'</textarea></label>'+
     '<button class="btn b-main" data-a="partySave">حفظ التفاصيل</button></details>':'';
-  var qr='<div class="card" style="align-items:center;text-align:center;gap:8px"><span class="ttl">QR الحجز</span><div style="width:200px;max-width:70vw">'+qrSvg(u)+'</div><a class="btn b-line" target="_blank" rel="noopener" href="party.html">🔗 افتح صفحة الحجز</a><a class="btn b-line" target="_blank" rel="noopener" href="'+h(waLink('','🎉 New Year\'s Eve at Villa Khufu Pyramids · book your place: '+u))+'">ابعت لينك الحجز على واتساب</a><span class="sub ltr" style="word-break:break-all">'+h(u)+'</span></div>';
+  var qr='<div class="card" style="align-items:center;text-align:center;gap:8px"><span class="ttl">QR الحجز</span><div style="width:200px;max-width:70vw">'+qrSvg(u)+'</div><a class="btn b-line" target="_blank" rel="noopener" href="party.html">🔗 افتح صفحة الحجز</a><img src="print/party-card.jpg?v='+APP_VER+'" alt="كارت الحفلة" style="width:200px;max-width:70vw;border-radius:8px;border:1px solid var(--line)"><button class="btn b-main" data-a="partyShare">📤 ابعت الكارت صورة (واتساب)</button><a class="btn b-line" target="_blank" rel="noopener" href="'+h(waLink('','🎉 New Year\'s Eve at Villa Khufu Pyramids · book your place: '+u))+'">ابعت لينك الحجز على واتساب</a><span class="sub ltr" style="word-break:break-all">'+h(u)+'</span></div>';
   var list=P.loading&&!L.length?'<p class="empty">بيحمّل…</p>':P.err?'<p class="err">'+h(P.err)+'</p>':L.length?L.map(function(x){
     var chip=x.st==='ok'?'<span class="chip c-ok">✓ اتأكد</span>':x.st==='cancel'?'<span class="chip c-grey">اتلغى</span>':'<span class="chip c-warn">جديد · مستني تأكيد</span>';
     var PAYT={cash:'💵 كاش في الفندق',card:'💳 كارت في الفندق',bank:'🏦 تحويل بنكي'};
@@ -3043,9 +3043,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.30.2';
+var APP_VER='2026.11.30.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v63';
+var APP_LABEL='v64';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3462,6 +3462,9 @@ app.addEventListener('click',function(ev){
     flash('طلب #'+ok2.no+' جاهز · اتبعت للويتر',waFor(waiters(),'طلب #'+ok2.no+' جاهز في المطبخ · '+destTxt(ok2)));return;}
   if(a==='served'){var ok3=ordById(b.dataset.id);if(!ok3)return;ordUpd(ok3.id,{st:'served',servedAt:now,servedBy:S.uid});gstatSet(ok3.gq,'served',ok3.no);flash('طلب #'+ok3.no+' اتقدّم');return;}
   if(a==='partyLoad'){loadParty();return;}
+  if(a==='partyShare'){var cu='print/party-card.jpg?v='+APP_VER;fetch(cu).then(function(r){return r.blob();}).then(function(bl){var f=new File([bl],'Villa-Khufu-New-Years-Eve-2027.jpg',{type:'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:"🎉 New Year's Eve 2027 at Villa Khufu Pyramids · scan the code to book"}).catch(function(){});
+      window.open(cu,'_blank');flash('افتح الصورة، دوس عليها ضغطة طويلة واحفظها، وابعتها على واتساب');}).catch(function(){window.open(cu,'_blank');});return;}
   if(a==='partySt'){var px=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px)return;var ns=b.dataset.s;
     db.collection('party').doc(px.id).update({st:ns,stAt:Date.now(),stBy:S.uid}).then(function(){px.st=ns;flash(ns==='ok'?'✓ الحجز اتأكد':ns==='cancel'?'الحجز اتلغى':'الحجز رجع جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
   if(a==='partySave'){if(myRole()!=='admin')return;var pv=function(id){return ((document.getElementById(id)||{}).value||'').trim();};var pc={on:!!(document.getElementById('pyOn')||{}).checked,when:pv('pyWhen').slice(0,80),price:pv('pyPrice').slice(0,80),details:pv('pyDet').slice(0,800),by:S.uid,at:Date.now()};
