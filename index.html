@@ -1161,6 +1161,17 @@ function vReport(){
 
 // ----- restaurant -----
 function soloBtns(v){return homeOf()===v?soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':soundBtn();}
+// add-ons: after a pizza or a pasta is added, a sheet offers the extras (each with its price) · tick any, or skip
+function xtraIdx(){for(var i=0;i<MENU.length;i++)if(MENU[i][0]==='إضافات')return i;return -1;}
+function xtraBoard(){var G=S.g||{};if(GQ)return !!(G.room&&(G.board||[]).indexOf(String(G.room))>=0);return S.draft&&S.draft.dest==='room'&&!!S.draft.room&&/^(HB|FB)$/.test(planOf(S.draft.room));}
+function xtraFor(k){if(xtraBoard())return false;var c=MENU[+String(k).split('-')[0]];return !!c&&(c[0]==='بيتزا'||c[0]==='طواجن باستا')&&xtraIdx()>=0;}
+function xtraSheet(k,guest){var xi=xtraIdx(),it=itemAt(k);if(xi<0||!it)return '';
+  var T=function(x){return guest?tc(x):x;};
+  var rows=MENU[xi][2].map(function(x,ii){var xk=xi+'-'+ii,off=soldOut(x[0]);return '<label style="display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);min-height:48px'+(off?';opacity:.45':'')+'"><input type="checkbox" class="xtc" data-k="'+xk+'" style="width:24px;height:24px;flex:none"'+(off?' disabled':'')+'><span class="grow'+(guest?'':' ltr')+'" style="'+(guest?'':'text-align:right;')+'font-weight:600">'+h(guest?T(x[0]):(AR_ITEM[x[0]]||x[0]))+'</span><b class="money">+'+money(x[1])+'</b></label>';}).join('');
+  var head=guest?tc('Any extras?')+' · '+h(T(it.n)):'إضافات على '+h(it.n)+'؟';
+  return '<div data-a="xtNo" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60"></div><div role="dialog" aria-modal="true" aria-label="'+(guest?'Extras':'الإضافات')+'" style="position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:82vh;overflow:auto;background:var(--card,#fff);color:var(--ink,inherit);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);max-width:640px;margin:0 auto">'+
+   '<b style="font-size:18px;display:block;margin-bottom:4px">'+head+'</b><span class="sub">'+(guest?tc('Tick what you like · optional'):'اختار اللي الزبون عايزه · اختياري')+'</span>'+rows+
+   '<div class="row" style="gap:10px;margin-top:12px"><button class="btn b-main grow" data-a="xtOk" data-g="'+(guest?1:'')+'">'+(guest?tc('Add extras'):'ضيف الإضافات')+'</button><button class="btn b-line" style="width:auto" data-a="xtNo" data-g="'+(guest?1:'')+'">'+(guest?tc('No, thanks'):'من غير إضافات')+'</button></div></div>';}
 function vRest(){
   var cm=S.coMenu&&CO_MENU[S.coMenu]?S.coMenu:'',ci=cm?MENU.length-1:Math.min(S.p.cat||0,MENU.length-1),c=MENU[ci];
   var chips='<div class="chips" role="tablist" aria-label="أقسام المنيو">'+MENU.map(function(m,i){
@@ -1176,7 +1187,7 @@ function vRest(){
   var ready=S.orders.filter(function(o){return o.st==='ready';});
   var banner=ready.length?'<button class="alert ok pulse" data-a="go" data-v="rest-orders" role="alert">'+ICON.check+'<span><b>'+ready.length+' طلب جاهز في المطبخ · قدّمه</b><span>'+h(ready.map(destTxt).join('، '))+'</span></span></button>':'';
   return top('المطعم',c[1],restBack(),(canAvail()?'<button class="ib" data-a="go" data-v="avail" aria-label="الأصناف الخلصانة وقفل المطعم" style="font-size:18px">'+(restClosed()?'🔒':'🚫')+'</button>':'')+'<a class="ib" href="'+MENU_PDF+'" target="_blank" rel="noopener" aria-label="المنيو PDF" style="text-decoration:none;font-size:20px">📖</a><button class="ib" data-a="go" data-v="rest-orders" aria-label="الطلبات">'+ICON.report+'</button>'+soloBtns('rest'))+
-   '<div class="stack">'+toastHtml()+prtBanner()+banner+(has('rest')?soundHint():'')+(cm?'<div class="card" style="gap:8px;border:2px solid var(--accent)"><span class="ttl">🏢 منيو '+h((coById(cm)||{}).name||cm)+' · '+CO_MENU[cm].length+' اختيار بس</span><span class="sub">الطلب هيتسجّل على حساب الشركة</span><button class="btn b-line" data-a="coMenu" data-c="">رجوع للمنيو العادي</button></div>':Object.keys(CO_MENU).filter(function(k){return coById(k);}).map(function(k){return '<button class="btn b-line" data-a="coMenu" data-c="'+k+'">🏢 طلب لشركة '+h(coById(k).name)+' (منيو الشركة)</button>';}).join('')+chips)+'<p class="sub" style="margin:0">الأسعار من غير خدمة 12% وضريبة 14% · بيتضافوا على الطلب لوحدهم</p>'+items+bar+'</div>';
+   '<div class="stack">'+toastHtml()+prtBanner()+banner+(has('rest')?soundHint():'')+(cm?'<div class="card" style="gap:8px;border:2px solid var(--accent)"><span class="ttl">🏢 منيو '+h((coById(cm)||{}).name||cm)+' · '+CO_MENU[cm].length+' اختيار بس</span><span class="sub">الطلب هيتسجّل على حساب الشركة</span><button class="btn b-line" data-a="coMenu" data-c="">رجوع للمنيو العادي</button></div>':Object.keys(CO_MENU).filter(function(k){return coById(k);}).map(function(k){return '<button class="btn b-line" data-a="coMenu" data-c="'+k+'">🏢 طلب لشركة '+h(coById(k).name)+' (منيو الشركة)</button>';}).join('')+chips)+'<p class="sub" style="margin:0">الأسعار من غير خدمة 12% وضريبة 14% · بيتضافوا على الطلب لوحدهم</p>'+items+bar+'</div>'+(S.p.xp?xtraSheet(S.p.xp,0):'');
 }
 function vRestCart(){
   var L=cartLines(),d=S.draft.dest||'room';
@@ -2337,7 +2348,7 @@ function vGuest(){
   if(GP)return wrap(tabs+mpdf+'<p class="sub" style="margin:0">'+tr('Menu prices are exclusive of 12% service charge and 14% VAT, which are added to your bill.')+'</p>'+'<p class="sub" style="margin:0">'+tr('You can order to your room from the QR code in the hotel after check-in.')+'</p>'+chips+items);
   var txn='<p class="sub" style="margin:0">'+tr('Menu prices are exclusive of 12% service charge and 14% VAT, which are added to your bill.')+'</p>';
   if(restClosed())return wrap(tabs+'<div class="card" role="alert" style="gap:6px;text-align:center;align-items:center;border:2px solid var(--warn)"><b style="font-size:19px">🔒 '+tr('The restaurant is closed now')+'</b><span>'+tr('Room service opens again at 7:00 AM. For anything urgent, please call reception.')+'</span></div>'+mpdf+chips+items);
-  return wrap(tabs+mpdf+places+chips+txn+items+send);
+  return wrap(tabs+mpdf+places+chips+txn+items+send)+(G.xp?xtraSheet(G.xp,1):'');
 }
 // ----- guest chat: one thread per phone + room, its random id is the key to read it -----
 function gUnread(){var G=S.g;if(G.tab==='chat')return 0;return G.msgs.slice(G.seen||0).filter(function(m){return m.from==='rec';}).length;}
@@ -2393,7 +2404,9 @@ function guestAct(a,b){
   if(a==='gCat'){G.cat=+b.dataset.i;render();return;}
   if(a==='gPlace'){G.place=b.dataset.p;render();return;}
   if(a==='gQ'&&+b.dataset.d>0&&keyOff(b.dataset.k))return;
-  if(a==='gQ'){var k=b.dataset.k;G.cart[k]=Math.max(0,Math.min(20,(G.cart[k]||0)+(+b.dataset.d)));if(!G.cart[k])delete G.cart[k];render();return;}
+  if(a==='gQ'){var k=b.dataset.k;G.cart[k]=Math.max(0,Math.min(20,(G.cart[k]||0)+(+b.dataset.d)));if(!G.cart[k])delete G.cart[k];if(+b.dataset.d>0&&xtraFor(k))G.xp=k;render();return;}
+  if(a==='xtOk'){document.querySelectorAll('.xtc:checked').forEach(function(c){var xk=c.dataset.k;G.cart[xk]=Math.min(20,(G.cart[xk]||0)+1);});G.xp=null;render();return;}
+  if(a==='xtNo'){G.xp=null;render();return;}
   if(a==='gTour'){G.tour=+b.dataset.i;G.pax=Math.max(2,tourRule(+b.dataset.i).min||0);G.err='';G.pkg=null;G.hrs=0;G.tdate='';G.ttime='';G.tnote='';render();window.scrollTo(0,0);return;}
   if(a==='gMassage'){G.tab='tour';G.tour=MASSAGE;G.pax=1;G.err='';G.pkg=null;G.hrs=1;G.tdate='';G.ttime='';G.tnote='';render();window.scrollTo(0,0);return;}
   if(a==='gTourBack'){if(G.tour===MASSAGE){G.tab='';G.tour=null;render();return;}G.tour=null;render();return;}
@@ -3070,9 +3083,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.11.30.9';
+var APP_VER='2026.11.30.11';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v70';
+var APP_LABEL='v71';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3193,7 +3206,9 @@ app.addEventListener('click',function(ev){
   if(a==='cat'){S.p.cat=+b.dataset.i;render();window.scrollTo(0,0);return;}
   if(a==='coMenu'){var cmk=b.dataset.c||'';if(cmk!==(S.coMenu||''))S.cart={};S.coMenu=cmk;if(cmk){S.draft.dest='co';S.draft.co=cmk;}else if(S.draft.dest==='co'){S.draft.co=null;}render();window.scrollTo(0,0);return;}
   if(a==='q'&&+b.dataset.d>0&&keyOff(b.dataset.k))return;
-  if(a==='q'){var k=b.dataset.k;S.cart[k]=Math.max(0,(S.cart[k]||0)+(+b.dataset.d));if(!S.cart[k])delete S.cart[k];render();return;}
+  if(a==='q'){var k=b.dataset.k;S.cart[k]=Math.max(0,(S.cart[k]||0)+(+b.dataset.d));if(!S.cart[k])delete S.cart[k];if(+b.dataset.d>0&&xtraFor(k))S.p.xp=k;render();return;}
+  if(a==='xtOk'&&!b.dataset.g){document.querySelectorAll('.xtc:checked').forEach(function(c){var xk=c.dataset.k;S.cart[xk]=(S.cart[xk]||0)+1;});S.p.xp=null;render();return;}
+  if(a==='xtNo'&&!b.dataset.g){S.p.xp=null;render();return;}
   if(a==='dest'){S.draft.dest=b.dataset.d;S.err='';render();return;}
   if(a==='pickCo'){S.draft.co=b.dataset.k;S.err='';render();return;}
   if(a==='coEdit'){S.coEd=b.dataset.k||'new';render();return;}
@@ -3768,7 +3783,7 @@ function listen(){
 }
 if(!configured){render();return;}
 fb=firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
-if(GQ){ctxLoad();document.documentElement.lang=S.g.lang;document.documentElement.dir=gDir();document.title='Villa Khufu · Guest services';try{S.g.room=sessionStorage.getItem('vkRoom')||'';}catch(e){}if(S.g.room)gOpenRoom();try{availListen();}catch(e){}S.ready=true;render();return;}
+if(GQ){ctxLoad();try{if(db)db.collection('menu').doc('board').get().then(function(d){S.g.board=d.exists?(d.data().rooms||[]):[];}).catch(function(){});}catch(e){}document.documentElement.lang=S.g.lang;document.documentElement.dir=gDir();document.title='Villa Khufu · Guest services';try{S.g.room=sessionStorage.getItem('vkRoom')||'';}catch(e){}if(S.g.room)gOpenRoom();try{availListen();}catch(e){}S.ready=true;render();return;}
 try{db.enablePersistence({synchronizeTabs:true}).catch(function(){});}catch(e){}
 db.collection('meta').doc('setup').onSnapshot(function(d){S.setup=d.exists;render();},function(){S.setup=true;render();});
 auth.onAuthStateChanged(function(user){

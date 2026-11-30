@@ -35,11 +35,23 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-v="rest"]', { force: true }); await p.waitForTimeout(400);
   await p.click('[data-a="cat"][data-i="4"]'); await p.waitForTimeout(200);
   await p.locator('[data-a="q"][data-d="1"]').first().click(); await p.waitForTimeout(200);
+  t = await txt(p);
+  ok(t.includes('إضافات على') && t.includes('مشروم إضافي') && t.includes('+$1'), 'adding a pizza offers the extras with prices');
+  await p.click('[data-a="xtNo"].btn'); await p.waitForTimeout(200);
+  ok(!(await txt(p)).includes('إضافات على'), 'extras sheet closes with no extras');
   await p.click('.cartbar'); await p.waitForTimeout(400);
   t = await txt(p);
   ok(/خدمة 12%/.test(t) && /ضريبة 14%/.test(t), 'cart shows service and VAT');
   ok(t.includes('10.21'), 'pizza $8 total with service and VAT is $10.21');
   ok(p.errs.length === 0, 'restaurant: no script errors ' + p.errs.join(' | '));
+  p = await page('rec.html');
+  await p.click('[data-v="rest"]', { force: true }); await p.waitForTimeout(400);
+  await p.click('[data-a="cat"][data-i="4"]'); await p.waitForTimeout(200);
+  await p.locator('[data-a="q"][data-d="1"]').first().click(); await p.waitForTimeout(200);
+  await p.locator('.xtc').nth(6).check(); await p.click('[data-a="xtOk"]'); await p.waitForTimeout(200);
+  await p.click('.cartbar'); await p.waitForTimeout(400);
+  t = await txt(p);
+  ok(t.includes('Extra Mushroom') && t.includes('11.49'), 'pizza + extra mushroom goes in the order ($9 + 12% + 14% = $11.49)');
 
   // 3. open accounts page
   p = await page('rec.html');

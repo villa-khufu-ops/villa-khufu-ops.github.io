@@ -483,6 +483,10 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         if (TMR) b.update(pdoc, { arr: TMR.arr, arrAt: Date.now() });
         for (const [room, data] of Object.entries(upd)) b.update(db.collection('rooms').doc(room), data);
         for (const l of logs) b.set(db.collection('log').doc(), l);
+        // rooms on half / full board, for the guest page (it can't read rooms): no add-ons sheet for them
+        const brd = Object.keys(R).filter((no) => { const c = Object.assign({}, R[no], upd[no] || {}); return c.status === 'occ' && /^(HB|FB)$/i.test(String(c.plan || '')); }).sort();
+        const bkey = brd.join(',');
+        if (bkey !== global.__vkBoard) { b.set(db.collection('menu').doc('board'), { rooms: brd, at: Date.now() }); global.__vkBoard = bkey; }
         await b.commit();
       }
       if (DRY) {
