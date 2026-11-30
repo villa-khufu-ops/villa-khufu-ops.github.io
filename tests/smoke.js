@@ -107,7 +107,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   // 6d. Blue Bus Meal: one fixed package at 850 EGP
   p = await page('rec.html');
   await p.click('[data-v="rest"]', { force: true }); await p.waitForTimeout(400);
-  await p.click('[data-a="cat"][data-i="11"]'); await p.waitForTimeout(200);
+  await p.click('[data-a="cat"][data-i="12"]'); await p.waitForTimeout(200);
   t = await txt(p); ok(t.includes('Blue Bus Meal') && t.includes('850 ج'), 'package tab shows Blue Bus Meal at 850 EGP');
   await p.locator('[data-a="q"][data-d="1"]').first().click(); await p.waitForTimeout(200);
   await p.click('.cartbar'); await p.waitForTimeout(400);
