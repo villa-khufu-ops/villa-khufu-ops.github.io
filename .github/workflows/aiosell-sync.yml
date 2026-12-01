@@ -23,6 +23,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   sync:
@@ -96,6 +97,13 @@ jobs:
         with:
           path: sync/.state
           key: session-${{ github.run_id }}
+
+      # GitHub's hourly schedule sometimes doesn't fire for hours, so a live run starts the next one itself before it ends
+      - name: Start next run
+        if: always() && steps.chk.outputs.ok == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.dry)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run aiosell-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f dry=false || true
 
       # only the empty login form and the page layout (tables removed) – no guest data
       - name: Troubleshooting files
