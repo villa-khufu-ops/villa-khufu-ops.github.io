@@ -303,6 +303,30 @@ service cloud.firestore {
       return (hasRole(['hkm']) && teamRole(uid) in ['hk', 'hks', 'lnd'])
           || (hasRole(['restm']) && teamRole(uid) in ['rest', 'kit']);
     }
+    // طلبات السلف: الموظف يطلب لنفسه · المدير أو المحاسب يوافق أو يرفض (مش على طلبه هو) · الموظف يشوف طلباته بس
+    match /advreq/{id} {
+      allow read: if hasRole(['admin', 'acc']) || (isStaff() && resource.data.uid == request.auth.uid)
+        || (hasRole(['rec', 'shiftm']) && resource.data.get('cash', '') == 'due');
+      allow create: if isStaff() && byMe() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'by', 'amt', 'why', 'at', 'd', 'st'])
+        && request.resource.data.st == 'new'
+        && request.resource.data.amt is number && request.resource.data.amt > 0 && request.resource.data.amt <= 100000
+        && request.resource.data.why is string && request.resource.data.why.size() <= 200
+        && request.resource.data.d is string && request.resource.data.at is number;
+      allow update: if hasRole(['admin', 'acc']) && resource.data.st == 'new'
+        && resource.data.uid != request.auth.uid
+        && onlyKeys(['st', 'okBy', 'okAt', 'pd', 'rejBy', 'rejAt', 'rejWhy', 'cash'])
+        && request.resource.data.st in ['ok', 'rej']
+        && request.resource.data.get('cash', 'due') == 'due';
+      // الاستقبال بيصرف السلفة اللي اتوافق عليها ويسجّل إنها اتصرفت (مش لنفسه)
+      allow update: if hasRole(['admin', 'rec', 'shiftm']) && resource.data.st == 'ok'
+        && resource.data.get('cash', '') == 'due' && resource.data.uid != request.auth.uid
+        && onlyKeys(['cash', 'paidBy', 'paidAt'])
+        && request.resource.data.cash == 'paid' && request.resource.data.paidBy == request.auth.uid
+        && request.resource.data.paidAt is number;
+      allow delete: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid && resource.data.st == 'new');
+    }
+
     match /adj/{id} {
       allow read: if hasRole(['admin', 'acc'])
         || (isStaff() && (resource.data.uid == request.auth.uid || resource.data.by == request.auth.uid));

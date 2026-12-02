@@ -189,6 +189,26 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(/closed now/i.test(tt) && !(await pg.$('[data-a="gSendFood"]')), 'restaurant closed: guest sees closed and cannot order');
     ok(pg.errs.length === 0, 'restaurant closed: no script errors ' + pg.errs.join(' | ')); }
 
+  // 6z. salary advances: manager approves -> reception pays it out
+  p = await page('admin.html');
+  await p.evaluate(() => firebase.firestore().collection('advreq').doc('av1').set({ uid: 'w1', by: 'w1', amt: 500, why: 'test', at: Date.now(), d: new Date().toISOString().slice(0,10), st: 'new' }));
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go'; b.dataset.v = 'adv'; b.id = 'goadv'; document.getElementById('app').appendChild(b); });
+  await p.click('#goadv', { force: true }); await p.waitForTimeout(600);
+  await p.click('[data-a="advOk"]'); await p.waitForTimeout(400);
+  let av = await p.evaluate(() => __DB.advreq.av1);
+  ok(av.st === 'ok' && av.cash === 'due', 'approving an advance sends it to reception to pay out');
+  ok(p.errs.length === 0, 'advances (manager): no script errors ' + p.errs.join(' | '));
+  p = await page('rec.html');
+  await p.evaluate(() => firebase.firestore().collection('advreq').doc('av2').set({ uid: 'w1', by: 'w1', amt: 300, why: '', at: Date.now(), d: new Date().toISOString().slice(0,10), st: 'ok', okBy: 'u1', okAt: Date.now(), pd: new Date().toISOString().slice(0,10), cash: 'due' }));
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.a = 'go'; b.dataset.v = 'adv-pay'; b.id = 'goap'; document.getElementById('app').appendChild(b); });
+  await p.click('#goap', { force: true }); await p.waitForTimeout(600);
+  t = await txt(p); ok(t.includes('سلف للصرف') && t.includes('300'), 'reception sees the approved advance to pay');
+  await p.click('[data-a="advPayAsk"]'); await p.waitForTimeout(200);
+  await p.click('[data-a="advPaid"]'); await p.waitForTimeout(400);
+  av = await p.evaluate(() => __DB.advreq.av2);
+  ok(av.cash === 'paid' && av.paidBy === 'r1', 'reception marks the advance paid');
+  ok(p.errs.length === 0, 'advances (reception): no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');
