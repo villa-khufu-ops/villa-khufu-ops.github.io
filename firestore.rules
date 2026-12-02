@@ -318,6 +318,12 @@ service cloud.firestore {
         && onlyKeys(['st', 'okBy', 'okAt', 'pd', 'rejBy', 'rejAt', 'rejWhy', 'cash'])
         && request.resource.data.st in ['ok', 'rej']
         && request.resource.data.get('cash', 'due') == 'due';
+      // المدير بس يلغي سلفة (مستنية أو اتوافق عليها) · بتفضل متسجّلة بس مش بتتخصم
+      allow update: if isAdmin() && resource.data.st in ['new', 'ok']
+        && onlyKeys(['st', 'cancelBy', 'cancelAt', 'cash'])
+        && request.resource.data.st == 'cancel' && request.resource.data.cancelBy == request.auth.uid
+        && request.resource.data.cancelAt is number
+        && request.resource.data.get('cash', '') != 'due';
       // الاستقبال بيصرف السلفة اللي اتوافق عليها ويسجّل إنها اتصرفت (مش لنفسه)
       allow update: if hasRole(['admin', 'rec', 'shiftm']) && resource.data.st == 'ok'
         && resource.data.get('cash', '') == 'due' && resource.data.uid != request.auth.uid

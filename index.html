@@ -1957,7 +1957,7 @@ function vExpNew(){
 // ---------- payroll: one page per employee (salary · attendance approved by a manager · advances · penalties · overtime) ----------
 function mRange(month){var d=new Date(+month.slice(0,4),+month.slice(5,7),1);return [month+'-01',iso(d)];}
 // ----- salary advance requests: the employee asks · the manager or the accountant approves · approved ones come off that month's salary -----
-var ADVST={new:['مستني الموافقة','c-warn'],ok:['اتوافق عليها','c-ok'],rej:['اترفضت','c-grey']};
+var ADVST={new:['مستني الموافقة','c-warn'],ok:['اتوافق عليها','c-ok'],rej:['اترفضت','c-grey'],cancel:['اتلغت','c-grey']};
 function advMgr(){return myRole()==='admin'||myRole()==='acc';}
 function advPd(x){return x.pd||x.d||'';}
 function advAsPay(x){return {id:x.id,emp:x.uid,amt:x.amt,cur:'EGP',d:advPd(x),desc:'طلب سلفة'+(x.why?' · '+x.why:''),st:'ok',req:1};}
@@ -1995,18 +1995,22 @@ function advCardH(x,mgr){
   var st=ADVST[x.st]||['',''],act='';
   if(mgr&&x.st==='new'&&x.uid!==S.uid)act='<div class="row" style="gap:8px"><button class="btn b-ok" data-a="advOk" data-id="'+x.id+'">✓ موافق</button><button class="btn b-line" data-a="advRej" data-id="'+x.id+'">رفض</button></div>';
   if(x.uid===S.uid&&x.st==='new')act+='<button class="btn b-line" style="min-height:40px" data-a="advDel" data-id="'+x.id+'">إلغاء الطلب</button>';
+  if(mgr&&myRole()==='admin'&&(x.st==='ok'||(x.st==='new'&&x.uid!==S.uid)))act+=S.advCxAsk===x.id?'<span class="ttl" style="font-size:15px;color:var(--warn)">تلغي سلفة '+h(wname(x.uid))+' ('+egp(x.amt)+')؟'+(x.cash==='paid'?' الفلوس اتصرفت خلاص، فاتأكد إنها رجعت.':'')+' مش هتتخصم من المرتب.</span><div class="row" style="gap:8px"><button class="btn b-warn" style="background:var(--warn);color:#fff" data-a="advCx" data-id="'+x.id+'">أيوه الغيها</button><button class="btn b-line" data-a="advCxNo">لأ</button></div>':'<button class="btn b-line" style="min-height:40px;color:var(--warn);border-color:var(--warn)" data-a="advCxAsk" data-id="'+x.id+'">✕ إلغاء السلفة</button>';
   return '<div class="card" style="gap:6px"><div class="row" style="align-items:flex-start"><span class="grow"><span class="ttl">'+(mgr?h(wname(x.uid)):'سلفة')+'</span>'+(x.why?'<br><span class="sub">'+h(x.why)+'</span>':'')+'</span><b style="font-size:18px;white-space:nowrap">'+egp(x.amt)+'</b></div>'+
-   '<span class="sub">اتطلبت '+fmt(x.d)+' '+hm(x.at)+(x.okBy?' · وافق '+h(wname(x.okBy))+' '+fmt(advPd(x)):'')+(x.rejBy?' · رفض '+h(wname(x.rejBy)):'')+'</span>'+
+   '<span class="sub">اتطلبت '+fmt(x.d)+' '+hm(x.at)+(x.okBy?' · وافق '+h(wname(x.okBy))+' '+fmt(advPd(x)):'')+(x.rejBy?' · رفض '+h(wname(x.rejBy)):'')+(x.cancelBy?' · لغاها '+h(wname(x.cancelBy))+(x.cancelAt?' '+fmt(iso(new Date(x.cancelAt))):''):'')+'</span>'+
    '<span class="chip '+st[1]+'" style="align-self:flex-start">'+st[0]+(x.st==='rej'&&x.rejWhy?' · '+h(x.rejWhy):'')+'</span>'+(advCashTxt(x)?'<span class="sub" style="font-weight:700">'+advCashTxt(x)+'</span>':'')+act+'</div>';
 }
 function advForm(){return '<div class="card noprint" style="gap:8px"><span class="ttl">💵 اطلب سلفة</span>'+
   '<label class="f" for="advamt">المبلغ (جنيه)<input class="inp ltr" id="advamt" type="number" inputmode="decimal" min="1"></label>'+
   '<label class="f" for="advwhy">السبب (اختياري)<input class="inp" id="advwhy" maxlength="200" placeholder="مثلاً: ظرف عائلي"></label>'+
   '<button class="btn b-main" data-a="advReq">ابعت الطلب</button><span class="sub">المدير أو المحاسب بيوافق على الطلب، ولما يتوافق عليه بيتخصم من مرتب الشهر.</span></div>';}
-// all approved advances of a month: requests from the app + advances entered as an expense
-function advMonth(month){
-  var a=(S.adv||[]).filter(function(x){return x.st==='ok'&&advPd(x).slice(0,7)===month;}).map(function(x){return {uid:x.uid,amt:+x.amt||0,d:advPd(x),why:x.why||'',src:'طلب سلفة',by:x.okBy,cash:x.cash||''};});
-  var e=(S.exp||[]).filter(function(x){return x.cat==='adv'&&x.st==='ok'&&x.cur!=='USD'&&(x.d||'').slice(0,7)===month;}).map(function(x){return {uid:x.emp,amt:+x.amt||0,d:x.d,why:x.desc||'',src:'مصروف',by:x.okBy};});
+// approved advances between two dates (optionally one employee): requests from the app + advances entered as an expense
+function advF(){var t=today(),F=S.advF=S.advF||{from:t.slice(0,8)+'01',to:t,uid:''};return F;}
+function advRange(F){var a=advMonth(null,F);return a;}
+function advMonth(month,F){
+  var inR=function(d){d=d||'';return F?(d>=F.from&&d<=F.to):d.slice(0,7)===month;},okU=function(u){return !F||!F.uid||u===F.uid;};
+  var a=(S.adv||[]).filter(function(x){return x.st==='ok'&&inR(advPd(x))&&okU(x.uid);}).map(function(x){return {uid:x.uid,amt:+x.amt||0,d:advPd(x),why:x.why||'',src:'طلب سلفة',by:x.okBy,cash:x.cash||''};});
+  var e=(S.exp||[]).filter(function(x){return x.cat==='adv'&&x.st==='ok'&&x.cur!=='USD'&&inR(x.d)&&okU(x.emp);}).map(function(x){return {uid:x.emp,amt:+x.amt||0,d:x.d,why:x.desc||'',src:'مصروف',by:x.okBy};});
   return a.concat(e).sort(function(x,y){return (x.d||'').localeCompare(y.d||'');});
 }
 function advByEmp(L){var M={};L.forEach(function(x){var m=M[x.uid]=M[x.uid]||{uid:x.uid,n:0,amt:0};m.n++;m.amt+=x.amt;});return Object.keys(M).map(function(k){return M[k];}).sort(function(a,b){return b.amt-a.amt;});}
@@ -2027,22 +2031,27 @@ function vAdv(){
   else if(tab==='all')body=l.length?l.slice(0,200).map(function(x){return advCardH(x,true);}).join(''):'<p class="empty">مفيش طلبات</p>';
   else if(tab==='mine')body=advForm()+(mine.length?mine.map(function(x){return advCardH(x,false);}).join(''):'<p class="empty">مفيش طلبات لسه</p>');
   else{
-    var month=S.advM||today().slice(0,7),L=advMonth(month),E=advByEmp(L),tot=L.reduce(function(s,x){return s+x.amt;},0);
-    var td='padding:7px 6px;border-top:1px solid var(--line)';
-    body='<label class="f noprint" for="advm">الشهر<input class="inp" id="advm" type="month" value="'+month+'" max="'+today().slice(0,7)+'"></label>'+
-     '<div class="printme stack"><div class="card" style="gap:4px"><span class="ttl">تقرير السلف · '+month+'</span><div class="row"><span class="grow">إجمالي السلف اللي اتوافق عليها</span><b style="font-size:19px">'+egp(tot)+'</b></div><span class="sub">'+L.length+' سلفة · '+E.length+' موظف · بتتخصم من مرتبات الشهر</span></div>'+
+    var F=advF(),L=advRange(F),E=advByEmp(L),tot=L.reduce(function(s,x){return s+x.amt;},0),t0=today(),m1=t0.slice(0,8)+'01',pm=new Date(Date.parse(m1)-86400000),pm1=iso(pm).slice(0,8)+'01';
+    var td='padding:7px 6px;border-top:1px solid var(--line)',rng=fmt(F.from)+' ← '+fmt(F.to)+(F.uid?' · '+wname(F.uid):'');
+    var us={};l.forEach(function(x){us[x.uid]=1;});(S.exp||[]).forEach(function(x){if(x.cat==='adv'&&x.emp)us[x.emp]=1;});Object.keys(S.staff||{}).forEach(function(u){if(S.staff[u].active)us[u]=1;});
+    var opts='<option value="">كل الموظفين</option>'+Object.keys(us).sort(function(a,b){return wname(a).localeCompare(wname(b));}).map(function(u){return '<option value="'+u+'"'+(F.uid===u?' selected':'')+'>'+h(wname(u))+'</option>';}).join('');
+    var qb=function(f,tt,lb){return '<button class="pick" data-a="advRng" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+(F.from===f&&F.to===tt)+'">'+lb+'</button>';};
+    body='<div class="card noprint" style="gap:8px"><label class="f" for="advu">الموظف<select class="inp" id="advu">'+opts+'</select></label>'+
+     '<div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+qb(m1,t0,'الشهر ده')+qb(pm1,iso(pm),'الشهر اللي فات')+'</div>'+
+     '<div class="row" style="gap:8px"><label class="f grow" for="advfrom">من<input class="inp" id="advfrom" type="date" value="'+F.from+'" max="'+t0+'"></label><label class="f grow" for="advto">لحد<input class="inp" id="advto" type="date" value="'+F.to+'" max="'+t0+'"></label></div></div>'+
+     '<div class="printme stack"><div class="card" style="gap:4px"><span class="ttl">تقرير السلف · '+h(rng)+'</span><div class="row"><span class="grow">إجمالي السلف اللي اتوافق عليها</span><b style="font-size:19px">'+egp(tot)+'</b></div><span class="sub">'+L.length+' سلفة · '+E.length+' موظف · بتتخصم من مرتب شهرها · السلف الملغية مش داخلة</span></div>'+
      (E.length?'<div class="card" style="overflow-x:auto;padding:8px"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="'+td+';text-align:start">الموظف</th><th style="'+td+'">عدد</th><th style="'+td+';text-align:left">المبلغ</th></tr></thead><tbody>'+
-       E.map(function(r){return '<tr><td style="'+td+'">'+h(wname(r.uid))+'</td><td style="'+td+';text-align:center">'+r.n+'</td><td style="'+td+';text-align:left;font-weight:800">'+egp(r.amt)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">مفيش سلف في الشهر ده</p>')+
+       E.map(function(r){return '<tr><td style="'+td+'">'+h(wname(r.uid))+'</td><td style="'+td+';text-align:center">'+r.n+'</td><td style="'+td+';text-align:left;font-weight:800">'+egp(r.amt)+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">مفيش سلف في الفترة دي</p>')+
      (L.length?'<div class="card" style="gap:0"><span class="ttl" style="padding-bottom:6px">التفاصيل</span>'+L.map(function(x){return '<div class="row" style="border-top:1px solid var(--line);padding:6px 0;align-items:flex-start"><span class="grow"><b style="font-size:14px">'+h(wname(x.uid))+'</b> · <span class="sub">'+fmt(x.d)+' · '+h(x.src)+(x.why?' · '+h(x.why):'')+(x.cash==='paid'?' · اتصرفت':x.cash==='due'?' · لسه ما اتصرفتش':'')+'</span></span><b>'+egp(x.amt)+'</b></div>';}).join('')+'</div>':'')+'</div>'+
      '<div class="row noprint" style="gap:8px"><button class="btn b-main grow" data-a="advXls">⬇️ إكسل</button><button class="btn b-line" style="width:auto" data-a="eodPrint">🖨️ اطبع</button></div>';
   }
   return head+errMsg+bar+body+'</div>';
 }
-function advXls(){var month=S.advM||today().slice(0,7),L=advMonth(month),E=advByEmp(L);loadXLSX().then(function(X){var wb=X.utils.book_new();
+function advXls(){var F=advF(),L=advRange(F),E=advByEmp(L),month=F.from+' - '+F.to+(F.uid?' - '+wname(F.uid):'');loadXLSX().then(function(X){var wb=X.utils.book_new();
   var s1=[['تقرير السلف',month],[],['الموظف','عدد السلف','المبلغ (جنيه)']].concat(E.map(function(r){return [wname(r.uid),r.n,r.amt];})).concat([[],['الإجمالي',L.length,L.reduce(function(s,x){return s+x.amt;},0)]]);
   var s2=[['التاريخ','الموظف','المبلغ (جنيه)','السبب','النوع','وافق','الصرف']].concat(L.map(function(x){return [x.d,wname(x.uid),x.amt,x.why,x.src,wname(x.by)||'',x.cash==='paid'?'اتصرفت':x.cash==='due'?'لسه':''];}));
   [[s1,'الملخص'],[s2,'التفاصيل']].forEach(function(z){var ws=X.utils.aoa_to_sheet(z[0]);ws['!cols']=[{wch:20},{wch:18},{wch:16},{wch:30},{wch:12},{wch:16}];X.utils.book_append_sheet(wb,ws,z[1]);});
-  X.writeFile(wb,'السلف-'+month+'.xlsx');}).catch(function(){flash('ما قدرتش أعمل ملف الإكسل، اتأكد من النت');});}
+  X.writeFile(wb,'السلف-'+F.from+'-'+F.to+(F.uid?'-'+wname(F.uid):'')+'.xlsx');}).catch(function(){flash('ما قدرتش أعمل ملف الإكسل، اتأكد من النت');});}
 function loadPay(uid,month){
   var R=mRange(month),key=uid+'|'+month;S.pay={key:key,loading:true};render();
   var me=uid===S.uid;
@@ -3189,9 +3198,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.02.1';
+var APP_VER='2026.12.02.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v77';
+var APP_LABEL='v78';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3294,6 +3303,11 @@ app.addEventListener('click',function(ev){
   if(a==='advRej'){if(!advMgr())return;var rw=window.prompt('سبب الرفض؟ (اختياري)');if(rw===null)return;db.collection('advreq').doc(b.dataset.id).set({st:'rej',rejBy:S.uid,rejAt:Date.now(),rejWhy:String(rw).trim().slice(0,120)},{merge:true}).then(function(){flash('الطلب اترفض');}).catch(function(){flash('ما اتسجّلش');});return;}
   if(a==='advDel'){db.collection('advreq').doc(b.dataset.id).delete().then(function(){flash('الطلب اتلغى');}).catch(function(){flash('ما اتلغاش');});return;}
   if(a==='advXls'){advXls();return;}
+  if(a==='advRng'){var AF2=advF();AF2.from=b.dataset.f;AF2.to=b.dataset.t;render();return;}
+  if(a==='advCxAsk'){S.advCxAsk=b.dataset.id;render();return;}
+  if(a==='advCxNo'){S.advCxAsk=null;render();return;}
+  if(a==='advCx'){if(myRole()!=='admin')return;S.advCxAsk=null;var cx=(S.adv||[]).filter(function(x){return x.id===b.dataset.id;})[0]||{},up={st:'cancel',cancelBy:S.uid,cancelAt:Date.now()};if(cx.cash==='due')up.cash='void';
+    db.collection('advreq').doc(b.dataset.id).set(up,{merge:true}).then(function(){flash('السلفة اتلغت ومش هتتخصم من المرتب');}).catch(function(e){flash(e&&e.code==='permission-denied'?'فيه تحديث ناقص في السيستم · بلّغني':'ما اتلغتش، جرّب تاني');});render();return;}
   if(a==='advPayAsk'){S.advPayAsk=b.dataset.id;render();return;}
   if(a==='advPayNo'){S.advPayAsk=null;render();return;}
   if(a==='advPaid'){if(!advCash())return;S.advPayAsk=null;db.collection('advreq').doc(b.dataset.id).set({cash:'paid',paidBy:S.uid,paidAt:Date.now()},{merge:true}).then(function(){flash('اتسجّل إن السلفة اتصرفت');}).catch(function(e){flash(e&&e.code==='permission-denied'?'فيه تحديث ناقص في السيستم · بلّغ المدير':'ما اتسجّلش، جرّب تاني');});render();return;}
@@ -3707,7 +3721,8 @@ app.addEventListener('change',function(ev){
   if(ev.target&&ev.target.id==='eoddate'&&ev.target.value){loadEod(ev.target.value);}
   if(ev.target&&ev.target.id==='attm'&&ev.target.value){loadAttAll(ev.target.value);}
   if(ev.target&&ev.target.id==='expm'&&ev.target.value){S.expM=ev.target.value;render();}
-  if(ev.target&&ev.target.id==='advm'&&ev.target.value){S.advM=ev.target.value;render();}
+  if(ev.target&&ev.target.id==='advu'){advF().uid=ev.target.value;render();}
+  if(ev.target&&(ev.target.id==='advfrom'||ev.target.id==='advto')&&ev.target.value){var AF=advF();AF[ev.target.id==='advfrom'?'from':'to']=ev.target.value;if(AF.from>AF.to){var tq=AF.from;AF.from=AF.to;AF.to=tq;}render();}
   if(ev.target&&ev.target.id==='trday'&&ev.target.value){S.trDay=ev.target.value;render();}
   if(ev.target&&ev.target.id==='mlfrom'&&ev.target.value){S.mlFrom=ev.target.value;render();}
   if(ev.target&&ev.target.id==='mlto'&&ev.target.value){S.mlTo=ev.target.value;render();}
