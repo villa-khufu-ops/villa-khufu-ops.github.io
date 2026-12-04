@@ -1286,32 +1286,45 @@ function drvExport(){var R=S.drvR,rows=drvRepRows();var A=[['التاريخ','ا
 // the dashboard is Fawzy's alone (his app name or username is fawzy)
 // the numbers dashboard + daily report: the owner (Fawzy) and anyone he ticks in the user form (staff.dash)
 function dashMine(){var m=meDoc()||{},n=String(m.name||'').trim().toLowerCase(),u=String(m.username||'').trim().toLowerCase();return m.dash===true||myRole()==='acc'||(myRole()==='admin'&&(n==='fawzy'||u==='fawzy'));}
-function dashMonthLoad(){var D=S.dashM;if(D&&(D.loading||S.now-D.at<30*60000))return;var m1=Date.parse(today().slice(0,8)+'01T00:00:00');
-  S.dashM={loading:true,at:S.now};
-  var days=[];for(var d=today().slice(0,8)+'01';d<=today();d=dAdd(d,1))days.push(d);
-  Promise.all([db.collection('orders').where('at','>=',m1).get(),db.collection('laundry').where('at','>=',m1).get(),
-    Promise.all(days.map(function(d){return db.collection('prep').doc(d).get().then(function(x){return x.exists?(x.data().nights||null):null;}).catch(function(){return null;});}))]).then(function(r){
+// the period the numbers board shows (default: this month so far)
+function dashF(){var t=today();return S.dashF=S.dashF||{from:t.slice(0,8)+'01',to:t};}
+function dashLabel(F){var t=today(),m1=t.slice(0,8)+'01';if(F.from===m1&&F.to===t)return 'الشهر ده';if(F.from===t&&F.to===t)return 'النهارده';if(F.from===F.to)return wday(F.from)+' '+fmt(F.from);return fmt(F.from)+' ← '+fmt(F.to);}
+function dashMonthLoad(){var F=dashF(),key=F.from+'|'+F.to,D=S.dashM;if(D&&D.key===key&&(D.loading||S.now-D.at<30*60000))return;var m1=Date.parse(F.from+'T00:00:00'),mE=Date.parse(dAdd(F.to,1)+'T00:00:00');
+  S.dashM={loading:true,at:S.now,key:key};
+  var days=[];for(var d=F.from;d<=F.to;d=dAdd(d,1))days.push(d);
+  var pDays=days.length<=93?days:[];
+  Promise.all([db.collection('orders').where('at','>=',m1).where('at','<',mE).get(),db.collection('laundry').where('at','>=',m1).where('at','<',mE).get(),
+    Promise.all(pDays.map(function(d){return db.collection('prep').doc(d).get().then(function(x){return x.exists?(x.data().nights||null):null;}).catch(function(){return null;});}))]).then(function(r){
     var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0},DR={},CR={},DAY={};
     r[0].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;var v=o.total||0;var dk=o.d||iso(new Date(o.at||0));DAY[dk]=(DAY[dk]||0)+v;if(o.kind==='plan'){T.plan+=v;return;}if(o.kind==='tour'&&o.tour&&o.tour.tr)drvAdd(DR,CR,o);if(o.kind==='mini')T.mini+=v;else if(o.kind==='tour'&&o.tour&&o.tour.tr)T.trn+=v;else if(o.kind==='tour')T.tour+=v;else{T.food+=v;T.n++;}});
     r[1].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;T.wash+=o.price||0;var dk=o.d||iso(new Date(o.at||0));DAY[dk]=(DAY[dk]||0)+(o.price||0);});
-    T.total=T.food+T.mini+T.tour+T.trn+T.wash+T.plan;T.DR=DR;T.CR=CR;T.DAY=DAY;T.dayList=days;
+    T.total=T.food+T.mini+T.tour+T.trn+T.wash+T.plan;T.DR=DR;T.CR=CR;T.DAY=DAY;T.dayList=days.length<=93?days:[];
+    var cashO=[];r[0].forEach(function(d){var o=d.data();if(o.pay==='cash'&&o.st!=='cancel'&&!o.void)cashO.push(o);});T.cashO=billSum(cashO);T.nCashO=cashO.length;
     // monthly occupancy from the nightly snapshots (prep/{date}.nights): occupied room-nights / (rooms x days we have)
     var rn=0,gn=0,dd=0;r[2].forEach(function(m){if(!m)return;dd++;Object.keys(m).forEach(function(k){rn++;gn+=(m[k]&&m[k].x)||1;});});
     T.rn=rn;T.gn=gn;T.dd=dd;T.days=days.length;T.occ=dd?Math.round(rn*100/(allNos().length*dd)):0;
-    S.dashM={T:T,at:Date.now()};render();
-    // the same days last month, to compare
-    var pm=new Date(m1);pm.setMonth(pm.getMonth()-1);var p1=pm.getTime(),pe=new Date(p1);pe.setDate(Math.min(+today().slice(8,10),new Date(pe.getFullYear(),pe.getMonth()+1,0).getDate())+1);
-    Promise.all([db.collection('orders').where('at','>=',p1).where('at','<',pe.getTime()).get(),db.collection('laundry').where('at','>=',p1).where('at','<',pe.getTime()).get()]).then(function(q){var v=0;
+    S.dashM={T:T,at:Date.now(),key:key};render();
+    // money that came in during the period (same rules as «اتحصّل النهارده»)
+    Promise.all([db.collection('log').where('d','>=',F.from).where('d','<=',F.to).get(),db.collection('rpay').where('doneAt','>=',m1).where('doneAt','<',mE).get().catch(function(){return null;})]).then(function(q){
+      var C={room:0,part:0,out:0,co:0},pre={};if(q[1])q[1].forEach(function(d){var p=d.data();pre[p.room]=(pre[p.room]||0)+(p.amt||0);});
+      q[0].forEach(function(d){var e=d.data();if(e.type==='coPaid')C.co+=e.amount||0;else if(e.type==='paid'){if(e.partial)C.part+=e.amount||0;else C.room+=e.amount||0;}
+        else if(e.type==='checkout'&&(e.food||e.laundry)){var v=(e.food||0)+(e.laundry||0)-(e.boardFood||0)-(pre[e.room]||0);pre[e.room]=0;if(v>0)C.out+=v;}});
+      if(S.dashM&&S.dashM.key===key&&S.dashM.T){S.dashM.T.C=C;render();}}).catch(function(){if(S.dashM&&S.dashM.key===key&&S.dashM.T){S.dashM.T.Cerr=1;render();}});
+    // the same period just before, to compare (for «this month»: the same days last month)
+    var t=today(),isM=F.from===t.slice(0,8)+'01'&&F.to===t,p1,pe,pl;
+    if(isM){var pm=new Date(m1);pm.setMonth(pm.getMonth()-1);p1=pm.getTime();var pe0=new Date(p1);pe0.setDate(Math.min(+t.slice(8,10),new Date(pe0.getFullYear(),pe0.getMonth()+1,0).getDate())+1);pe=pe0.getTime();pl='نفس الأيام في '+MONTHS[pm.getMonth()];}
+    else{var pf=dAdd(F.from,-days.length),pt=dAdd(F.from,-1);p1=Date.parse(pf+'T00:00:00');pe=m1;pl=(days.length===1?'اليوم اللي قبله ('+fmt(pf)+')':'نفس المدة قبلها ('+fmt(pf)+' ← '+fmt(pt)+')');}
+    Promise.all([db.collection('orders').where('at','>=',p1).where('at','<',pe).get(),db.collection('laundry').where('at','>=',p1).where('at','<',pe).get()]).then(function(q){var v=0;
       q[0].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;v+=o.total||0;});q[1].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;v+=o.price||0;});
-      if(S.dashM&&S.dashM.T){S.dashM.T.prev=r2(v);S.dashM.T.prevM=MONTHS[pm.getMonth()];render();}}).catch(function(){});
-  }).catch(function(e){S.dashM={err:String(e&&e.code||e),at:Date.now()};render();});}
+      if(S.dashM&&S.dashM.key===key&&S.dashM.T){S.dashM.T.prev=r2(v);S.dashM.T.prevM=pl;render();}}).catch(function(){});
+  }).catch(function(e){S.dashM={err:String(e&&e.code||e),at:Date.now(),key:key};render();});}
 // daily income bars for this month (inline SVG)
 function dayBars(T){var L=T.dayList||[],mx=Math.max.apply(null,L.map(function(d){return T.DAY[d]||0;}).concat([1])),W=340,H=130,bw=Math.max(3,Math.floor((W-10)/Math.max(L.length,1))-2);
   var bars=L.map(function(d,i){var v=T.DAY[d]||0,bh=Math.round(v/mx*(H-26)),x=W-8-(i+1)*(bw+2),y=H-16-bh;return '<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+Math.max(bh,1)+'" rx="2" fill="'+(d===today()?'var(--accent)':'var(--info,#4a7bd0)')+'"><title>'+fmt(d)+' · '+money(r2(v))+'</title></rect>'+(+d.slice(8,10)%5===0||i===0?'<text x="'+(x+bw/2)+'" y="'+(H-3)+'" font-size="10" text-anchor="middle" fill="currentColor" opacity=".7">'+(+d.slice(8,10))+'</text>':'');}).join('');
   var best=L.reduce(function(b,d){return (T.DAY[d]||0)>(T.DAY[b]||0)?d:b;},L[0]);
-  return '<div class="card" style="gap:6px"><b>الدخل يوم بيوم</b><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="الدخل يوم بيوم في الشهر ده">'+bars+'</svg>'+
+  return '<div class="card" style="gap:6px"><b>الدخل يوم بيوم</b><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="الدخل يوم بيوم">'+bars+'</svg>'+
    (best?'<span class="sub">أعلى يوم: '+wday(best)+' '+fmt(best)+' · '+money(r2(T.DAY[best]||0))+' · متوسط اليوم '+money(r2(T.total/Math.max(L.length,1)))+'</span>':'')+
-   (T.prev!=null?(function(){var df=T.prev?Math.round((T.total-T.prev)*100/T.prev):null;return '<span style="font-weight:700;color:'+(df==null||df>=0?'var(--ok)':'var(--warn)')+'">مقارنة بنفس الأيام في '+T.prevM+': '+money(T.prev)+(df==null?'':' · '+(df>=0?'⬆️ +':'⬇️ ')+df+'%')+'</span>';})():'<span class="sub">مقارنة بالشهر اللي فات بتحمّل…</span>')+'</div>';}
+   (T.prev!=null?(function(){var df=T.prev?Math.round((T.total-T.prev)*100/T.prev):null;return '<span style="font-weight:700;color:'+(df==null||df>=0?'var(--ok)':'var(--warn)')+'">مقارنة بـ'+T.prevM+': '+money(T.prev)+(df==null?'':' · '+(df>=0?'⬆️ +':'⬇️ ')+df+'%')+'</span>';})():'<span class="sub">المقارنة بالفترة اللي قبلها بتحمّل…</span>')+'</div>';}
 // money actually received today: cash orders at the counter + room accounts settled + part payments + bills paid at check-out
 function dashCashLoad(){var D=S.dashC,t=today();if(D&&(D.loading||(D.d===t&&S.now-D.at<2*60000)))return;S.dashC={loading:true,d:t,at:S.now};var t0=Date.parse(t+'T00:00:00');
   Promise.all([db.collection('log').where('d','==',t).get(),db.collection('rpay').where('doneAt','>=',t0).get().catch(function(){return null;})]).then(function(r){
@@ -1339,7 +1352,10 @@ function vDash(){
   var att=(S.attToday||[]),inNow=att.filter(function(a){return a.st==='open';}),noDrv=canDrv()?trNeedDrv().length:0;
   var sv=((S.gfb||{}).list||[]).filter(function(g){return g.type==='survey'&&S.now-(g.at||0)<30*86400000;}),rates=[];sv.forEach(function(g){var R=g.rate||{};Object.keys(R).forEach(function(k){if(R[k]>0)rates.push(R[k]);});});
   var avg=rates.length?Math.round(rates.reduce(function(a,b){return a+b;},0)/rates.length*10)/10:0;
-  var M=(S.dashM||{}).T;
+  var DF=dashF(),DL=dashLabel(DF),M=(S.dashM||{}).key===DF.from+'|'+DF.to?(S.dashM||{}).T:null,mErr=(S.dashM||{}).err;
+  var dq=function(f,tt,l){return '<button class="pick" data-a="dashRng" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+(DF.from===f&&DF.to===tt)+'">'+l+'</button>';},dm1=t.slice(0,8)+'01',dpm=new Date(Date.parse(dm1)-86400000),dpm1=iso(dpm).slice(0,8)+'01';
+  var dPick='<div class="card" style="gap:8px"><b>اختار اليوم أو الفترة</b><div class="picks" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+dq(t,t,'النهارده')+dq(dayAfter(-1),dayAfter(-1),'امبارح')+dq(dm1,t,'الشهر ده')+dq(dpm1,iso(dpm),'الشهر اللي فات')+'</div>'+
+   '<div class="row" style="gap:8px;align-items:flex-end"><label class="f grow" for="dfrom">من<input class="inp" id="dfrom" type="date" max="'+t+'" value="'+DF.from+'"></label><label class="f grow" for="dto">لحد<input class="inp" id="dto" type="date" max="'+t+'" value="'+DF.to+'"></label><button class="btn b-main" style="width:auto" data-a="dashGo">اعرض</button></div></div>';
   var tile=function(v,l,c,go){var inner='<b style="font-size:26px;font-weight:800;line-height:1.2'+(c?';color:'+c:'')+'">'+v+'</b><span class="sub">'+l+'</span>';return go?'<button class="card" data-a="go" data-v="'+go+'" style="flex:1;min-width:0;align-items:flex-start;gap:2px;padding:12px;text-align:right">'+inner+'</button>':'<span class="card" style="flex:1;min-width:0;align-items:flex-start;gap:2px;padding:12px">'+inner+'</span>';};
   var row=function(){return '<div style="display:grid;grid-template-columns:repeat('+arguments.length+',minmax(0,1fr));gap:10px">'+Array.prototype.join.call(arguments,'')+'</div>';};
   var line=function(l,v){return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>'+l+'</span><b class="money">'+v+'</b></div>';};
@@ -1357,17 +1373,20 @@ function vDash(){
      return sec('💰 اتحصّل النهارده (فلوس دخلت فعلاً)')+row(tile(money(tt),'إجمالي اللي اتحصّل','var(--ok)','rec-shift'))+
       '<div class="card" style="gap:0;padding:8px 14px">'+line('نقدي في المطعم والتلاجة ('+cash.length+')',money(cs))+line('تحصيل حسابات غرف ('+C.nRoom+')',money(C.room))+line('عند خروج النزيل ('+C.nOut+')',money(C.out))+line('دفعات جزء من الحساب',money(C.part))+(C.co?line('حسابات شركات ('+C.nCo+')',money(C.co)):'')+'</div>'+
       '<p class="sub" style="margin:0">ده غير «إجمالي النهارده»: الإجمالي هو اللي اتسجّل النهارده حتى لو لسه على حساب الغرفة، والتحصيل هو اللي اتدفع فعلاً النهارده (حتى لو كان من أيام قبل كده). الأكل اللي على الهاف/الفول بورد مش بيتحسب تحصيل.</p>';})()+
-   sec('📅 الشهر ده')+(M?row(tile(M.dd?M.occ+'%':'—','الإشغال الشهري'+(M.dd?' · '+M.rn+' ليلة غرفة':''),'var(--accent)'),tile(M.gn||'—','ليلة نزيل'+(M.rn?' · متوسط '+Math.round(M.gn/M.rn*10)/10+' في الغرفة':'')))+
-    (M.dd&&M.dd<M.days?'<p class="sub" style="margin:0">الإشغال محسوب على '+M.dd+' يوم من '+M.days+' (الأيام اللي قبل كده ما اتسجّلش فيها الإشغال)</p>':'')+
-    row(tile(money(M.total),'إجمالي الشهر','var(--accent)'),tile(money(M.food),'المطعم · '+M.n+' طلب',null,'sales'))+(M.DAY?dayBars(M):'')+
-    '<p class="sub" style="margin:0">إجمالي الشهر = كل اللي اتسجّل على الأبلكيشن من أول الشهر: مطعم + تلاجة + رحلات + انتقالات + غسيل + ترقية الإقامة اللي اتعملت من الأبلكيشن، المدفوع واللي لسه على حساب الغرف. سعر الغرف ووجبات الهاف/الفول بورد المحجوزة من الأول مش داخلين (دول في Aiosell)، والطبق المجاني للهاف/الفول بورد بيتحسب صفر.</p>'+'<div class="card" style="gap:0;padding:8px 14px">'+line('التلاجة',money(M.mini))+line('الرحلات',money(M.tour))+line('الانتقالات',money(M.trn))+line('الغسيل',money(M.wash))+line('ترقية الإقامة (هاف/فول بورد)',money(M.plan))+'</div>':'<p class="empty">'+((S.dashM||{}).err?'ماقدرتش أجيب أرقام الشهر':'بيحمّل أرقام الشهر…')+'</p>')+
-   sec('🚗 العربيات والسواقين · الشهر ده')+(M&&M.DR?(Object.keys(M.CR).length?'<p class="sub" style="margin:0">'+drvTop(M.CR)+'</p>':'')+drvCards(M.DR):'<p class="empty">بيحمّل…</p>')+'<button class="btn b-main" data-a="go" data-v="drv-rep">📋 تقرير السواقين · اختار السواق والفترة</button>'+
+   sec('📅 '+DL)+dPick+(M?row(tile(M.dd?M.occ+'%':'—','الإشغال'+(M.dd?' · '+M.rn+' ليلة غرفة':''),'var(--accent)'),tile(M.gn||'—','ليلة نزيل'+(M.rn?' · متوسط '+Math.round(M.gn/M.rn*10)/10+' في الغرفة':'')))+
+    (M.dd&&M.dd<M.days?'<p class="sub" style="margin:0">الإشغال محسوب على '+M.dd+' يوم من '+M.days+' (الأيام اللي ما اتسجّلش فيها الإشغال مش داخلة)</p>':'')+(!M.dayList.length?'<p class="sub" style="margin:0">الفترة أطول من 3 شهور: الإشغال والرسم يوم بيوم مش ظاهرين</p>':'')+
+    row(tile(money(M.total),'إجمالي '+(DF.from===DF.to?'اليوم':'الفترة'),'var(--accent)'),tile(money(M.food),'المطعم · '+M.n+' طلب',null,'sales'))+
+    (M.C?(function(){var cc=r2(M.cashO+M.C.room+M.C.part+M.C.out+M.C.co);return row(tile(money(cc),'💰 اتحصّل فعلاً في '+(DF.from===DF.to?'اليوم ده':'الفترة'),'var(--ok)'))+'<div class="card" style="gap:0;padding:8px 14px">'+line('نقدي في المطعم والتلاجة ('+M.nCashO+')',money(M.cashO))+line('تحصيل حسابات غرف',money(M.C.room))+line('عند خروج النزيل',money(M.C.out))+line('دفعات جزء من الحساب',money(M.C.part))+(M.C.co?line('حسابات شركات',money(M.C.co)):'')+'</div>';})():'<p class="sub" style="margin:0">'+(M.Cerr?'ماقدرتش أجيب التحصيل':'التحصيل بيحمّل…')+'</p>')+
+    (M.dayList.length>1?dayBars(M):(M.prev!=null?'<p class="sub" style="margin:0;font-weight:700">مقارنة بـ'+M.prevM+': '+money(M.prev)+'</p>':''))+
+    '<p class="sub" style="margin:0">الإجمالي = كل اللي اتسجّل على الأبلكيشن في الفترة دي: مطعم + تلاجة + رحلات + انتقالات + غسيل + ترقية الإقامة اللي اتعملت من الأبلكيشن، المدفوع واللي لسه على حساب الغرف. سعر الغرف ووجبات الهاف/الفول بورد المحجوزة من الأول مش داخلين (دول في Aiosell)، والطبق المجاني للهاف/الفول بورد بيتحسب صفر.</p>'+'<div class="card" style="gap:0;padding:8px 14px">'+line('التلاجة',money(M.mini))+line('الرحلات',money(M.tour))+line('الانتقالات',money(M.trn))+line('الغسيل',money(M.wash))+line('ترقية الإقامة (هاف/فول بورد)',money(M.plan))+'</div>':'<p class="empty">'+(mErr&&!M?'ماقدرتش أجيب الأرقام':'بيحمّل الأرقام…')+'</p>')+
+   sec('🚗 العربيات والسواقين · '+DL)+(M&&M.DR?(Object.keys(M.CR).length?'<p class="sub" style="margin:0">'+drvTop(M.CR)+'</p>':'')+drvCards(M.DR):'<p class="empty">بيحمّل…</p>')+'<button class="btn b-main" data-a="go" data-v="drv-rep">📋 تقرير السواقين · اختار السواق والفترة</button>'+
    sec('👥 الموظفين')+row(tile(inNow.length,'في الفندق دلوقتي','var(--ok)','att-all'),tile(att.length,'سجّلوا حضور النهارده'))+
    (inNow.length?'<p class="sub" style="margin:0">'+inNow.map(function(a){return h(wname(a.uid))+' ('+hm(a.inAt)+')';}).join(' · ')+'</p>':'')+
    sec('🛎️ النزلاء')+row(tile(gq.filter(function(g){return g.type==='food'||g.type==='tour';}).length,'طلبات QR جديدة',null,'rec'),tile(gqN('clean'),'طلبات نظافة',null,'hk'),tile(gqN('complaint'),'شكاوي جديدة',gqN('complaint')?'var(--alert)':null,'gfb'))+
    row(tile(avg?avg+' / 5':'—','تقييم الاستبيان (30 يوم) · '+sv.length+' نزيل',avg&&avg<4?'var(--warn)':'var(--ok)','gfb'),tile(late,'أوردرات متأخرة',late?'var(--alert)':null,'kit'))+
    '</div>';
 }
+function dashSet(f,tt){var t=today();if(!f||!tt)return;if(tt>t)tt=t;if(f>tt){var x=f;f=tt;tt=x;}S.dashF={from:f,to:tt};render();}
 function vSales(){
   if(!canSales())return top('مبيعات المطعم','','home')+'<p class="empty">التقرير ده للمدير بس</p>';
   var R=S.sales=S.sales||{from:today(),to:today(),tab:'sum'};if(!R.rows&&!R.loading&&!R.err)setTimeout(salesLoad,0);
@@ -3228,9 +3247,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.04.2';
+var APP_VER='2026.12.05.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v81';
+var APP_LABEL='v82';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3401,6 +3420,8 @@ app.addEventListener('click',function(ev){
   if(a==='setPlan'){if(!canPlan()){flash('تغيير نوع الحجز للمدير ومدير الوردية بس');return;}var np=b.dataset.p;if(planOf(no)===np){S.planAsk=null;render();return;}S.err='';S.planAsk={no:no,to:np,paid:false,disc:0};render();setTimeout(function(){var f=document.getElementById('planForm');if(f)f.scrollIntoView({block:'center'});},50);return;}
   if(a==='salesRange'){S.sales={from:b.dataset.f,to:b.dataset.t,tab:(S.sales||{}).tab||'sum'};salesLoad();return;}
   if(a==='salesGo'){var f1=(document.getElementById('sfrom')||{}).value,t1=(document.getElementById('sto')||{}).value;if(!f1||!t1)return;if(t1<f1){var z=f1;f1=t1;t1=z;}S.sales={from:f1,to:t1,tab:(S.sales||{}).tab||'sum'};salesLoad();return;}
+  if(a==='dashRng'){dashSet(b.dataset.f,b.dataset.t);return;}
+  if(a==='dashGo'){var df1=(document.getElementById('dfrom')||{}).value,dt1=(document.getElementById('dto')||{}).value;if(!df1||!dt1){flash('اختار التاريخين');return;}dashSet(df1,dt1);return;}
   if(a==='salesTab'){S.sales.tab=b.dataset.v;render();return;}
   if(a==='salesXls'){salesXls();return;}
   if(a==='salesPrint'){window.print();return;}
