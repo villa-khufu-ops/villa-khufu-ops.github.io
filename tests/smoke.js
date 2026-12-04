@@ -216,6 +216,39 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(av.cash === 'paid' && av.paidBy === 'r1', 'reception marks the advance paid');
   ok(p.errs.length === 0, 'advances (reception): no script errors ' + p.errs.join(' | '));
 
+  // 6y. transfers: guest books a transfer from the QR -> reception registers it; a tour with a car creates a transfer for the drivers
+  p = await page('guest.html?guest');
+  await p.locator('#groom').fill('104'); await p.click('[data-a="gRoom"]'); await p.waitForTimeout(800);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'gTrGo'; x.id = 'gtr'; document.getElementById('app').appendChild(x); });
+  await p.click('#gtr', { force: true }); await p.waitForTimeout(300);
+  t = await txt(p); ok(t.includes('Book a transfer') && t.includes('Airport pick-up') && t.includes('Flight number'), 'guest sees the transfer booking page');
+  await p.fill('#gtime', '14:30'); await p.fill('#gfl', 'ms 985'); await p.click('[data-a="gSendTr"]'); await p.waitForTimeout(500);
+  let gq = await p.evaluate(() => Object.values(__DB.greq || {}).filter(g => g.tour && g.tour.tr)[0]);
+  ok(gq && gq.type === 'tour' && gq.tour.k === 'arr' && gq.tour.flight === 'MS 985' && gq.tour.time === '14:30', 'guest transfer request is sent to reception');
+  ok(p.errs.length === 0, 'guest transfer: no script errors ' + p.errs.join(' | '));
+  p = await page('rec.html');
+  await p.evaluate((g) => firebase.firestore().collection('greq').doc('gt1').set(g), gq);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-greq'; x.id = 'gg'; document.getElementById('app').appendChild(x); });
+  await p.click('#gg', { force: true }); await p.waitForTimeout(500);
+  t = await txt(p); ok(t.includes('استقبال من المطار') && t.includes('MS 985'), 'reception sees the guest transfer request');
+  await p.click('[data-a="gqTr"]'); await p.waitForTimeout(500);
+  ok(await p.inputValue('#trflight') === 'MS 985' && await p.inputValue('#trtime') === '14:30' && await p.inputValue('#trfrom') === 'المطار', 'transfer form is prefilled from the guest request');
+  await p.fill('#trprice', '25'); await p.click('[data-a="trSave"]'); await p.waitForTimeout(600);
+  let tro = await p.evaluate(() => Object.values(__DB.orders).filter(o => o.tour && o.tour.tr && o.tour.flight === 'MS 985')[0]);
+  let gst = await p.evaluate(() => __DB.greq.gt1.st);
+  ok(tro && tro.total === 25 && tro.room === '104' && gst === 'acc', 'guest transfer registered on the room and the request is closed');
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'tour'; x.id = 'gt'; document.getElementById('app').appendChild(x); });
+  await p.click('#gt', { force: true }); await p.waitForTimeout(400);
+  await p.click('[data-a="tPick"][data-i="1"]'); await p.waitForTimeout(200);
+  await p.click('[data-a="tRoom"][data-n="104"]'); await p.waitForTimeout(200);
+  t = await txt(p); ok(t.includes('انتقال الرحلة') && t.includes('من غير عربية'), 'tour form has the tour transfer car picker');
+  await p.click('[data-a="tCar"][data-k="hiace"]'); await p.waitForTimeout(200);
+  await p.fill('#tdate', new Date(Date.now() + 86400000).toISOString().slice(0, 10)); await p.fill('#ttime', '07:30'); await p.fill('#tprice', '120');
+  await p.click('[data-a="tSave"]'); await p.waitForTimeout(700);
+  let two = await p.evaluate(() => { const all = Object.entries(__DB.orders); const tour = all.filter(([k, o]) => o.kind === 'tour' && o.tour && o.tour.id === 1)[0]; const trx = tour && all.filter(([k, o]) => o.tour && o.tour.ofTour === tour[0])[0]; return { tour: tour && tour[1], tr: trx && trx[1] }; });
+  ok(two.tour && two.tour.total === 120 && two.tr && two.tr.total === 0 && two.tr.tour.car === 'hiace' && two.tr.tour.time === '07:30' && !two.tr.tour.driver, 'tour with a car creates a free transfer waiting for a driver');
+  ok(p.errs.length === 0, 'transfers (reception): no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');
