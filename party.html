@@ -86,7 +86,7 @@ function render(){
       '<label for="wa0">'+h(t('wa'))+'</label><input id="wa0" data-i="0" data-f="wa" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" maxlength="25" placeholder="+39 333 123 4567" value="'+h(p.wa||'')+'">'+
       '<label for="c0">'+h(t('nat'))+'</label><input id="c0" data-i="0" data-f="nat" list="nats" autocomplete="off" maxlength="40" value="'+h(p.nat||'')+'">'+
       '<label for="ad0">'+h(t('addr'))+'</label><input id="ad0" data-i="0" data-f="addr" autocomplete="street-address" maxlength="160" value="'+h(p.addr||'')+'">'+
-      '<label for="pay">'+h(t('pay'))+'</label><select id="pay"><option value="">'+h(t('choose'))+'</option>'+['cash','card','instapay','bank'].map(function(k,j){return '<option value="'+k+'"'+(st.pay===k?' selected':'')+'>'+h(t('po')[j])+'</option>';}).join('')+'</select>';
+      '<label for="pay">'+h(t('pay'))+'</label><select id="pay"><option value="">'+h(t('choose'))+'</option>'+['cash','card','instapay','bank'].map(function(k,j){if(k==='card')return '';return '<option value="'+k+'"'+(st.pay===k?' selected':'')+'>'+h(t('po')[j])+'</option>';}).join('')+'</select>';
       rows+='</div>';}
     body='<form class="card" id="f" novalidate><h2 style="margin:0 0 6px;font-size:20px">'+h(t('book'))+'</h2>'+
      '<label id="paxl">'+h(t('pax'))+'</label><div class="cnt" role="group" aria-labelledby="paxl"><button type="button" data-d="-1" aria-label="−">−</button><output aria-live="polite">'+st.pax+'</output><button type="button" data-d="1" aria-label="+">+</button></div>'+
