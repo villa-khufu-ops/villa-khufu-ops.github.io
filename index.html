@@ -2955,11 +2955,12 @@ function vParty(){
   var pax=function(l){return l.reduce(function(s,x){return s+(+x.pax||0);},0);};
   var C=S.partyCfg||{},adm=myRole()==='admin';
   var u=partyUrl();
-  var stats='<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat c-soft"><b>'+act.length+'</b><span>حجز</span></div><div class="stat c-ok"><b>'+pax(act.filter(function(x){return x.st==='ok';}))+'</b><span>فرد اتأكد</span></div><div class="stat c-warn"><b>'+pax(act.filter(function(x){return x.st==='new';}))+'</b><span>فرد مستني تأكيد</span></div></div>';
+  var pPrice=function(x){return (x.at||0)<=Date.parse('2026-12-20T23:59:59+02:00')?80:100;},money2=function(l){return l.reduce(function(s,x){return s+(+x.pax||0)*pPrice(x);},0);};
+  var stats='<p class="sub" style="margin:0;font-weight:700">💵 السعر: 80$ للفرد للي يحجز لحد 20 ديسمبر · 100$ من 21 ديسمبر · المتوقع: '+money2(act)+'$ (اللي اتأكد: '+money2(act.filter(function(x){return x.st==='ok';}))+'$)</p><div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="stat c-soft"><b>'+act.length+'</b><span>حجز</span></div><div class="stat c-ok"><b>'+pax(act.filter(function(x){return x.st==='ok';}))+'</b><span>فرد اتأكد</span></div><div class="stat c-warn"><b>'+pax(act.filter(function(x){return x.st==='new';}))+'</b><span>فرد مستني تأكيد</span></div></div>';
   var set=adm?'<details class="card"><summary class="ttl" style="cursor:pointer">⚙️ تفاصيل الحفلة اللي بتظهر للزبون</summary>'+
     '<label class="f" for="pyOn" style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="pyOn"'+(C.on===false?'':' checked')+' style="width:22px;height:22px"> الحجز مفتوح</label>'+
     '<label class="f" for="pyWhen">الميعاد (بالإنجليزي)<input class="inp ltr" id="pyWhen" maxlength="80" placeholder="31 December 2026 · from 8:00 PM" value="'+h(C.when||'')+'"></label>'+
-    '<label class="f" for="pyPrice">السعر (بالإنجليزي)<input class="inp ltr" id="pyPrice" maxlength="80" placeholder="$50 per person · open buffet & soft drinks" value="'+h(C.price||'')+'"></label>'+
+    '<p class="sub" style="margin:0">السعر اللي بيظهر للزبون بيتغيّر لوحده: 80$ لحد 20 ديسمبر و100$ من 21 ديسمبر · خانة السعر دي مش بتظهر</p><label class="f" for="pyPrice">السعر (بالإنجليزي)<input class="inp ltr" id="pyPrice" maxlength="80" placeholder="$50 per person · open buffet & soft drinks" value="'+h(C.price||'')+'"></label>'+
     '<label class="f" for="pyDet">فيها إيه (بالإنجليزي)<textarea class="inp ltr" id="pyDet" rows="4" maxlength="800" placeholder="Live music, DJ, Tanoura show, fireworks view of the Pyramids…">'+h(C.details||'')+'</textarea></label>'+
     '<button class="btn b-main" data-a="partySave">حفظ التفاصيل</button></details>':'';
   var qr='<div class="card" style="align-items:center;text-align:center;gap:8px"><span class="ttl">QR الحجز</span><div style="width:200px;max-width:70vw">'+qrSvg(u)+'</div><a class="btn b-line" target="_blank" rel="noopener" href="party.html">🔗 افتح صفحة الحجز</a><img src="print/party-card.jpg?v='+APP_VER+'" alt="كارت الحفلة" style="width:200px;max-width:70vw;border-radius:8px;border:1px solid var(--line)"><button class="btn b-main" data-a="partyShare">📤 ابعت الكارت صورة (واتساب)</button><a class="btn b-line" target="_blank" rel="noopener" href="'+h(waLink('','🎉 New Year\'s Eve at Villa Khufu Pyramids · book your place: '+u))+'">ابعت لينك الحجز على واتساب</a><span class="sub ltr" style="word-break:break-all">'+h(u)+'</span></div>';
@@ -3247,9 +3248,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.1';
+var APP_VER='2026.12.05.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v82';
+var APP_LABEL='v83';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
