@@ -268,6 +268,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(tk.paid === 160 && tk.inAt > 0, 'rest paid at the door and entry recorded');
   ok(p.errs.length === 0, 'party payments: no script errors ' + p.errs.join(' | '));
 
+  // 6w. tours sold report
+  p = await page('admin.html');
+  await p.evaluate(() => { const d = new Date().toISOString().slice(0, 10); firebase.firestore().collection('orders').doc('to1').set({ kind: 'tour', d: d, at: Date.now(), by: 'u1', room: '104', tour: { id: 1, n: 'Pyramids', ar: 'الأهرامات', pax: 3, date: d, time: '08:00', pkg: 'Full' }, items: [], total: 90, st: 'served', paid: false }); });
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'tours-rep'; x.id = 'gtr2'; document.getElementById('app').appendChild(x); });
+  await p.click('#gtr2', { force: true }); await p.waitForTimeout(800);
+  t = await txt(p); ok(t.includes('تقرير الرحلات') && t.includes('$90') && t.includes('3 فرد') && !t.includes('مشوار'), 'tours report lists today\'s sold tours (not transfers)');
+  ok(p.errs.length === 0, 'tours report: no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');
