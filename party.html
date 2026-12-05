@@ -72,7 +72,7 @@ function render(){
   document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';document.title=t('title')+' · Villa Khufu';
   var langs='<div class="langs" role="group" aria-label="Language">'+LN.map(function(x){return '<button type="button" data-l="'+x[0]+'" aria-pressed="'+(x[0]===L)+'">'+x[1]+'</button>';}).join('')+'</div>';
   var hero='<div class="hero"><div class="nm">VILLA KHUFU</div><div class="py">PYRAMIDS</div><h1>🎉 '+h(t('title'))+'<span class="yr">2027</span></h1><div class="when">'+h(cfg.when||t('when'))+'</div></div>';
-  var vid='<div class="card" id="vcard"><span class="sub">'+h(t('watch'))+'</span><video src="party.mp4?v=5" controls playsinline preload="metadata" poster="party-poster.jpg" onerror="document.getElementById(\'vcard\').style.display=\'none\'"></video></div>';
+  var vid='<div class="card" id="vcard"><span class="sub">'+h(t('watch'))+'</span><video src="party.mp4?v=6" controls playsinline preload="metadata" poster="party-poster.jpg" onerror="document.getElementById(\'vcard\').style.display=\'none\'"></video></div>';
   var pr=cfg.price||t('dprice'),dt=cfg.details||t('ddet');
   var det='<div class="card"><div class="price">'+h(pr)+'</div><div class="det">'+h(dt)+'</div></div>';
   var call='<p class="sub" style="text-align:center">'+h(t('call'))+' · <a style="color:var(--gold2)" href="https://wa.me/201094128452">+20 109 412 8452</a></p>';
