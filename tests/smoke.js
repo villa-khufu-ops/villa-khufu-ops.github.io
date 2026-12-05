@@ -249,6 +249,25 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(two.tour && two.tour.total === 120 && two.tr && two.tr.total === 0 && two.tr.tour.car === 'hiace' && two.tr.tour.time === '07:30' && !two.tr.tour.driver, 'tour with a car creates a free transfer waiting for a driver');
   ok(p.errs.length === 0, 'transfers (reception): no script errors ' + p.errs.join(' | '));
 
+  // 6x. party payments: payment link -> confirm payment -> ticket -> entry
+  p = await page('rec.html');
+  await p.evaluate(() => firebase.firestore().collection('party').doc('pt1').set({ at: Date.now(), pax: 2, people: [{ n: 'Anna Rossi', wa: '+39 333 123 4567', em: 'a@b.it', nat: 'Italian', addr: 'Rome' }, { n: 'Marco Rossi' }], note: '', lang: 'it', st: 'new' }));
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'party'; x.id = 'gp'; document.getElementById('app').appendChild(x); });
+  await p.click('#gp', { force: true }); await p.waitForTimeout(800);
+  t = await txt(p); ok(t.includes('لينك الدفع') && t.includes('أكد الدفع وطلّع التذكرة'), 'party booking shows the payment steps');
+  await p.fill('#pl_pt1', 'https://paypal.me/villakhufu/160'); await p.click('[data-a="partyPL"]'); await p.waitForTimeout(400);
+  ok((await p.evaluate(() => __DB.party.pt1.payUrl)) === 'https://paypal.me/villakhufu/160', 'payment link saved on the booking');
+  ok(await p.$('a[href*="wa.me/393331234567"]') != null, 'send payment link on WhatsApp button');
+  await p.fill('#pa_pt1', '100'); await p.fill('#pr_pt1', 'https://paypal.com/invoice/123'); await p.click('[data-a="partyPaid"]'); await p.waitForTimeout(700);
+  let tk = await p.evaluate(() => __DB.ticket && __DB.ticket.pt1);
+  ok(tk && tk.paid === 100 && tk.total === 160 && tk.names.length === 2 && tk.rcpt === 'https://paypal.com/invoice/123', 'confirming payment creates the ticket (paid 100 of 160)');
+  t = await txt(p); ok(t.includes('الباقي $60') && t.includes('افتح التذكرة'), 'booking shows remaining and the ticket');
+  await p.click('[data-a="partyRest"]'); await p.waitForTimeout(200); await p.click('[data-a="partyRest"]'); await p.waitForTimeout(500);
+  await p.click('[data-a="partyIn"]'); await p.waitForTimeout(500);
+  tk = await p.evaluate(() => __DB.ticket.pt1);
+  ok(tk.paid === 160 && tk.inAt > 0, 'rest paid at the door and entry recorded');
+  ok(p.errs.length === 0, 'party payments: no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');

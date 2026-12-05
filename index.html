@@ -2944,6 +2944,32 @@ function vRecAio(){
 
 // ----- lost & found (reception) -----
 // ----- New Year's Eve party: bookings come from party.html (public QR) -----
+// party payments: staff send a payment link, confirm the payment (amount + invoice), and only then a ticket with a QR is made
+function pPriceOf(x){return (x.at||0)<=Date.parse('2026-12-20T23:59:59+02:00')?80:100;}
+function pTotal(x){return x.total!=null?+x.total:(+x.pax||0)*pPriceOf(x);}
+function tkUrl(id){return partyUrl()+'?t='+encodeURIComponent(id);}
+function pWa(x){var w=String(((x.people||[])[0]||{}).wa||'').replace(/[^\d]/g,'');return w.length>=8?w:'';}
+function pPayBlock(x){
+  if(x.st==='cancel'||!['admin','rec','shiftm'].includes(myRole()))return '';
+  var id=h(x.id),tot=pTotal(x),paid=+x.paid||0,rem=Math.max(0,r2(tot-paid)),nm=(((x.people||[])[0]||{}).n||'').split(' ')[0],wa=pWa(x);
+  var head='<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>💵 الحساب: '+(+x.pax||0)+' × $'+pPriceOf(x)+'</b><b class="money">$'+tot+'</b></div>';
+  if(x.tk){
+    var tu=tkUrl(x.id),tmsg='Hello '+nm+', your payment is confirmed ✅\nHere is your ticket for New Year\'s Eve at Villa Khufu Pyramids. Please show the QR code at the entrance:\n'+tu+'\nSee you on December 31 at 8:30 PM! 🎆';
+    return head+'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip '+(rem>0?'c-warn':'c-ok')+'">'+(rem>0?'اتدفع $'+paid+' · الباقي $'+rem:'✓ اتدفع بالكامل $'+paid)+'</span>'+(x.inAt?'<span class="chip c-ok">✓ دخل الحفلة '+hm(x.inAt)+'</span>':'')+'</div>'+
+     '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn b-line" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="'+h(tu)+'">🎟️ افتح التذكرة</a>'+(wa?'<a class="btn b-main" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(tmsg)+'">📤 ابعت التذكرة واتساب</a>':'')+
+      (x.rcpt?'<a class="btn b-line" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="'+h(/^https?:/.test(x.rcpt)?x.rcpt:partyUrl()+'?r='+encodeURIComponent(x.id))+'">🧾 الفاتورة</a>':'')+'</div>'+
+     '<div class="row" style="gap:8px">'+(rem>0?'<button class="btn b-warn" style="min-height:44px" data-a="partyRest" data-id="'+id+'">💵 دفع الباقي $'+rem+' كاش</button>':'')+(x.inAt?'':'<button class="btn b-ok" style="min-height:44px" data-a="partyIn" data-id="'+id+'">✓ دخل الحفلة</button>')+'</div>';}
+  var pmsg='Hello '+nm+', thank you for booking the New Year\'s Eve party at Villa Khufu Pyramids 🎉\nGuests: '+(+x.pax||0)+' · Total: $'+tot+'\nPlease complete your payment here: '+(x.payUrl||'')+'\nOnce your payment is confirmed, we\'ll send you your ticket with a QR code.';
+  return head+
+   '<label class="f" for="pl_'+id+'">1. لينك الدفع اللي عملته للزبون<input class="inp ltr" id="pl_'+id+'" type="url" maxlength="500" placeholder="https://…" value="'+h(x.payUrl||'')+'"></label>'+
+   '<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="partyPL" data-id="'+id+'">حفظ اللينك</button>'+(x.payUrl&&wa?'<a class="btn b-main" style="min-height:44px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(pmsg)+'">📤 ابعت لينك الدفع واتساب</a>':'')+'</div>'+
+   (!wa?'<p class="sub" style="margin:0">مفيش رقم واتساب صحيح للزبون · ابعتله اللينك بنفسك</p>':'')+
+   '<span class="ttl" style="font-size:15px;margin-top:6px">2. لما الزبون يدفع</span>'+
+   '<label class="f" for="pa_'+id+'">المبلغ اللي اتدفع ($)<input class="inp ltr" id="pa_'+id+'" type="number" inputmode="decimal" min="1" step="1" value="'+tot+'"></label>'+
+   '<label class="f" for="pf_'+id+'">صورة الفاتورة أو الإيصال<input class="inp" id="pf_'+id+'" type="file" accept="image/*"></label>'+
+   '<label class="f" for="pr_'+id+'">أو لينك الفاتورة<input class="inp ltr" id="pr_'+id+'" type="url" maxlength="500" placeholder="https://…"></label>'+
+   '<button class="btn b-ok" style="min-height:48px" data-a="partyPaid" data-id="'+id+'">✓ أكد الدفع وطلّع التذكرة</button>';}
+function imgData(file,max){return new Promise(function(res,rej){var fr=new FileReader();fr.onerror=rej;fr.onload=function(){var im=new Image();im.onerror=rej;im.onload=function(){var sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>850000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q);}res(d);};im.src=fr.result;};fr.readAsDataURL(file);});}
 function partyUrl(){return location.origin+location.pathname.replace(/[^\/]*$/,'')+'party.html';}
 function loadParty(){if(!db)return;S.party=S.party||{list:[]};S.party.loading=true;render();
   db.collection('party').get().then(function(sn){var l=[];sn.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});l.sort(function(a,b){return b.at-a.at;});S.party={list:l,at:Date.now()};render();})
@@ -2971,7 +2997,7 @@ function vParty(){
       var more=(p.em?'<br><a class="ltr" href="mailto:'+h(p.em)+'">'+h(p.em)+'</a>':'')+(p.addr?'<br>📍 '+h(p.addr):'');
       return '<div class="row" style="gap:8px;border-top:1px solid var(--line);padding-top:6px"><b style="min-width:22px">'+(i+1)+'</b><span class="grow"><b>'+h(p.n)+'</b>'+(info.length||more?'<br><span class="sub">'+info.join(' · ')+more+'</span>':'')+'</span></div>';}).join('')+(x.pay?'<p class="sub" style="margin:0;font-weight:700">طريقة الدفع: '+(PAYT[x.pay]||h(x.pay))+'</p>':'');
     var acts=x.st==='new'?'<div class="row" style="gap:8px"><button class="btn b-ok" data-a="partySt" data-s="ok" data-id="'+h(x.id)+'">✓ أكّد الحجز</button><button class="btn b-line" style="width:auto" data-a="partySt" data-s="cancel" data-id="'+h(x.id)+'">إلغاء</button></div>':x.st==='ok'?'<button class="btn b-line" data-a="partySt" data-s="cancel" data-id="'+h(x.id)+'">إلغاء الحجز</button>':'<button class="btn b-line" data-a="partySt" data-s="new" data-id="'+h(x.id)+'">رجّعه</button>';
-    return '<div class="card" style="gap:8px'+(x.st==='cancel'?';opacity:.6':'')+'"><div class="row"><span class="badge"><small>أفراد</small><b>'+(+x.pax||0)+'</b></span><span class="grow"><span class="ttl">'+h(((x.people||[])[0]||{}).n||'')+'</span><br><span class="sub">'+fmt(iso(new Date(x.at)))+' '+hm(x.at)+(x.room?' · غرفة '+h(x.room):'')+' · '+h((x.lang||'').toUpperCase())+'</span></span>'+chip+'</div>'+ppl+(x.note?'<p class="note" style="margin:0">'+h(x.note)+'</p>':'')+acts+'</div>';}).join(''):'<p class="empty">لسه مفيش حجوزات</p>';
+    return '<div class="card" style="gap:8px'+(x.st==='cancel'?';opacity:.6':'')+'"><div class="row"><span class="badge"><small>أفراد</small><b>'+(+x.pax||0)+'</b></span><span class="grow"><span class="ttl">'+h(((x.people||[])[0]||{}).n||'')+'</span><br><span class="sub">'+fmt(iso(new Date(x.at)))+' '+hm(x.at)+(x.room?' · غرفة '+h(x.room):'')+' · '+h((x.lang||'').toUpperCase())+'</span></span>'+chip+'</div>'+ppl+(x.note?'<p class="note" style="margin:0">'+h(x.note)+'</p>':'')+pPayBlock(x)+acts+'</div>';}).join(''):'<p class="empty">لسه مفيش حجوزات</p>';
   return top('🎉 حفلة رأس السنة',act.length+' حجز · '+pax(act)+' فرد','rec')+'<div class="stack">'+toastHtml()+stats+'<button class="btn b-line" data-a="partyLoad">🔄 حدّث الحجوزات</button>'+list+qr+set+'</div>';
 }
 function vRecLost(){
@@ -3248,9 +3274,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.2';
+var APP_VER='2026.12.05.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v83';
+var APP_LABEL='v84';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3710,7 +3736,26 @@ app.addEventListener('click',function(ev){
       if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],text:txt}).catch(function(){});
       flash(window.VKApp?'حدّث أبلكيشن الموبايل علشان الكارت يتبعت على الواتساب على طول':'الجهاز ده مش بيدعم المشاركة · ابعت الكارت من الموبايل');}).catch(function(){flash('ما قدرتش أجهّز الكارت، اتأكد من النت');});return;}
   if(a==='partySt'){var px=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px)return;var ns=b.dataset.s;
-    db.collection('party').doc(px.id).update({st:ns,stAt:Date.now(),stBy:S.uid}).then(function(){px.st=ns;flash(ns==='ok'?'✓ الحجز اتأكد':ns==='cancel'?'الحجز اتلغى':'الحجز رجع جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
+    db.collection('party').doc(px.id).update({st:ns,stAt:Date.now(),stBy:S.uid}).then(function(){if(px.tk)db.collection('ticket').doc(px.id).update({st:ns==='cancel'?'cancel':'ok'}).catch(function(){});px.st=ns;flash(ns==='ok'?'✓ الحجز اتأكد':ns==='cancel'?'الحجز اتلغى':'الحجز رجع جديد');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
+  if(a==='partyPL'){var px1=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px1)return;var pu=((document.getElementById('pl_'+px1.id)||{}).value||'').trim();
+    if(!/^https?:\/\/\S+$/.test(pu)){flash('حط لينك صحيح بيبدأ بـ https://');return;}
+    db.collection('party').doc(px1.id).update({payUrl:pu.slice(0,500)}).then(function(){px1.payUrl=pu;flash('✓ لينك الدفع اتحفظ · ابعته للزبون');render();}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
+  if(a==='partyPaid'){var px2=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px2)return;
+    var amt=parseFloat((document.getElementById('pa_'+px2.id)||{}).value),fe=document.getElementById('pf_'+px2.id),fl=fe&&fe.files&&fe.files[0],rl=((document.getElementById('pr_'+px2.id)||{}).value||'').trim(),tot2=pTotal(px2);
+    if(!(amt>0)){flash('اكتب المبلغ اللي اتدفع');return;}
+    if(!fl&&!/^https?:\/\/\S+$/.test(rl)){flash('ارفع صورة الفاتورة أو حط لينكها');return;}
+    if(amt>tot2&&!S.p.pOver){S.p.pOver=1;flash('المبلغ أكبر من الحساب ($'+tot2+') · دوس تاني لو متأكد');return;}S.p.pOver=0;
+    flash('⏳ بيسجّل الدفع…');var now2=Date.now();
+    (fl?imgData(fl,1400).then(function(d){return db.collection('rcpt').doc(px2.id).set({img:d,at:now2,by:S.uid}).then(function(){return 'img';});}):Promise.resolve(rl.slice(0,500))).then(function(rc){
+      var names=(px2.people||[]).map(function(p){return String(p.n||'').slice(0,80);});
+      return db.collection('ticket').doc(px2.id).set({pax:+px2.pax||0,names:names,total:tot2,paid:r2(amt),rcpt:rc,st:'ok',at:now2}).then(function(){
+        return db.collection('party').doc(px2.id).update({paid:r2(amt),total:tot2,rcpt:rc,payAt:now2,payBy:S.uid,tk:true,st:'ok',stAt:now2,stBy:S.uid});}).then(function(){
+        Object.assign(px2,{paid:r2(amt),total:tot2,rcpt:rc,payAt:now2,tk:true,st:'ok'});flash('✓ الدفع اتسجّل والتذكرة طلعت · ابعتها للزبون');render();});
+    }).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase · بلّغ المدير':'ما اتسجّلش، اتأكد من النت وجرّب تاني');});return;}
+  if(a==='partyRest'||a==='partyIn'){var px3=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px3)return;var now3=Date.now();
+    var up=a==='partyRest'?{paid:pTotal(px3),restAt:now3,restBy:S.uid}:{inAt:now3,inBy:S.uid},tup=a==='partyRest'?{paid:pTotal(px3)}:{inAt:now3};
+    if(a==='partyRest'&&S.p.pRest!==px3.id){S.p.pRest=px3.id;flash('متأكد إنه دفع الباقي كاش؟ دوس تاني');return;}S.p.pRest=null;
+    db.collection('party').doc(px3.id).update(up).then(function(){return db.collection('ticket').doc(px3.id).update(tup);}).then(function(){Object.assign(px3,up);flash(a==='partyRest'?'✓ الباقي اتدفع · الحساب كله خلص':'✓ اتسجّل إنه دخل الحفلة');render();}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتسجّلش، جرّب تاني');});return;}
   if(a==='partySave'){if(myRole()!=='admin')return;var pv=function(id){return ((document.getElementById(id)||{}).value||'').trim();};var pc={on:!!(document.getElementById('pyOn')||{}).checked,when:pv('pyWhen').slice(0,80),price:pv('pyPrice').slice(0,80),details:pv('pyDet').slice(0,800),by:S.uid,at:Date.now()};
     db.collection('menu').doc('party').set(pc).then(function(){S.partyCfg=pc;flash('✓ تفاصيل الحفلة اتحفظت');}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase':'ما اتحفظش، جرّب تاني');});return;}
   if(a==='ocxOn'){S.p.ocx=b.dataset.id;render();return;}

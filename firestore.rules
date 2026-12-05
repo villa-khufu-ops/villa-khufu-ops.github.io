@@ -280,8 +280,26 @@ service cloud.firestore {
         && request.resource.data.lang is string && request.resource.data.lang.size() <= 3
         && (!('room' in request.resource.data) || (request.resource.data.room is string && request.resource.data.room.size() == 3));
       allow read: if hasRole(['admin', 'rec', 'shiftm', 'acc']);
-      allow update: if hasRole(['admin', 'rec', 'shiftm']) && onlyKeys(['st', 'stAt', 'stBy'])
+      allow update: if hasRole(['admin', 'rec', 'shiftm'])
+        && onlyKeys(['st', 'stAt', 'stBy', 'payUrl', 'paid', 'total', 'rcpt', 'payAt', 'payBy', 'tk', 'inAt', 'inBy', 'restAt', 'restBy'])
         && request.resource.data.st in ['new', 'ok', 'cancel'];
+    }
+
+    // تذكرة الحفلة: بتطلع بعد ما الاستقبال يأكد الدفع · اللي معاه لينك التذكرة (الكيو ار) بس يقدر يفتحها
+    match /ticket/{id} {
+      allow get: if true;
+      allow create, update: if hasRole(['admin', 'rec', 'shiftm']) && exists(/databases/$(database)/documents/party/$(id))
+        && request.resource.data.keys().hasOnly(['pax', 'names', 'total', 'paid', 'rcpt', 'st', 'at', 'inAt'])
+        && request.resource.data.paid is number && request.resource.data.total is number;
+    }
+
+    // صورة فاتورة الدفع: الاستقبال بيرفعها · بتتفتح من التذكرة
+    match /rcpt/{id} {
+      allow get: if true;
+      allow create, update: if hasRole(['admin', 'rec', 'shiftm']) && exists(/databases/$(database)/documents/party/$(id))
+        && request.resource.data.keys().hasOnly(['img', 'at', 'by'])
+        && request.resource.data.img is string && request.resource.data.img.size() < 1000000
+        && request.resource.data.img.matches('data:image/jpeg;base64,.*');
     }
 
     // مكان الفندق للحضور: المدير بس يحدده
