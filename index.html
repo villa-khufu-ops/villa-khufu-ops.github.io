@@ -1295,8 +1295,8 @@ function dashMonthLoad(){var F=dashF(),key=F.from+'|'+F.to,D=S.dashM;if(D&&D.key
   var pDays=days.length<=93?days:[];
   Promise.all([db.collection('orders').where('at','>=',m1).where('at','<',mE).get(),db.collection('laundry').where('at','>=',m1).where('at','<',mE).get(),
     Promise.all(pDays.map(function(d){return db.collection('prep').doc(d).get().then(function(x){return x.exists?(x.data().nights||null):null;}).catch(function(){return null;});}))]).then(function(r){
-    var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0},DR={},CR={},DAY={};
-    r[0].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;var v=o.total||0;var dk=o.d||iso(new Date(o.at||0));DAY[dk]=(DAY[dk]||0)+v;if(o.kind==='plan'){T.plan+=v;return;}if(o.kind==='tour'&&o.tour&&o.tour.tr)drvAdd(DR,CR,o);if(o.kind==='mini')T.mini+=v;else if(o.kind==='tour'&&o.tour&&o.tour.tr)T.trn+=v;else if(o.kind==='tour')T.tour+=v;else{T.food+=v;T.n++;}});
+    var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0,nTour:0,tPax:0,TG:{}},DR={},CR={},DAY={};
+    r[0].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;var v=o.total||0;var dk=o.d||iso(new Date(o.at||0));DAY[dk]=(DAY[dk]||0)+v;if(o.kind==='plan'){T.plan+=v;return;}if(o.kind==='tour'&&o.tour&&o.tour.tr)drvAdd(DR,CR,o);if(o.kind==='mini')T.mini+=v;else if(o.kind==='tour'&&o.tour&&o.tour.tr)T.trn+=v;else if(o.kind==='tour'){T.tour+=v;T.nTour++;T.tPax+=+o.tour.pax||1;var tn=toName(o);T.TG[tn]=T.TG[tn]||[0,0,0];T.TG[tn][0]++;T.TG[tn][1]+=+o.tour.pax||1;T.TG[tn][2]+=v;}else{T.food+=v;T.n++;}});
     r[1].forEach(function(d){var o=d.data();if(o.void===true||o.st==='cancel')return;T.wash+=o.price||0;var dk=o.d||iso(new Date(o.at||0));DAY[dk]=(DAY[dk]||0)+(o.price||0);});
     T.total=T.food+T.mini+T.tour+T.trn+T.wash+T.plan;T.DR=DR;T.CR=CR;T.DAY=DAY;T.dayList=days.length<=93?days:[];
     var cashO=[];r[0].forEach(function(d){var o=d.data();if(o.pay==='cash'&&o.st!=='cancel'&&!o.void)cashO.push(o);});T.cashO=billSum(cashO);T.nCashO=cashO.length;
@@ -1352,7 +1352,7 @@ function vDash(){
   var att=(S.attToday||[]),inNow=att.filter(function(a){return a.st==='open';}),noDrv=canDrv()?trNeedDrv().length:0;
   var sv=((S.gfb||{}).list||[]).filter(function(g){return g.type==='survey'&&S.now-(g.at||0)<30*86400000;}),rates=[];sv.forEach(function(g){var R=g.rate||{};Object.keys(R).forEach(function(k){if(R[k]>0)rates.push(R[k]);});});
   var avg=rates.length?Math.round(rates.reduce(function(a,b){return a+b;},0)/rates.length*10)/10:0;
-  var DF=dashF(),DL=dashLabel(DF),M=(S.dashM||{}).key===DF.from+'|'+DF.to?(S.dashM||{}).T:null,mErr=(S.dashM||{}).err;
+  var DF=dashF();S.toF={from:DF.from,to:DF.to};var DL=dashLabel(DF),M=(S.dashM||{}).key===DF.from+'|'+DF.to?(S.dashM||{}).T:null,mErr=(S.dashM||{}).err;
   var dq=function(f,tt,l){return '<button class="pick" data-a="dashRng" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+(DF.from===f&&DF.to===tt)+'">'+l+'</button>';},dm1=t.slice(0,8)+'01',dpm=new Date(Date.parse(dm1)-86400000),dpm1=iso(dpm).slice(0,8)+'01';
   var dPick='<div class="card" style="gap:8px"><b>اختار اليوم أو الفترة</b><div class="picks" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+dq(t,t,'النهارده')+dq(dayAfter(-1),dayAfter(-1),'امبارح')+dq(dm1,t,'الشهر ده')+dq(dpm1,iso(dpm),'الشهر اللي فات')+'</div>'+
    '<div class="row" style="gap:8px;align-items:flex-end"><label class="f grow" for="dfrom">من<input class="inp" id="dfrom" type="date" max="'+t+'" value="'+DF.from+'"></label><label class="f grow" for="dto">لحد<input class="inp" id="dto" type="date" max="'+t+'" value="'+DF.to+'"></label><button class="btn b-main" style="width:auto" data-a="dashGo">اعرض</button></div></div>';
@@ -1376,6 +1376,8 @@ function vDash(){
    sec('📅 '+DL)+dPick+(M?row(tile(M.dd?M.occ+'%':'—','الإشغال'+(M.dd?' · '+M.rn+' ليلة غرفة':''),'var(--accent)'),tile(M.gn||'—','ليلة نزيل'+(M.rn?' · متوسط '+Math.round(M.gn/M.rn*10)/10+' في الغرفة':'')))+
     (M.dd&&M.dd<M.days?'<p class="sub" style="margin:0">الإشغال محسوب على '+M.dd+' يوم من '+M.days+' (الأيام اللي ما اتسجّلش فيها الإشغال مش داخلة)</p>':'')+(!M.dayList.length?'<p class="sub" style="margin:0">الفترة أطول من 3 شهور: الإشغال والرسم يوم بيوم مش ظاهرين</p>':'')+
     row(tile(money(M.total),'إجمالي '+(DF.from===DF.to?'اليوم':'الفترة'),'var(--accent)'),tile(money(M.food),'المطعم · '+M.n+' طلب',null,'sales'))+
+    row(tile(money(r2(M.tour)),'🗺️ الرحلات · '+M.nTour+' رحلة · '+M.tPax+' فرد',null,'tours-rep'),tile(money(r2(M.trn)),'🚗 الانتقالات',null,'tr-rep'))+
+    (M.nTour?'<div class="card" style="gap:0;padding:8px 14px">'+Object.keys(M.TG).sort(function(a,b){return M.TG[b][2]-M.TG[a][2];}).slice(0,6).map(function(k){var g=M.TG[k];return line(h(k)+' <span class="sub">('+g[0]+' · '+g[1]+' فرد)</span>',money(r2(g[2])));}).join('')+'</div>':'')+
     (M.C?(function(){var cc=r2(M.cashO+M.C.room+M.C.part+M.C.out+M.C.co);return row(tile(money(cc),'💰 اتحصّل فعلاً في '+(DF.from===DF.to?'اليوم ده':'الفترة'),'var(--ok)'))+'<div class="card" style="gap:0;padding:8px 14px">'+line('نقدي في المطعم والتلاجة ('+M.nCashO+')',money(M.cashO))+line('تحصيل حسابات غرف',money(M.C.room))+line('عند خروج النزيل',money(M.C.out))+line('دفعات جزء من الحساب',money(M.C.part))+(M.C.co?line('حسابات شركات',money(M.C.co)):'')+'</div>';})():'<p class="sub" style="margin:0">'+(M.Cerr?'ماقدرتش أجيب التحصيل':'التحصيل بيحمّل…')+'</p>')+
     (M.dayList.length>1?dayBars(M):(M.prev!=null?'<p class="sub" style="margin:0;font-weight:700">مقارنة بـ'+M.prevM+': '+money(M.prev)+'</p>':''))+
     '<p class="sub" style="margin:0">الإجمالي = كل اللي اتسجّل على الأبلكيشن في الفترة دي: مطعم + تلاجة + رحلات + انتقالات + غسيل + ترقية الإقامة اللي اتعملت من الأبلكيشن، المدفوع واللي لسه على حساب الغرف. سعر الغرف ووجبات الهاف/الفول بورد المحجوزة من الأول مش داخلين (دول في Aiosell)، والطبق المجاني للهاف/الفول بورد بيتحسب صفر.</p>'+'<div class="card" style="gap:0;padding:8px 14px">'+line('التلاجة',money(M.mini))+line('الرحلات',money(M.tour))+line('الانتقالات',money(M.trn))+line('الغسيل',money(M.wash))+line('ترقية الإقامة (هاف/فول بورد)',money(M.plan))+'</div>':'<p class="empty">'+(mErr&&!M?'ماقدرتش أجيب الأرقام':'بيحمّل الأرقام…')+'</p>')+
@@ -3308,9 +3310,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.6';
+var APP_VER='2026.12.05.7';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v87';
+var APP_LABEL='v88';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
