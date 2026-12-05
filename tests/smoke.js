@@ -282,6 +282,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   t = await txt(p); ok(t.includes('تقرير الرحلات') && t.includes('$90') && t.includes('3 فرد') && !t.includes('مشوار'), 'tours report lists today\'s sold tours (not transfers)');
   ok(p.errs.length === 0, 'tours report: no script errors ' + p.errs.join(' | '));
 
+  // 6v. housekeeping: an old screen can't bring back a room the supervisor already approved
+  p = await page('admin.html');
+  let hk = await p.evaluate(async () => {
+    const ref = firebase.firestore().collection('rooms').doc('101');
+    await ref.set({ status: 'clean', task: { w: 'h1', at: 1, st: 'ack' } }, { merge: true });
+    const a = await window.__vkTaskUpd('101', { w: 'h1', at: 1 }, { w: 'h1', at: 1, st: 'review' });
+    const s1 = __DB.rooms['101'].task && __DB.rooms['101'].task.st;
+    await ref.set({ task: null, status: 'free' }, { merge: true });
+    const b = await window.__vkTaskUpd('101', { w: 'h1', at: 1 }, { w: 'h1', at: 1, st: 'review' });
+    return { a, s1, b, after: __DB.rooms['101'].task };
+  });
+  ok(hk.a === true && hk.s1 === 'review' && hk.b === false && !hk.after, 'approved room stays approved even if a housekeeper sends it again from an old screen');
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');

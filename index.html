@@ -765,6 +765,16 @@ function logEv(type,no,extra){
   var rec=Object.assign({d:today(),at:Date.now(),room:no,type:type,by:S.uid,w:(r.task&&r.task.w)||null,reason:reasonOf(r)},extra||{});
   db.collection('log').add(rec).catch(function(){});
 }
+// a housekeeper's change to her task is saved only if the room still has that same task on the server:
+// a phone that was offline or showing an old screen can't bring back a room the supervisor already approved
+function taskUpd(no,t0,task){
+  if(!db)return Promise.resolve(false);var ref=db.collection('rooms').doc(no);
+  return db.runTransaction(function(tx){return tx.get(ref).then(function(d){var c=(d.exists&&d.data().task)||null;
+    if(!c||c.w!==t0.w||c.at!==t0.at||c.st==='review')throw {code:'gone'};tx.update(ref,{task:task});});})
+   .then(function(){return true;}).catch(function(e){
+     flash(e&&e.code==='gone'?'الغرفة دي اتراجعت أو اتغيرت خلاص · اعملي ريفريش':e&&e.code==='permission-denied'?'مش مسموح لك تعمل ده':'مفيش نت · ما اتحفظش، جرّبي تاني لما النت يرجع');return false;});
+}
+window.__vkTaskUpd=taskUpd;
 function upd(no,patch){
   if(!db)return Promise.resolve();
   return db.collection('rooms').doc(no).set(patch,{merge:true}).catch(function(e){
@@ -3310,9 +3320,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.7';
+var APP_VER='2026.12.05.8';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v88';
+var APP_LABEL='v89';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3845,17 +3855,18 @@ app.addEventListener('click',function(ev){
     upd(no,p1);
     flash('غرفة '+no+' جاهزة'+(forArr?' للوصول':''),r1.status!=='occ'?waFor(receptionists(),'غرفة '+no+(forArr?' اتراجعت · جاهزة لوصول النزيل':' اتنضفت واتراجعت · جاهزة للتسكين')):[]);return;}
   if(a==='redo'){var t1=room(no).task;logEv('redo',no);upd(no,{task:{w:t1.w,st:'redo',at:now,ackAt:0,next:0,doneAt:0}});flash('غرفة '+no+' رجعت لـ'+wname(t1.w),waFor([t1.w],'غرفة '+no+' رجعت من المراجعة · محتاجة تتعاد'));return;}
-  if(a==='ack'){var t2=room(no).task;if(t2.st!=='ack')logEv('ack',no);upd(no,{task:{w:t2.w,st:'ack',at:t2.at,ackAt:now,next:now+REMIND_MS,doneAt:0}});return;}
+  if(a==='ack'){var t2=room(no).task;if(!t2)return;taskUpd(no,t2,{w:t2.w,st:'ack',at:t2.at,ackAt:now,next:now+REMIND_MS,doneAt:0}).then(function(ok){if(ok&&t2.st!=='ack')logEv('ack',no);});return;}
   if(a==='done'){S.p.ck=no;S.ck[no]=S.ck[no]||{};render();return;}
   if(a==='ckOff'){S.p.ck=null;render();return;}
   if(a==='ckT'){var ci=+b.dataset.i;S.ck[no]=S.ck[no]||{};S.ck[no][ci]=!S.ck[no][ci];render();return;}
-  if(a==='dnd'){var td=room(no).task;if(!td)return;logEv('dnd',no,{reason:'النزيل رافض النظافة (ممنوع الإزعاج)'});upd(no,{task:{w:td.w,st:'dnd',at:td.at,ackAt:td.ackAt||now,next:0,doneAt:0}});
+  if(a==='dnd'){var td=room(no).task;if(!td)return;taskUpd(no,td,{w:td.w,st:'dnd',at:td.at,ackAt:td.ackAt||now,next:0,doneAt:0}).then(function(ok){if(ok)logEv('dnd',no,{reason:'النزيل رافض النظافة (ممنوع الإزعاج)'});});
     flash('غرفة '+no+': النزيل رافض النظافة',waFor(hkManagers(),'غرفة '+no+': النزيل رافض النظافة (ممنوع الإزعاج) ('+(me?me.name:'')+')'));return;}
   if(a==='doneCk'){var t3=room(no).task,C3=S.ck[no]||{};if(!t3||!CHECK.every(function(c,i){return C3[i];}))return;
     var lostTxt=((document.getElementById('lost_'+no)||{}).value||'').trim().slice(0,120);
     if(lostTxt&&db)db.collection('lost').add({d:today(),at:now,by:S.uid,room:no,desc:lostTxt,st:'held'}).catch(function(){});
-    logEv('done',no,lostTxt?{lost:lostTxt}:{});var tk={w:t3.w,st:'review',at:t3.at,ackAt:t3.ackAt,next:0,doneAt:now,check:CHECK.length};if(lostTxt)tk.lost=lostTxt;upd(no,{task:tk}).then(function(){pushEvt('hk',no);});S.p.ck=null;delete S.ck[no];
-    flash('غرفة '+no+' اتبعتت للمراجعة',waFor(hkManagers(),'غرفة '+no+' خلصت تنظيف ('+(me?me.name:'')+') · مستنية مراجعتك'));return;}
+    var tk={w:t3.w,st:'review',at:t3.at,ackAt:t3.ackAt,next:0,doneAt:now,check:CHECK.length};if(lostTxt)tk.lost=lostTxt;
+    taskUpd(no,t3,tk).then(function(ok){if(!ok)return;logEv('done',no,lostTxt?{lost:lostTxt}:{});pushEvt('hk',no);S.p.ck=null;delete S.ck[no];
+      flash('غرفة '+no+' اتبعتت للمراجعة',waFor(hkManagers(),'غرفة '+no+' خلصت تنظيف ('+(me?me.name:'')+') · مستنية مراجعتك'));});return;}
   if(a==='setStatus'){upd(no,{status:b.dataset.s});flash('غرفة '+no+': '+ST[b.dataset.s][0]);return;}
   if(a==='preAsg'){if(!db)return;var T2=tomorrow(),cur=(prepOf(T2).assign||{})[no],nu=b.dataset.u,pa={};pa[no]=cur===nu?firebase.firestore.FieldValue.delete():nu;
     db.collection('prep').doc(T2).set({assign:pa,at:now,by:S.uid},{merge:true}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث في السيستم · بلّغ المدير':'ما اتحفظش، جرّب تاني');});
