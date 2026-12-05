@@ -380,7 +380,7 @@ var CO_MENU={bluesky:['Blue Sky · Half Chicken Meal','Blue Sky · Meat Tagine M
 function coOnly(name){for(var k in CO_MENU)if(CO_MENU[k].indexOf(name)>=0)return k;return '';}
 var GMN=MENU.filter(function(m){return m[3]!=='staff';}).length;// guests see only the first GMN tabs
 // minibar (التلاجة): [english name, arabic label, price $]
-var MINI=[['Soft Drink','سوفت درينك',1],['Water','مياه',1],['Small Chocolate','شوكولاتة صغيرة',1],['Medium Chocolate','شوكولاتة وسط',2],['Large Chocolate','شوكولاتة كبيرة',4]];
+var MINI=[['Soft Drink','سوفت درينك',1],['Water','مياه',1],['Small Chocolate','شوكولاتة صغيرة',1],['Medium Chocolate','شوكولاتة وسط',2],['Large Chocolate','شوكولاتة كبيرة',4],['Chips','شيبسي',1]];
 // tours from the hotel brochure · reception sets the price for each booking
 var TOURS=[
  [1,'Pyramids of Giza, Sakkara & Memphis','الأهرامات وسقارة وممفيس','Pyramids & Sphinx · Valley Temple · Step Pyramid of Sakkara · Ramses II statue in Memphis · Lunch included'],
@@ -3274,9 +3274,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.3';
+var APP_VER='2026.12.05.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v84';
+var APP_LABEL='v85';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
