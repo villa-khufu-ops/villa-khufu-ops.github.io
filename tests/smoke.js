@@ -266,6 +266,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-a="partyIn"]'); await p.waitForTimeout(500);
   tk = await p.evaluate(() => __DB.ticket.pt1);
   ok(tk.paid === 160 && tk.inAt > 0, 'rest paid at the door and entry recorded');
+  await p.evaluate(() => firebase.firestore().collection('party').doc('pt2').set({ at: Date.now(), pax: 1, people: [{ n: 'Anna P', wa: '+33 6 12 34 56 78' }], note: '', lang: 'fr', st: 'new', room: '104' }));
+  await p.click('[data-a="partyLoad"]'); await p.waitForTimeout(600);
+  t = await txt(p); ok(t.includes('نزيل في غرفة 104') && t.includes('يدفع في الفندق'), 'hotel guest booking: pay at the hotel, no payment link');
+  await p.click('[data-a="partyRoomTk"][data-id="pt2"]'); await p.waitForTimeout(600);
+  tk = await p.evaluate(() => __DB.ticket.pt2);
+  ok(tk && tk.paid === 0 && tk.room === '104' && tk.total === 80, 'hotel guest gets a ticket to pay at the hotel');
   ok(p.errs.length === 0, 'party payments: no script errors ' + p.errs.join(' | '));
 
   // 6w. tours sold report

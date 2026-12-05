@@ -2987,10 +2987,12 @@ function pPayBlock(x){
   var head='<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"><b>💵 الحساب: '+(+x.pax||0)+' × $'+pPriceOf(x)+'</b><b class="money">$'+tot+'</b></div>';
   if(x.tk){
     var tu=tkUrl(x.id),tmsg='Hello '+nm+', your payment is confirmed ✅\nHere is your ticket for New Year\'s Eve at Villa Khufu Pyramids. Please show the QR code at the entrance:\n'+tu+'\nSee you on December 31 at 8:30 PM! 🎆';
-    return head+'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip '+(rem>0?'c-warn':'c-ok')+'">'+(rem>0?'اتدفع $'+paid+' · الباقي $'+rem:'✓ اتدفع بالكامل $'+paid)+'</span>'+(x.inAt?'<span class="chip c-ok">✓ دخل الحفلة '+hm(x.inAt)+'</span>':'')+'</div>'+
+    return head+'<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip '+(rem>0?'c-warn':'c-ok')+'">'+(rem>0?(x.room&&!paid?'يدفع في الفندق $'+rem:'اتدفع $'+paid+' · الباقي $'+rem):'✓ اتدفع بالكامل $'+paid)+'</span>'+(x.inAt?'<span class="chip c-ok">✓ دخل الحفلة '+hm(x.inAt)+'</span>':'')+'</div>'+
      '<div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn b-line" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="'+h(tu)+'">🎟️ افتح التذكرة</a>'+(wa?'<a class="btn b-main" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="https://wa.me/'+wa+'?text='+encodeURIComponent(tmsg)+'">📤 ابعت التذكرة واتساب</a>':'')+
       (x.rcpt?'<a class="btn b-line" style="width:auto;min-height:44px" target="_blank" rel="noopener" href="'+h(/^https?:/.test(x.rcpt)?x.rcpt:partyUrl()+'?r='+encodeURIComponent(x.id))+'">🧾 الفاتورة</a>':'')+'</div>'+
-     '<div class="row" style="gap:8px">'+(rem>0?'<button class="btn b-warn" style="min-height:44px" data-a="partyRest" data-id="'+id+'">💵 دفع الباقي $'+rem+' كاش</button>':'')+(x.inAt?'':'<button class="btn b-ok" style="min-height:44px" data-a="partyIn" data-id="'+id+'">✓ دخل الحفلة</button>')+'</div>';}
+     '<div class="row" style="gap:8px">'+(rem>0?'<button class="btn b-warn" style="min-height:44px" data-a="partyRest" data-id="'+id+'">💵 '+(x.room?'دفع $'+rem+' في الاستقبال':'دفع الباقي $'+rem+' كاش')+'</button>':'')+(x.inAt?'':'<button class="btn b-ok" style="min-height:44px" data-a="partyIn" data-id="'+id+'">✓ دخل الحفلة</button>')+'</div>';}
+  if(x.room){var rmsg0='';return head+'<p class="sub" style="margin:0;font-weight:700;color:var(--info)">🛏️ نزيل في غرفة '+h(x.room)+' · يدفع في الفندق (على الأوضة أو في الاستقبال) · من غير لينك دفع ولا دفع مقدم</p>'+
+     '<button class="btn b-ok" style="min-height:48px" data-a="partyRoomTk" data-id="'+id+'">🎟️ طلّع التذكرة · يدفع في الفندق</button>';}
   var pmsg='Hello '+nm+', thank you for booking the New Year\'s Eve party at Villa Khufu Pyramids 🎉\nGuests: '+(+x.pax||0)+' · Total: $'+tot+'\nPlease complete your payment here: '+(x.payUrl||'')+'\nOnce your payment is confirmed, we\'ll send you your ticket with a QR code.';
   return head+
    '<label class="f" for="pl_'+id+'">1. لينك الدفع اللي عملته للزبون<input class="inp ltr" id="pl_'+id+'" type="url" maxlength="500" placeholder="https://…" value="'+h(x.payUrl||'')+'"></label>'+
@@ -3306,9 +3308,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.05.5';
+var APP_VER='2026.12.05.6';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v86';
+var APP_LABEL='v87';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3788,6 +3790,11 @@ app.addEventListener('click',function(ev){
         return db.collection('party').doc(px2.id).update({paid:r2(amt),total:tot2,rcpt:rc,payAt:now2,payBy:S.uid,tk:true,st:'ok',stAt:now2,stBy:S.uid});}).then(function(){
         Object.assign(px2,{paid:r2(amt),total:tot2,rcpt:rc,payAt:now2,tk:true,st:'ok'});flash('✓ الدفع اتسجّل والتذكرة طلعت · ابعتها للزبون');render();});
     }).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase · بلّغ المدير':'ما اتسجّلش، اتأكد من النت وجرّب تاني');});return;}
+  if(a==='partyRoomTk'){var px4=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px4||!px4.room)return;var now4=Date.now(),tot4=pTotal(px4);
+    var nm4=(px4.people||[]).map(function(p){return String(p.n||'').slice(0,80);});
+    db.collection('ticket').doc(px4.id).set({pax:+px4.pax||0,names:nm4,total:tot4,paid:0,rcpt:'',st:'ok',at:now4,room:String(px4.room)}).then(function(){
+      return db.collection('party').doc(px4.id).update({paid:0,total:tot4,rcpt:'',payAt:now4,payBy:S.uid,tk:true,st:'ok',stAt:now4,stBy:S.uid});}).then(function(){
+      Object.assign(px4,{paid:0,total:tot4,rcpt:'',tk:true,st:'ok'});flash('✓ التذكرة طلعت · النزيل يدفع في الفندق');render();}).catch(function(e){flash(e&&e.code==='permission-denied'?'محتاج تحديث القواعد في Firebase · بلّغ المدير':'ما اتسجّلش، جرّب تاني');});return;}
   if(a==='partyRest'||a==='partyIn'){var px3=(S.party&&S.party.list||[]).filter(function(x){return x.id===b.dataset.id;})[0];if(!px3)return;var now3=Date.now();
     var up=a==='partyRest'?{paid:pTotal(px3),restAt:now3,restBy:S.uid}:{inAt:now3,inBy:S.uid},tup=a==='partyRest'?{paid:pTotal(px3)}:{inAt:now3};
     if(a==='partyRest'&&S.p.pRest!==px3.id){S.p.pRest=px3.id;flash('متأكد إنه دفع الباقي كاش؟ دوس تاني');return;}S.p.pRest=null;

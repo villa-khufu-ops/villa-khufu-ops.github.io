@@ -289,7 +289,7 @@ service cloud.firestore {
     match /ticket/{id} {
       allow get: if true;
       allow create, update: if hasRole(['admin', 'rec', 'shiftm']) && exists(/databases/$(database)/documents/party/$(id))
-        && request.resource.data.keys().hasOnly(['pax', 'names', 'total', 'paid', 'rcpt', 'st', 'at', 'inAt'])
+        && request.resource.data.keys().hasOnly(['pax', 'names', 'total', 'paid', 'rcpt', 'st', 'at', 'inAt', 'room'])
         && request.resource.data.paid is number && request.resource.data.total is number;
     }
 
