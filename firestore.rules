@@ -50,7 +50,12 @@ service cloud.firestore {
         || (hasRole(['hk']) && onlyKeys(['task', 'status'])
             && (same('status') || request.resource.data.status == 'maint')
             && (same('task') || (request.resource.data.task is map
-                                 && request.resource.data.task.w == request.auth.uid)))
+                                 && request.resource.data.task.w == request.auth.uid
+                                 // only her own open task, and never once it was sent for review or approved
+                                 && resource.data.get('task', null) is map
+                                 && resource.data.task.w == request.auth.uid
+                                 && resource.data.task.at == request.resource.data.task.at
+                                 && resource.data.task.get('st', '') != 'review')))
         || (hasRole(['mnt']) && onlyKeys(['status'])
             && request.resource.data.status in ['clean', 'maint']);
       allow delete: if false;
