@@ -1284,12 +1284,12 @@ function vDrvRep(){
   if(R.loading||!R.all)return top('تقرير السواقين',title,'dash')+'<div class="stack">'+head+(R.err?'<p class="err">'+h(R.err)+'</p>':'<p class="empty">بيحمّل…</p>')+'</div>';
   var rows=drvRepRows(),DR={},CR={};rows.forEach(function(o){drvAdd(DR,CR,o);});
   var tot=rows.reduce(function(a,o){return a+(o.total||0);},0),pax=rows.reduce(function(a,o){return a+(+o.tour.pax||0);},0);
-  var list=rows.map(function(o){var x=o.tour;return '<div class="card" style="gap:4px"><div class="row" style="justify-content:space-between"><b>'+fmt(x.date)+' · '+h(x.time||'—')+'</b><b class="money">'+money(o.total)+'</b></div><span class="sub">'+h(roomLbl(o))+' · '+((carOf(x.car)||[0,''])[1])+' · '+(x.pax||1)+' فرد · '+h(drvKey(o))+'</span><span class="sub">📍 '+h(drvRoute(x))+'</span></div>';}).join('');
+  var list=rows.map(function(o){var x=o.tour;return '<div class="card" style="gap:4px"><div class="row" style="justify-content:space-between"><b>'+fmt(x.date)+' · '+h(x.time||'—')+'</b><b class="money">'+money(o.total)+'</b></div><span class="sub">'+h(roomLbl(o))+' · '+((carOf(x.car)||[0,''])[1])+' · '+(x.pax||1)+' فرد · '+h(drvKey(o))+'</span><span class="sub">📍 '+h(drvRoute(x))+'</span>'+trWho(o)+'</div>';}).join('');
   return top('تقرير السواقين',title,'dash')+'<div class="stack">'+head+
    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px"><span class="card" style="align-items:center;padding:12px"><b style="font-size:24px">'+rows.length+'</b><span class="sub">مشوار</span></span><span class="card" style="align-items:center;padding:12px"><b style="font-size:24px">'+pax+'</b><span class="sub">فرد</span></span><span class="card" style="align-items:center;padding:12px"><b class="money" style="font-size:22px">'+money(tot)+'</b><span class="sub">الإجمالي</span></span></div>'+
    (rows.length?'<button class="btn b-line noprint" data-a="drvXls">⬇️ نزّل Excel</button>'+(R.drv==='*'?'<span class="ttl">كل سواق</span>'+drvCards(DR):'<div class="card" style="gap:4px"><span class="sub">🚗 '+drvTop(CR)+'</span><span class="sub">📍 '+drvTop((DR[R.drv]||{routes:{}}).routes,6)+'</span></div>')+'<span class="ttl">المشاوير</span>'+list:'<p class="empty">مفيش مشاوير في الفترة دي</p>')+'</div>';
 }
-function drvExport(){var R=S.drvR,rows=drvRepRows();var A=[['التاريخ','الساعة','الغرفة','السواق','العربية','أفراد','من','إلى','المبلغ $']].concat(rows.map(function(o){var x=o.tour;return [x.date,x.time||'',o.room,drvKey(o),(carOf(x.car)||[0,x.car||''])[1],+x.pax||1,x.from||'',x.to||'',o.total||0];}));
+function drvExport(){var R=S.drvR,rows=drvRepRows();var A=[['التاريخ','الساعة','الغرفة','السواق','العربية','أفراد','من','إلى','المبلغ $','حجزه','وزّع السواق']].concat(rows.map(function(o){var x=o.tour;return [x.date,x.time||'',o.room,drvKey(o),(carOf(x.car)||[0,x.car||''])[1],+x.pax||1,x.from||'',x.to||'',o.total||0,wname(o.by)||'',o.drvBy?wname(o.drvBy):''];}));
   var DR={},CR={};rows.forEach(function(o){drvAdd(DR,CR,o);});var B=[['السواق','مشاوير','أفراد','المبلغ $']].concat(Object.keys(DR).map(function(k){return [k,DR[k].n,DR[k].pax,Math.round(DR[k].sum*100)/100];}));
   var name='السواقين-فيلا-خوفو-'+R.from+'-لحد-'+R.to;
   loadXLSX().then(function(X){var wb=X.utils.book_new();var s1=X.utils.aoa_to_sheet(A),s2=X.utils.aoa_to_sheet(B);s1['!views']=s2['!views']=[{RTL:true}];X.utils.book_append_sheet(wb,s1,'المشاوير');X.utils.book_append_sheet(wb,s2,'كل سواق');X.writeFile(wb,name+'.xlsx');}).catch(function(){flash('ماقدرتش أعمل ملف Excel');});}
@@ -1522,7 +1522,7 @@ function vDrvMe(){
    Object.keys(days).sort().map(function(d){return '<h2 class="ttl" style="margin:14px 0 6px;font-size:19px">'+wday(d)+' · '+fmt(d)+(d===t?' <span class="chip c-warn">النهارده</span>':d===T?' <span class="chip c-soft">بكرة</span>':'')+'</h2>'+
     days[d].map(function(o){var x=o.tour,c=carOf(x.car);return '<div class="card" style="gap:8px"><div class="row" style="align-items:flex-start"><b style="font-size:24px" class="grow">🕐 '+h(t12(x.time))+'</b><span class="chip c-soft">'+(c?c[1]:'')+' · '+(x.pax||1)+' أفراد</span></div>'+
      (x.from||x.to?'<span style="font-size:17px;font-weight:700">من: <bdi>'+h(x.from||'—')+'</bdi></span><span style="font-size:17px;font-weight:700">إلى: <bdi>'+h(x.to||'—')+'</bdi></span>':'')+
-     '<span class="sub">'+(o.priv?h(PRIV_TR):h(roomLbl(o)))+'</span>'+trInfo(x,true)+(o.note?'<span class="sub">📝 '+h(o.note)+'</span>':'')+
+     '<span class="sub">'+(o.priv?h(PRIV_TR):h(roomLbl(o)))+'</span>'+trInfo(x,true)+trWho(o)+(o.note?'<span class="sub">📝 '+h(o.note)+'</span>':'')+
      (x.phone?'<div class="row" style="gap:8px"><a class="btn b-main grow" style="text-decoration:none;display:flex;align-items:center;justify-content:center" href="'+h(telHref(x.phone))+'">📞 اتصل بالزبون</a><a class="btn b-wa grow" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px" target="_blank" rel="noopener" href="'+h(waLink(x.phone,'Hello, this is your driver from Villa Khufu Pyramids Hotel.'))+'">'+ICON.wa+' واتساب</a></div>':'<span class="sub">مفيش رقم للزبون · اسأل الاستقبال</span>')+'</div>';}).join('');}).join('');
   return top('انتقالاتي','أهلاً يا '+h(n)+(l.length?' · '+l.length+' انتقال':''),'home')+'<div class="stack">'+toastHtml()+body+'</div>';
 }
@@ -1539,12 +1539,14 @@ function canDrv(){var m=meDoc()||{};return myRole()==='admin'||m.trd===true;}
 // changing a booked transfer (day, time, people, from/to, guest phone, flight): driver managers + reception
 function canTrEdit(){var r=myRole();return canDrv()||r==='rec'||r==='shiftm';}
 function drvNames(){return Object.keys(S.staff).filter(function(u){var x=S.staff[u];return x.active!==false&&x.trd===true;}).map(function(u){return wname(u);}).join(' و');}
+// who booked the transfer · who picked the driver · the driver going
+function trWho(o){var x=o.tour||{},p=[];p.push('👤 حجزه: '+h(wname(o.by)));if(x.driver){p.push('🚗 السواق: <b>'+h(x.driver)+'</b>');if(o.drvBy)p.push('🧭 وزّعه: '+h(wname(o.drvBy)));}else if(DRIVER_CARS.indexOf(x.car)>=0)p.push('🚗 لسه مفيش سواق');return '<span class="sub">'+p.join(' · ')+'</span>';}
 function trAll(){var seen={},l=[];(S.bills||[]).concat(S.orders||[]).forEach(function(o){if(seen[o.id])return;seen[o.id]=1;if(o.kind==='tour'&&o.tour&&o.tour.tr&&o.st!=='cancel'&&trLead(o))l.push(o);});return l;}
 function trNeedDrv(){return trAll().filter(function(o){return DRIVER_CARS.indexOf(o.tour.car)>=0&&!o.tour.driver;});}
 function vTrDrv(){
   if(!canTrEdit())return top('توزيع السواقين','','home')+'<p class="empty">الصفحة دي للمسؤول عن السواقين والاستقبال بس</p>';
   var t=dayAfter(-1),need=trNeedDrv().sort(function(a,b){return trWhen(a)-trWhen(b);}),done=trAll().filter(function(o){return DRIVER_CARS.indexOf(o.tour.car)>=0&&o.tour.driver&&(o.tour.date||'')>=t;}).sort(function(a,b){return trWhen(a)-trWhen(b);});
-  var card=function(o){var x=o.tour,c=carOf(x.car);return '<div class="card" style="gap:8px'+(x.driver?'':';border:2px solid var(--warn)')+'"><div class="row" style="align-items:flex-start"><span class="grow"><b style="font-size:16px">'+fmt(x.date)+' · الساعة '+h(x.time||'—')+'</b><br><span class="sub">'+h(roomLbl(o))+' · '+(c?c[1]:'')+' · '+(x.pax||1)+' أفراد'+(x.from||x.to?' · '+h(x.from||'')+' ← '+h(x.to||''):'')+(o.note?' · '+h(o.note):'')+'</span>'+trInfo(x)+'</span>'+(x.driver?'<span class="chip c-ok">'+h(x.driver)+'</span>':'<span class="chip c-warn">مفيش سواق</span>')+'</div>'+
+  var card=function(o){var x=o.tour,c=carOf(x.car);return '<div class="card" style="gap:8px'+(x.driver?'':';border:2px solid var(--warn)')+'"><div class="row" style="align-items:flex-start"><span class="grow"><b style="font-size:16px">'+fmt(x.date)+' · الساعة '+h(x.time||'—')+'</b><br><span class="sub">'+h(roomLbl(o))+' · '+(c?c[1]:'')+' · '+(x.pax||1)+' أفراد'+(x.from||x.to?' · '+h(x.from||'')+' ← '+h(x.to||''):'')+(o.note?' · '+h(o.note):'')+'</span>'+trInfo(x)+trWho(o)+'</span>'+(x.driver?'<span class="chip c-ok">'+h(x.driver)+'</span>':'<span class="chip c-warn">مفيش سواق</span>')+'</div>'+
     (canDrv()?'<div class="picks" style="grid-template-columns:1fr 1fr">'+DRIVERS.concat([DRV_OUT]).map(function(d){return '<button class="pick" style="min-height:48px" data-a="trSetDrv" data-id="'+h(o.id)+'" data-k="'+h(d)+'" aria-pressed="'+(x.driver===d)+'"><b>'+h(d)+'</b></button>';}).join('')+'</div>':'')+
     (S.trEd===o.id?'<div class="card" style="gap:8px;background:var(--soft)"><b>✏️ تعديل الانتقال</b><div class="row" style="gap:8px;align-items:flex-end"><label class="f grow" for="te_d">اليوم<input class="inp ltr" id="te_d" type="date" value="'+h(x.date||'')+'"></label><label class="f grow" for="te_t">الساعة<input class="inp ltr" id="te_t" type="time" value="'+h(x.time||'')+'"></label></div>'+
       '<div class="row" style="gap:8px;align-items:flex-end"><label class="f grow" for="te_fr">من<input class="inp" id="te_fr" maxlength="80" value="'+h(x.from||'')+'"></label><label class="f grow" for="te_to">إلى<input class="inp" id="te_to" maxlength="80" value="'+h(x.to||'')+'"></label></div>'+
@@ -1630,7 +1632,7 @@ function trLoad(){
    .catch(function(){S.trR={err:'ما قدرتش أحمّل التقرير، اتأكد من النت'};render();});
 }
 function trRow(o){var t=o.tour;return '<div class="row" style="border-top:1px solid var(--line);padding-top:8px;align-items:flex-start"><b style="font-size:16px;min-width:48px">'+h(t.time||'—')+'</b><span class="grow"><b>غرفة '+h(o.room)+'</b> · '+h((t.ar||'').replace('انتقال · ',''))+' · '+(t.pax||1)+' أفراد'+(t.driver?' · '+h(t.driver):'')+
-  '<br><span class="sub">'+(t.from||t.to?h(t.from||'')+' ← '+h(t.to||'')+' · ':'')+(o.note?h(o.note)+' · ':'')+(o.paid?'اتدفع':'على حساب الغرفة')+'</span></span><b>'+money(o.total||0)+'</b></div>';}
+  '<br><span class="sub">'+(t.from||t.to?h(t.from||'')+' ← '+h(t.to||'')+' · ':'')+(o.note?h(o.note)+' · ':'')+(o.paid?'اتدفع':'على حساب الغرفة')+'</span><br>'+trWho(o)+'</span><b>'+money(o.total||0)+'</b></div>';}
 function trGroup(list,keyFn,label){var g={};list.forEach(function(o){var k=keyFn(o)||'—';(g[k]=g[k]||[]).push(o);});
   return Object.keys(g).sort(function(a,b){return g[b].length-g[a].length;}).map(function(k){var l=g[k],tot=l.reduce(function(s,o){return s+(o.total||0);},0),pax=l.reduce(function(s,o){return s+(o.tour.pax||1);},0);
     return '<div class="card"><div class="row" style="justify-content:space-between"><span class="ttl">'+h(label(k))+'</span><b style="font-size:18px">'+money(tot)+'</b></div><span class="sub">'+l.length+' مشوار · '+pax+' فرد</span>'+
@@ -1761,8 +1763,8 @@ function toXls(){var F=toF(),L=toList().slice().reverse();
 function trExport(){
   var R=S.trR;if(!R||!R.list)return;var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-2);var from=iso(d);
   var l=R.list.filter(function(o){return (o.tour.date||'')>=from;}).sort(function(a,b){return (a.tour.date+a.tour.time).localeCompare(b.tour.date+b.tour.time);});
-  var head=['التاريخ','الساعة','الغرفة','العربية','السواق','الأفراد','من','إلى','السعر $','الحالة','ملاحظة'];
-  var rows=l.map(function(o){var t=o.tour,c=carOf(t.car);return [t.date,t.time||'',o.room,c?c[1]:(t.ar||''),t.driver||'',t.pax||1,t.from||'',t.to||'',o.total||0,o.paid?'اتدفع':'على الغرفة',o.note||''];});
+  var head=['التاريخ','الساعة','الغرفة','العربية','السواق','الأفراد','من','إلى','السعر $','الحالة','حجزه','وزّع السواق','ملاحظة'];
+  var rows=l.map(function(o){var t=o.tour,c=carOf(t.car);return [t.date,t.time||'',o.room,c?c[1]:(t.ar||''),t.driver||'',t.pax||1,t.from||'',t.to||'',o.total||0,o.paid?'اتدفع':'على الغرفة',wname(o.by)||'',o.drvBy?wname(o.drvBy):'',o.note||''];});
   var sum=function(keyFn){var g={};l.forEach(function(o){var k=keyFn(o)||'—';g[k]=g[k]||[0,0,0];g[k][0]++;g[k][1]+=o.tour.pax||1;g[k][2]+=o.total||0;});return Object.keys(g).map(function(k){return [k].concat(g[k]);});};
   var name='انتقالات-فيلا-خوفو-'+from.slice(0,7)+'-لحد-'+today();
   loadXLSX().then(function(X){var wb=X.utils.book_new();
@@ -3320,9 +3322,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.06.1';
+var APP_VER='2026.12.07.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v91';
+var APP_LABEL='v92';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
