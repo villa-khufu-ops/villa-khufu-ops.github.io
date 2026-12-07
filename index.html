@@ -2718,6 +2718,20 @@ function gqAutoTick(){if(!db||!S.uid||!stationOn()||['admin','rec','shiftm'].ind
          kitPrint(o,function(r){if(r!=='ok')prtSet(ref.id,o,'fail',r);});},function(){gref.update({st:'new',doneAt:Date.now(),doneBy:S.uid}).catch(function(){});gqAutoDone[g.id]=0;});})
      .catch(function(e){if(e!=='taken')gqAutoDone[g.id]=0;});});}
 setInterval(gqAutoTick,5000);
+// a phone still on an old version (or replaying offline writes) can send an already approved room back to "review".
+// Managers' phones and the reception laptop put it back: if the room was approved after that task was given, the review is stale.
+var hkStaleSeen={};
+function hkStaleTick(){
+  if(!S.uid||!db||document.hidden&&!stationOn())return;var r0=myRole();if(!(r0==='admin'||r0==='hkm'||r0==='hks'||stationOn()))return;
+  allNos().forEach(function(no){var t=room(no).task;if(!t||t.st!=='review'||!t.at)return;var key=no+'|'+t.at+'|'+(t.doneAt||0);if(hkStaleSeen[key])return;hkStaleSeen[key]=1;
+    var days=[],d=new Date(t.at);for(var i=0;i<8&&iso(d)<=today();i++){days.push(iso(d));d.setDate(d.getDate()+1);}if(days.indexOf(today())<0)days.push(today());
+    db.collection('log').where('room','==',no).where('d','in',days.slice(-10)).get().then(function(q){var ap=0;q.forEach(function(x){var e=x.data();if(e.type==='approve'&&e.at>t.at)ap=Math.max(ap,e.at);});
+      if(!ap)return;var ref=db.collection('rooms').doc(no);
+      return db.runTransaction(function(tx){return tx.get(ref).then(function(dd){var c=(dd.exists&&dd.data().task)||null;if(!c||c.st!=='review'||c.at!==t.at||c.w!==t.w)throw 'gone';tx.update(ref,{task:null});});})
+        .then(function(){logEv('staleFix',no,{w:t.w,note:'مراجعة قديمة رجعت من موبايل '+wname(t.w)+' · الغرفة كانت اتراجعت الساعة '+hm(ap)});}).catch(function(){});
+    }).catch(function(){hkStaleSeen[key]=0;});});
+}
+setInterval(hkStaleTick,20000);
 function canPrint(){try{return !!(window.VKApp&&VKApp.printRaw&&S.printer&&S.printer.kit);}catch(e){return false;}}
 var printCb={};
 window.vkPrintDone=function(id,res){var f=printCb[id];delete printCb[id];if(f)f(res);if(res!=='ok'&&!/^[ui]/.test(String(id)))flash('طابعة المطبخ ما طبعتش · اتأكد إن الموبايل على واي فاي الفندق والطابعة شغالة');};
@@ -3329,9 +3343,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.07.3';
+var APP_VER='2026.12.07.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v94';
+var APP_LABEL='v95';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
