@@ -505,6 +505,16 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         for (const k of ['112', '211']) { const r = R[k] || {}; tv.push('ROOM ' + k + ' st=' + r.status + ' in=' + r.in + ' out=' + r.out + ' bk=' + (r.bk ? String(r.bk).slice(-4) : '-') + ' aio=' + (byRoom[k] ? byRoom[k].status + ' ' + byRoom[k].in + ' bk=' + String(byRoom[k].bk || '').slice(-4) : '-')); }
         rep.prt += ' · tours(30h): ' + tv.sort().join(' | ');
         const st = []; (await db.collection('staff').get()).forEach((d) => { const x = d.data(); if (/abdo|عبد/i.test(String(x.username || '') + ' ' + String(x.name || ''))) st.push(d.id.slice(0, 5) + ' ' + x.username + ' role=' + x.role + ' active=' + x.active); }); rep.prt += ' · staffAbdo: ' + st.join(' | ');
+        // housekeeping: every room event of the last 2 days (times Cairo, who = first 5 letters of the account id)
+        const hm = (t) => new Date(t).toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
+        const ev = {}; const d2 = new Date(Date.now() - 36 * 3600e3);
+        (await db.collection('log').where('at', '>=', d2.getTime()).get()).forEach((d) => { const x = d.data(); if (!x.room || !/^(assign|ack|done|approve|redo|dnd|checkout|checkin|cleanReq|move|maint|fix)$/.test(x.type)) return; (ev[x.room] = ev[x.room] || []).push([x.at, hm(x.at) + ' ' + x.type + (x.src ? '(' + x.src + ')' : '') + ' by=' + String(x.by || '').slice(0, 5) + (x.w ? ' w=' + String(x.w).slice(0, 5) : '')]); });
+        rep.hk = Object.keys(ev).sort().filter((k) => ev[k].filter((e) => / approve/.test(e[1])).length >= 1).map((k) => { const r = R[k] || {}, t = r.task; return 'ROOM ' + k + ' now=' + r.status + (t ? ' task=' + t.st + ' w=' + String(t.w || '').slice(0, 5) + ' at=' + hm(t.at) + (t.doneAt ? ' doneAt=' + hm(t.doneAt) : '') : ' task=none') + (r.cleanAt ? ' cleanAt=' + new Date(r.cleanAt).toISOString().slice(5, 16) : '') + (r.arrival ? ' arr=' + r.arrival.in + (r.arrival.ready ? ' ready' : '') : '') + ' :: ' + ev[k].sort((a, b) => a[0] - b[0]).map((e) => e[1]).join(' > '); });
+        // half / full board: food orders of the last 2 days on HB/FB rooms, what was free and what was charged
+        const bo = [];
+        (await db.collection('orders').where('at', '>=', d2.getTime()).get()).forEach((d) => { const x = d.data(); if (x.kind && x.kind !== 'room') return; const r = R[x.room] || {}; if (!/^(HB|FB)$/i.test(String(r.plan || '')) && !(x.items || []).some((i) => i.board)) return;
+          bo.push(new Date(x.at).toISOString().slice(5, 16) + ' room=' + x.room + ' plan=' + r.plan + ' pax=' + r.pax + ' dest=' + x.dest + (x.src ? ' src=' + x.src : '') + ' st=' + x.st + ' pay=' + (x.pay || '') + ' tot=' + x.total + ' items=' + (x.items || []).map((i) => i.q + 'x' + String(i.n || '').slice(0, 18) + '[' + String(i.k || '').split('-')[0] + ']' + (i.board ? 'FREE-board' : i.inc ? 'FREE-bb' : '$' + i.p)).join(',')); });
+        rep.board = bo.sort();
         const cs = (await db.collection('geo').doc('companies').get()).data() || {}; rep.prt += ' · companies: ' + JSON.stringify((cs.list || []).map((c) => [c.id, c.name, c.on]));
       }
       if (DRY) rep.diag = Object.keys(R).filter((k) => R[k].coHold).map((k) => k + ' ' + JSON.stringify({ st: R[k].status, in: R[k].in, out: R[k].out, bk: !!R[k].bk, arr: R[k].arrival ? R[k].arrival.in : null, aio: byRoom[k] ? { st: byRoom[k].status, in: byRoom[k].in, out: byRoom[k].out, sameBk: !!(byRoom[k].bk && byRoom[k].bk === R[k].bk), bkElsewhere: R[k].bk ? (Object.keys(byRoom).filter((q) => q !== k && byRoom[q].bk === R[k].bk).join(',') || null) : null } : null, bills: BILLS[k] || [] }));
@@ -520,6 +530,8 @@ function summary(rep) {
   const parts = [];
   if (rep.diag && rep.diag.length) parts.push('تشخيص coHold: ' + rep.diag.join(' ;; '));
   if (rep.prt) parts.push('تشخيص الطباعة: ' + rep.prt);
+  if (rep.hk && rep.hk.length) parts.push('تشخيص الهاوس كيبنج: ' + rep.hk.join(' ;; '));
+  if (rep.board && rep.board.length) parts.push('تشخيص الهاف/الفول بورد: ' + rep.board.join(' ;; '));
   if (rep.move && rep.move.length) parts.push(`نقل غرف (الفواتير اتنقلت): ${rep.move.join('، ')}`);
   if (rep.in.length) parts.push(`تشيك إن: ${rep.in.join('، ')}`);
   if (rep.out.length) parts.push(`خروج: ${rep.out.join('، ')}`);
