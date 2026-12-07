@@ -638,16 +638,23 @@ function eligibleCats(){return [0];}
 var BOARDCATS=[1,2,3,4,6]; // main dishes: tagines, pasta tagines, Egyptian & grills, pizza, kids · starters & sides, drinks & shisha always charged
 function boardPer(no){var p=planOf(no);return p==='HB'?1:p==='FB'?2:0;}
 function paxOf(no){return Math.max(1,+((room(no)||{}).pax)||1);}
-function boardUsed(no){var r=room(no)||{};return S.orders.filter(function(o){return o.room===no&&o.d===today()&&o.st!=='cancel'&&!o.void&&(o.stayIn||null)===(r.in||null);}).reduce(function(s,o){return s+(o.items||[]).filter(function(i){return i.board;}).reduce(function(a,i){return a+(i.q||0);},0);},0);}
+function boardUsed(no){var r=room(no)||{};return S.orders.filter(function(o){return o.room===no&&o.d===today()&&o.st!=='cancel'&&!o.void&&(o.stayIn||null)===(r.in||null);}).reduce(function(s,o){return s+(o.items||[]).filter(function(i){return i.board&&!i.bx;}).reduce(function(a,i){return a+(i.q||0);},0);},0);}
+// with every free board dish: one water and one starter / side (not the soup) are free too, the same day
+function boardXUsed(no,k){var r=room(no)||{};return S.orders.filter(function(o){return o.room===no&&o.d===today()&&o.st!=='cancel'&&!o.void&&(o.stayIn||null)===(r.in||null);}).reduce(function(s,o){return s+(o.items||[]).filter(function(i){return i.bx===k;}).reduce(function(a,i){return a+(i.q||0);},0);},0);}
+function isWater(l){return /^water$/i.test(String(l.n||'').trim());}
+function isStarterX(l){return catOf(l)===5&&!/soup|شوربة/i.test(l.n||'');}
 function boardLeft(no){return Math.max(0,boardPer(no)*paxOf(no)-boardUsed(no));}
 function boardOn(){var r=S.draft.room;return !!S.draft.bb&&(S.draft.dest||'room')==='room'&&!!r&&room(r).status==='occ'&&boardPer(r)>0;}
 // every cart line with how many units are free: breakfast (BB/HB/FB) or the board dish allowance (HB/FB)
 function pricedLines(){
   var bf=inclCats(),left=boardOn()?boardLeft(S.draft.room):0;
-  return cartLines().map(function(l){var c=catOf(l),o=Object.assign({},l,{free:0,fk:''});
+  var L=cartLines().map(function(l){var c=catOf(l),o=Object.assign({},l,{free:0,fk:''});
     if(bf&&bf.indexOf(c)>=0){o.free=l.q;o.fk='bb';}
     else if(left>0&&BOARDCATS.indexOf(c)>=0&&!/salad|سلط|baba|tahin/i.test(l.n||'')){o.free=Math.min(left,l.q);left-=o.free;o.fk='board';}
     return o;});
+  if(boardOn()){var rn=S.draft.room,dishes=boardUsed(rn)+L.reduce(function(a,o){return a+(o.fk==='board'?o.free:0);},0),wl=Math.max(0,dishes-boardXUsed(rn,'w')),sl=Math.max(0,dishes-boardXUsed(rn,'s'));
+    L.forEach(function(o){if(o.free)return;if(wl>0&&isWater(o)){o.free=Math.min(wl,o.q);wl-=o.free;o.fk='board';o.bx='w';}else if(sl>0&&isStarterX(o)){o.free=Math.min(sl,o.q);sl-=o.free;o.fk='board';o.bx='s';}});}
+  return L;
 }
 function effP(l){var c=inclCats();return c&&c.indexOf(catOf(l))>=0?0:l.p;}
 function cartHasBfast(){var c=eligibleCats(),r=S.draft.room;return (S.draft.dest||'room')==='room'&&!!r&&room(r).status==='occ'&&(boardPer(r)>0||cartLines().some(function(l){return c.indexOf(catOf(l))>=0;}));}
@@ -2700,7 +2707,7 @@ function gqAutoTick(){if(!db||!S.uid||!stationOn()||['admin','rec','shiftm'].ind
       S.draft={dest:'room',room:g.room,bb:!!planOf(g.room)&&planOf(g.room)!=='RO',place:g.place||null};
       if(!Object.keys(S.cart).length)return;
       o={d:today(),at:Date.now(),by:S.uid,dest:'room',src:'qr',gq:g.id,items:(function(){var out=[];pricedLines().forEach(function(l){var pl=planOf(g.room)||'BB';
-        if(l.free)out.push(l.fk==='board'?{n:l.n,p:0,q:l.free,inc:true,board:true,list:l.p,plan:pl}:{n:l.n,p:0,q:l.free,inc:true,list:l.p,plan:pl});
+        if(l.free)out.push(l.fk==='board'?Object.assign({n:l.n,p:0,q:l.free,inc:true,board:true,list:l.p,plan:pl},l.bx?{bx:l.bx}:{}):{n:l.n,p:0,q:l.free,inc:true,list:l.p,plan:pl});
         if(l.q-l.free>0)out.push({n:l.n,p:l.p,q:l.q-l.free});});return out;})(),total:cartTotal(),tx:1,st:'new',next:0,note:String(g.note||'').slice(0,200),
         room:g.room,pay:'room',paid:false,stayIn:room(g.room).in||null};
       if(g.place&&g.place!=='room')o.place=g.place;}finally{S.cart=sc;S.draft=sd;}
@@ -3322,9 +3329,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.07.1';
+var APP_VER='2026.12.07.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v92';
+var APP_LABEL='v93';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3525,7 +3532,7 @@ app.addEventListener('click',function(ev){
     var offK=Object.keys(S.cart).filter(keyOff);if(offK.length){S.err='الأصناف دي مش متاحة دلوقتي، شيلها من الطلب: '+offK.map(function(k){return (itemAt(k)||{}).n;}).join('، ');render();return;}
     var L=cartLines();if(!L.length||!db)return;
     var dd=S.draft.dest||'room',o={d:today(),at:now,by:S.uid,dest:dd,items:(function(){var out=[];pricedLines().forEach(function(l){var pl=planOf(S.draft.room)||'BB';
-      if(l.free)out.push(l.fk==='board'?{n:l.n,p:0,q:l.free,inc:true,board:true,list:l.p,plan:pl}:{n:l.n,p:0,q:l.free,inc:true,list:l.p,plan:pl});
+      if(l.free)out.push(l.fk==='board'?Object.assign({n:l.n,p:0,q:l.free,inc:true,board:true,list:l.p,plan:pl},l.bx?{bx:l.bx}:{}):{n:l.n,p:0,q:l.free,inc:true,list:l.p,plan:pl});
       if(l.q-l.free>0)out.push({n:l.n,p:l.p,q:l.q-l.free});});return out;})(),total:cartTotal(),tx:1,st:'new',next:0,
       note:((document.getElementById('onote')||{}).value||'').trim().slice(0,200)};
     var eg=cartEgp();if(eg>0){if(dd==='room'){S.err='الباقة بالجنيه مينفعش تتحمّل على حساب غرفة · اختار شركة أو ترابيزة';render();return;}o.egp=eg;}
