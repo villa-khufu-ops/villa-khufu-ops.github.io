@@ -3343,9 +3343,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.07.4';
+var APP_VER='2026.12.07.5';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v95';
+var APP_LABEL='v96';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3890,7 +3890,7 @@ app.addEventListener('click',function(ev){
     var lostTxt=((document.getElementById('lost_'+no)||{}).value||'').trim().slice(0,120);
     if(lostTxt&&db)db.collection('lost').add({d:today(),at:now,by:S.uid,room:no,desc:lostTxt,st:'held'}).catch(function(){});
     var tk={w:t3.w,st:'review',at:t3.at,ackAt:t3.ackAt,next:0,doneAt:now,check:CHECK.length};if(lostTxt)tk.lost=lostTxt;
-    taskUpd(no,t3,tk).then(function(ok){if(!ok)return;logEv('done',no,lostTxt?{lost:lostTxt}:{});pushEvt('hk',no);S.p.ck=null;delete S.ck[no];
+    taskUpd(no,t3,tk).then(function(ok){if(!ok)return;logEv('done',no,lostTxt?{lost:lostTxt}:{});var mr=myRole();if(!(mr==='hkm'||mr==='hks'||mr==='admin'))pushEvt('hk',no);S.p.ck=null;delete S.ck[no];
       flash('غرفة '+no+' اتبعتت للمراجعة',waFor(hkManagers(),'غرفة '+no+' خلصت تنظيف ('+(me?me.name:'')+') · مستنية مراجعتك'));});return;}
   if(a==='setStatus'){upd(no,{status:b.dataset.s});flash('غرفة '+no+': '+ST[b.dataset.s][0]);return;}
   if(a==='preAsg'){if(!db)return;var T2=tomorrow(),cur=(prepOf(T2).assign||{})[no],nu=b.dataset.u,pa={};pa[no]=cur===nu?firebase.firestore.FieldValue.delete():nu;
