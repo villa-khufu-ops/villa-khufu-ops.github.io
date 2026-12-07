@@ -989,7 +989,7 @@ function vRecForm(){
   '<form class="stack" id="inForm"><div class="card"><div class="row"><span class="badge c-ok"><small>غرفة</small><b>'+no+'</b></span><span class="grow"><span class="ttl ltr">'+h(m.cat)+'</span><br><span class="sub">'+beds(m.beds)+' · سوفا بيد: '+(m.sofa?'ينفع':'لا')+'</span></span></div></div>'+
   '<label class="f" for="din">تاريخ تسجيل الدخول<input class="inp" id="din" type="date" value="'+t+'" required></label>'+
   '<label class="f" for="dout">تاريخ تسجيل الخروج<input class="inp" id="dout" type="date" value="'+tom+'" required></label>'+
-  '<label class="f" for="dplan">نوع الحجز (الوجبات)<select class="inp" id="dplan">'+['BB','HB','FB','RO'].map(function(k){return '<option value="'+k+'">'+PLANS[k]+'</option>';}).join('')+'</select></label>'+
+  '<label class="f" for="dplan">نوع الحجز (الوجبات) · لازم تختار<select class="inp" id="dplan" required><option value="">— اختار الوجبات زي ما هي على الحجز —</option>'+['BB','HB','FB','RO'].map(function(k){var ap=(room(no).arrival||{}).plan;return '<option value="'+k+'"'+(ap===k?' selected':'')+'>'+PLANS[k]+'</option>';}).join('')+'</select></label>'+
   (m.sofa?'<label class="check" for="sofa">إضافة سوفا بيد<input type="checkbox" id="sofa"></label>':'')+
   (S.err?'<p class="err" role="alert">'+h(S.err)+'</p>':'')+
   '<button class="btn b-main" type="submit">تأكيد دخول النزيل</button></form>';
@@ -3329,9 +3329,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.07.2';
+var APP_VER='2026.12.07.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v93';
+var APP_LABEL='v94';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -4008,8 +4008,9 @@ app.addEventListener('submit',function(ev){
     var no=S.p.no,din=document.getElementById('din').value,dout=document.getElementById('dout').value,sofa=document.getElementById('sofa');
     if(!din||!dout){S.err='اختار تاريخ الدخول والخروج';render();return;}
     if(dayDiff(din,dout)<1){S.err='تاريخ الخروج لازم يكون بعد تاريخ الدخول';render();return;}
+    var dpl=(document.getElementById('dplan')||{}).value||'';if(!PLANS[dpl]){S.err='اختار نوع الوجبات (فطار · هاف بورد · فول بورد) زي ما هو على الحجز';render();return;}
     if(room(no).status!=='free'){S.err='الغرفة دي مبقتش فاضية';render();return;}
-    upd(no,{status:'occ',in:din,out:dout,sofa:!!(sofa&&sofa.checked),cleanReq:null,task:null,arrival:null,src:'walkin',plan:(document.getElementById('dplan')||{}).value||'BB'});
+    upd(no,{status:'occ',in:din,out:dout,sofa:!!(sofa&&sofa.checked),cleanReq:null,task:null,arrival:null,src:'walkin',plan:dpl});
     logEv('checkin',no,{src:'walkin'});aioTodo(no,'حجز جديد + دخول من '+fmt(din)+' لـ '+fmt(dout));go('rec');flash('تم دخول النزيل · غرفة '+no+' من '+fmt(din)+' لـ '+fmt(dout)+aioNote());return;
   }
 });
