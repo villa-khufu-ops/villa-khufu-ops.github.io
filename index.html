@@ -861,9 +861,37 @@ function vBlocked(){
   return top('الحساب مش متاح','',null,'<button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+'<p class="empty">الحساب ده موقوف أو اتمسح · كلّم المدير</p>';
 }
 
+// ---------- all reports in one place · the manager chooses who sees which (staff.reps); without a choice each job keeps what it had ----------
+function _ar(x){return areas().indexOf(x)>=0;}
+var REPORTS=[
+  ['dash','dash','📊 لوحة الأرقام','الغرف · الفلوس · الموظفين · النزلاء · الرحلات',function(){return dashMine();}],
+  ['eod','eod','تقرير آخر اليوم','الدخول والخروج · النظافة · الإيراد · الحسابات المفتوحة',function(){return _ar('users')||_ar('rep')||_ar('rec');}],
+  ['daily','daily','تقرير النظافة والخروج','لكل غرفة بالتاريخ',function(){return _ar('hk')||_ar('rep');}],
+  ['room','rec-rep','تقرير غرفة','اختار الغرفة والتاريخ · كل اللي حصل فيها',function(){return _ar('rec')||_ar('rep');}],
+  ['tax','sales','🧾 الخدمة 12% والضريبة 14%','كل يوم في الشهر · المبيعات · الخدمة · الضريبة · إكسل',function(){return canSales();},'tax'],
+  ['sales','sales','مبيعات المطعم','يومي أو شهري · الأوردرات · الأصناف · الخدمة والضريبة',function(){return canSales();}],
+  ['meals','meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',function(){return _ar('users')||_ar('rep')||['restm','kit','rec','shiftm'].indexOf(myRole())>=0;}],
+  ['tours','tours-rep','🗺️ تقرير الرحلات','الرحلات اللي اتباعت · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
+  ['tr','tr-rep','تقرير الانتقالات','العربيات · السواقين · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
+  ['drv','drv-rep','تقرير السواقين','كل سواق · مشاويره وفلوسه',function(){return dashMine();}],
+  ['acc','rec-acc','حسابات الغرف','الحسابات المفتوحة والمدفوعة لكل غرفة',function(){return _ar('rep')||_ar('rec');}],
+  ['co','co-acc','حسابات الشركات','Blue Sky · Blue Bus · الكشوفات والمدفوع',function(){return _ar('users')||_ar('rep')||_ar('rec');}],
+  ['party','party','🎉 حفلة رأس السنة','الحجوزات والعدد والدفع',function(){return _ar('rep')||_ar('rec');}],
+  ['gfb','gfb','آراء وشكاوى النزلاء','التقييمات والشكاوى من الـ QR',function(){return _ar('users')||_ar('rep')||_ar('rec');}],
+  ['pay','pay-all','ورقة المرتبات','المرتب · الحضور · الإضافي · الجزاءات · السلف',function(){return _ar('users')||_ar('rep');}],
+  ['att','att-all','حضور الموظفين','مين موجود · ساعات كل موظف بالشهر',function(){return _ar('users')||_ar('rep');}]
+];
+function repDef(id){var r=REPORTS.filter(function(x){return x[0]===id;})[0];try{return !!(r&&r[4]());}catch(e){return false;}}
+function repDefFor(st,id){var R=ROLES[st.role]||{areas:[]},A=R.areas,ar=function(x){return A.indexOf(x)>=0;},r=st.role;
+  var D={dash:st.dash===true||r==='acc',eod:ar('users')||ar('rep')||ar('rec'),daily:ar('hk')||ar('rep'),room:ar('rec')||ar('rep'),tax:r==='admin'||r==='acc',sales:r==='admin'||r==='acc',meals:ar('users')||ar('rep')||['restm','kit','rec','shiftm'].indexOf(r)>=0,tours:ar('rep')||ar('rec'),tr:ar('rep')||ar('rec'),drv:st.dash===true||r==='acc',acc:ar('rep')||ar('rec'),co:ar('users')||ar('rep')||ar('rec'),party:ar('rep')||ar('rec'),gfb:ar('users')||ar('rep')||ar('rec'),pay:ar('users')||ar('rep'),att:ar('users')||ar('rep')};return !!D[id];}
+function repOK(id){if(myRole()==='admin')return true;var m=meDoc()||{};if(Array.isArray(m.reps))return m.reps.indexOf(id)>=0;return repDef(id);}
+function myReps(){return REPORTS.filter(function(r){return repOK(r[0]);});}
+function repView(v){return REPORTS.some(function(r){return r[1]===v&&repOK(r[0]);});}
+function vReports(){var L=myReps();
+  return top('التقارير',L.length+' تقرير','home')+'<div class="stack">'+(L.length?L.map(function(r){return big(r[1],r[2],r[3],ICON.report,false).replace('data-v="'+r[1]+'"','data-v="'+r[1]+'"'+(r[5]?' data-tab="'+r[5]+'"':''));}).join(''):'<p class="empty">مفيش تقارير مفتوحة ليك · كلّم المدير</p>')+'</div>';}
 function vHome(){
   var m=meDoc(),a=areas(),tiles='';
-  if(dashMine())tiles+=big('dash','📊 لوحة الأرقام','الغرف · الفلوس · الموظفين · النزلاء في صفحة واحدة',ICON.report,false);
+  var nRep=myReps().length;if(nRep)tiles+=big('reports','📊 التقارير',nRep+' تقرير · لوحة الأرقام · المبيعات · الرحلات · المرتبات…',ICON.report,false);
   if(a.indexOf('drv')>=0)tiles+=big('drv','انتقالاتي','الانتقالات اللي عليك · اليوم والساعة · رقم الزبون والطيارة',ICON.report,true);
   if(a.indexOf('rec')>=0)tiles+=big('rec','الاستقبال','وصول النهارده · خروج · نقل · طلب نظافة',ICON.desk,true);
   if(a.indexOf('exp')>=0){expListen();tiles+=big('exp','الحسابات والمصاريف','ثابتة · متغيرة · رحلات · سلف · مشتريات'+(expTodo()?' · '+expTodo()+' مستني موافقتك':''),ICON.cash,!!expTodo());}
@@ -874,23 +902,13 @@ function vHome(){
   if(a.indexOf('mnt')>=0)tiles+=big('mnt','الصيانة','البلاغات المفتوحة',ICON.wrench.replace('width="18" height="18"','width="28" height="28"'),false,urg('mnt'));
   if(a.indexOf('kit')>=0)tiles+=big('kit','المطبخ','الطلبات الجاية من المنيو',ICON.pot,false,urg('kit'));
   var RP=a.indexOf('rep')>=0;
-  if(RP){tiles+=big('co-acc','حسابات الشركات','Blue Sky · Blue Bus · الكشوفات والمدفوع',ICON.cash,false);tiles+=big('tours-rep','🗺️ تقرير الرحلات','الرحلات اللي اتباعت · يومي أو فترة',ICON.report,false);tiles+=big('tr-rep','تقارير الانتقالات','العربيات · السواقين · يومي',ICON.report,false);tiles+=big('rec-acc','حسابات الغرف','الحسابات المفتوحة والمدفوعة لكل غرفة',ICON.cash,false);}
-  if(RP)tiles+=big('party','🎉 حجوزات حفلة رأس السنة','الأسامي والعدد وطريقة الدفع',ICON.report,false);
-  if(a.indexOf('hk')>=0||RP)tiles+=big('daily','التقارير','تقرير النظافة والخروج لكل غرفة بالتاريخ',ICON.report,false);
   if(myRole()==='shiftm')tiles+=big('exp','الحسابات والمصاريف','دخّل مصروف · سلفة · مشتريات',ICON.cash,false);
   if(a.indexOf('users')>=0)tiles+=big('errs','أخطاء الأبلكيشن','أي مشكلة حصلت على موبايل أي موظف'+((S.errs||[]).length?' · '+S.errs.length:''),ICON.bell,false);
   if(canDrv()){var nd=trNeedDrv().length;tiles+=big('tr-drv','توزيع السواقين',nd?nd+' انتقال مستني سواق':'اختار السواق لكل انتقال',ICON.out,!!nd,nd);}
   if(adjCan())tiles+=big('adj-mgr','الإضافي والجزاءات',myRole()==='admin'?'لكل الموظفين':myRole()==='hkm'?'لفريق التنظيف':'لفريق المطعم والمطبخ',ICON.cash,false);
-  if(a.indexOf('users')>=0||RP)tiles+=big('gfb','آراء وشكاوى النزلاء','التقييمات والشكاوى اللي النزلاء بعتوها من الـ QR',ICON.bell,false);
   if(advCash()){var dl=advDueList()||[];tiles+=big('adv-pay','💵 سلف للصرف',dl.length?dl.length+' سلفة اتوافق عليها · اصرفها':'السلف اللي المدير أو المحاسب وافق عليها',ICON.cash,!!dl.length,dl.length);}
   if(advMgr()){advListen();var an=advTodo();tiles+=big('adv','💵 السلف',an?an+' طلب سلفة مستني موافقتك':'طلبات السلف · الموافقة · تقرير السلف',ICON.cash,!!an,an);}
-  if(canSales())tiles+=big('sales','🧾 تقرير الخدمة 12% والضريبة 14%','كل يوم في الشهر · المبيعات · الخدمة · الضريبة · إكسل',ICON.report,false).replace('data-v="sales"','data-v="sales" data-tab="tax"');
-  if(canSales())tiles+=big('sales','مبيعات المطعم','يومي أو شهري · الأوردرات · الأصناف · الخدمة والضريبة',ICON.report,false);
-  if(a.indexOf('users')>=0||RP||['restm','kit','rec','shiftm'].indexOf(myRole())>=0)tiles+=big('meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',ICON.food,false);
   if(a.indexOf('users')>=0)tiles+=big('msg-new','رسالة لموظف','بتظهرله في الأبلكيشن لحد ما يقراها',ICON.bell,false);
-  if(a.indexOf('users')>=0||RP)tiles+=big('pay-all','ورقة المرتبات','كل الاستاف · المرتب · الحضور · الإضافي · الجزاءات · السلف',ICON.cash,false);
-  if(a.indexOf('users')>=0||RP)tiles+=big('att-all','حضور الموظفين','مين موجود · ساعات كل موظف بالشهر',ICON.users,false);
-  if(a.indexOf('users')>=0||RP)tiles+=big('eod','تقرير آخر اليوم','الدخول والخروج · النظافة · الإيراد · الحسابات المفتوحة',ICON.report,false);
   if(a.indexOf('users')>=0)tiles+=big('users','المستخدمين','الحسابات وأرقام الواتساب',ICON.users,false);
   return top('أهلاً، '+m.name,ROLES[m.role].label,null,soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+
    '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0?syncAlert():'')+attCard()+tiles+soundHint()+'</div>';
@@ -908,7 +926,7 @@ function openTarget(x){var p=String(x||'').split(':'),k=p[0],id=p.slice(1).join(
 window.vkOpen=function(x){S.openReq=String(x||'');render();};
 try{var oq=/[?&]open=([^&]+)/.exec(location.search);if(oq)S.openReq=decodeURIComponent(oq[1]);}catch(e){}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',function(e){var o=e.data&&e.data.vkOpen;if(o){S.openReq=String(o);render();}});}catch(e){}
-function homeOf(){if(dashMine())return 'home';var a=areas();if(a.indexOf('hk')>=0)a=a.filter(function(x){return x!=='lnd';});if(a.length===1&&a[0]!=='rec'&&(meDoc()||{}).trd===true)return 'home';return a.length===1?(a[0]==='work'?'work':a[0]):'home';}
+function homeOf(){if(dashMine()||repOK('dash'))return 'home';var a=areas();if(a.indexOf('hk')>=0)a=a.filter(function(x){return x!=='lnd';});if(a.length===1&&a[0]!=='rec'&&(meDoc()||{}).trd===true)return 'home';return a.length===1?(a[0]==='work'?'work':a[0]):'home';}
 
 // ----- reception -----
 function coHoldBanner(){
@@ -929,9 +947,8 @@ function vRec(){
   (function(){var A=openAccounts(),ks=Object.keys(A),tot=ks.reduce(function(s,k){return s+A[k].total;},0);return big('rec-acc','حسابات الغرف',ks.length?ks.length+' غرفة عليها حساب · '+money(tot):'مفيش حسابات مفتوحة',ICON.cash,false);})()+
   big('co-acc','حسابات الشركات','الشركات اللي بتجيب زباين ياكلوا · بيتحاسبوا كل شهر',ICON.cash,false)+
   big('rec-inq','استعلام حساب الغرف','اكتب رقم الغرفة · تظهر الفاتورة · اطبع على طول',ICON.report,false)+
-  big('eod','تقرير آخر اليوم','الدخول والخروج · النظافة · الإيراد · الحسابات المفتوحة',ICON.report,false)+
+  (myReps().length?big('reports','📊 التقارير',myReps().length+' تقرير · آخر اليوم · تقرير غرفة · الرحلات…',ICON.report,false):'')+
   big('exp','الحسابات والمصاريف','دخّل مصروف · سلفة · مشتريات',ICON.cash,false)+
-  big('rec-rep','تقرير غرفة','اختار الغرفة والتاريخ · كل اللي حصل فيها',ICON.report,false)+
   big('rec-shift','تسليم الوردية','الفلوس اللي اتحصّلت · المفتوح · ملاحظات للي بعدك',ICON.users,false)+
   big('party','🎉 حفلة رأس السنة','حجوزات الحفلة من الـ QR · الأسامي والتليفونات والجنسيات',ICON.bed,false)+
   big('rec-lost','المفقودات',S.lost.length?S.lost.length+' حاجة محفوظة عندنا':'مفيش مفقودات محفوظة',ICON.bed,false)+
@@ -1280,7 +1297,7 @@ function drvRepLoad(){var R=S.drvR;if(!R||R.loading)return;R.loading=true;R.err=
    .catch(function(e){R.loading=false;R.err='ماقدرتش أجيب الانتقالات · '+(e&&e.code||e);render();});}
 function drvRepRows(){var R=S.drvR;return (R.all||[]).filter(function(o){var d=o.tour.date||'';return d>=R.from&&d<=R.to&&(R.drv==='*'||drvKey(o)===R.drv);}).sort(function(a,b){return trWhen(a)-trWhen(b);});}
 function vDrvRep(){
-  if(!dashMine())return top('تقرير السواقين','','home')+'<p class="empty">الصفحة دي للي فوزي فاتحها له بس</p>';
+  if(!repOK('drv'))return top('تقرير السواقين','','home')+'<p class="empty">الصفحة دي للي فوزي فاتحها له بس</p>';
   var t=today(),m1=t.slice(0,8)+'01',R=S.drvR=S.drvR||{from:m1,to:t,drv:'*'};if(!R.all&&!R.loading&&!R.err)setTimeout(drvRepLoad,0);
   var pm=new Date(Date.parse(m1)-86400000),pm1=iso(pm).slice(0,8)+'01';
   var q=function(f,tt,l){return '<button class="pick" data-a="drvRange" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+(R.from===f&&R.to===tt)+'">'+l+'</button>';};
@@ -1355,7 +1372,7 @@ function dashCashLoad(){var D=S.dashC,t=today();if(D&&(D.loading||(D.d===t&&S.no
     S.dashC={C:C,d:t,at:Date.now()};render();
   }).catch(function(e){S.dashC={err:String(e&&e.code||e),d:t,at:Date.now()};render();});}
 function vDash(){
-  if(!dashMine())return top('لوحة الأرقام','','home')+'<p class="empty">الصفحة دي للي فوزي فاتحها له بس</p>';
+  if(!repOK('dash'))return top('لوحة الأرقام','','home')+'<p class="empty">الصفحة دي للي فوزي فاتحها له بس</p>';
   setTimeout(dashMonthLoad,0);setTimeout(dashCashLoad,0);if(!S.gfb)setTimeout(gfbLoad,0);
   var t=today(),nos=allNos(),st=function(x){return nos.filter(function(n){return room(n).status===x;}).length;};
   var occ=st('occ'),clean=st('free'),dirty=st('clean'),mnt=st('maint'),tot=nos.length,pct=tot?Math.round(occ*100/tot):0;
@@ -1408,7 +1425,7 @@ function vDash(){
 }
 function dashSet(f,tt){var t=today();if(!f||!tt)return;if(tt>t)tt=t;if(f>tt){var x=f;f=tt;tt=x;}S.dashF={from:f,to:tt};render();}
 function vSales(){
-  if(!canSales())return top('مبيعات المطعم','','home')+'<p class="empty">التقرير ده للمدير بس</p>';
+  if(!(repOK('sales')||repOK('tax')))return top('مبيعات المطعم','','home')+'<p class="empty">التقرير ده للمدير بس</p>';
   var R=S.sales=S.sales||{from:today(),to:today(),tab:'sum'};if(!R.rows&&!R.loading&&!R.err)setTimeout(salesLoad,0);
   var t=today(),q=function(f,tt,l){var on=R.from===f&&R.to===tt;return '<button class="pick" data-a="salesRange" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+on+'">'+l+'</button>';};
   var m1=t.slice(0,8)+'01',pm=new Date(Date.parse(m1)-86400000),pm1=iso(pm).slice(0,8)+'01';
@@ -3326,7 +3343,9 @@ function vUserForm(){
   '<label class="check" for="ua">الحساب شغال<input type="checkbox" id="ua"'+(!s||s.active!==false?' checked':'')+'></label>'+
   '<label class="f" for="udrv">لو الحساب لسواق: هو مين من السواقين؟<select class="inp" id="udrv"><option value="">— مش سواق —</option>'+DRIVERS.map(function(d){return '<option'+(s&&s.drv===d?' selected':'')+'>'+h(d)+'</option>';}).join('')+'</select></label>'+
   '<label class="check" for="utrd">🚗 بيختار السواقين للانتقالات<input type="checkbox" id="utrd"'+(s&&s.trd===true?' checked':'')+'></label>'+
-  '<label class="check" for="udash">📊 يشوف لوحة الأرقام والتقرير اليومي<input type="checkbox" id="udash"'+(s&&s.dash===true?' checked':'')+'></label>'+
+  (function(){var eff=function(id){if(!s)return false;if(s.role==='admin')return true;if(Array.isArray(s.reps))return s.reps.indexOf(id)>=0;return repDefFor(s,id);};
+    return '<div class="card" style="gap:6px"><span class="ttl">📊 التقارير اللي يشوفها</span><span class="sub">علّم على التقارير اللي تظهر للموظف ده جوه أيقونة التقارير'+(s&&s.role==='admin'?' · المدير بيشوف كله':'')+(s?'':' · لو ما علّمتش حاجة، بياخد تقارير وظيفته العادية')+'</span>'+
+      REPORTS.map(function(r){return '<label class="check" for="urep_'+r[0]+'">'+r[2]+'<input type="checkbox" class="urep" id="urep_'+r[0]+'" data-r="'+r[0]+'"'+(eff(r[0])?' checked':'')+'></label>';}).join('')+'</div>';})()+
   (s?'<div class="card" style="gap:8px;border:2px solid var(--warn)"><span class="ttl">نسي الرقم السري؟</span><span class="sub">اكتب رقم سري جديد (6 أرقام أو أكتر)، وابعته للموظف بنفسك.</span>'+
    '<label class="f" for="upw">الرقم السري الجديد<input class="inp ltr" id="upw" type="password" inputmode="numeric" autocomplete="new-password"></label>'+
    '<button class="btn b-main" type="button" data-a="setPw" data-u="'+h(u)+'">حفظ الرقم السري الجديد</button></div>':'')+
@@ -3334,7 +3353,7 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var VIEWS={reports:vReports,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
 var NEED={'tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
@@ -3347,12 +3366,12 @@ function current(){
   if(S.openReq){var ot=openTarget(S.openReq);S.openReq=null;if(ot){S.view=ot.v;S.p=ot.p||{};if(ot.chat)setTimeout(function(){openChat(ot.chat);},0);window.scrollTo(0,0);}}
   if(S.view==='home'&&homeOf()!=='home')S.view=homeOf();
   var nd=NEED[S.view];
-  if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
+  if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.08.2';
+var APP_VER='2026.12.08.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v99';
+var APP_LABEL='v100';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -4003,12 +4022,12 @@ app.addEventListener('submit',function(ev){
     flash('بلاغ صيانة غرفة '+rno+' اتبعت للفني والاستقبال ومدير التنظيف',waFor(mntStaff().concat(hkManagers(),receptionists()),txt));return;
   }
   if(f.id==='userForm'){
-    var ex=S.p.u,name=document.getElementById('un').value.trim(),role=document.getElementById('ur').value,act=document.getElementById('ua').checked,phone=(document.getElementById('uph').value||'').trim(),trd=!!(document.getElementById('utrd')||{}).checked,udash=!!(document.getElementById('udash')||{}).checked,udrv=(document.getElementById('udrv')||{}).value||'';
+    var ex=S.p.u,name=document.getElementById('un').value.trim(),role=document.getElementById('ur').value,act=document.getElementById('ua').checked,phone=(document.getElementById('uph').value||'').trim(),trd=!!(document.getElementById('utrd')||{}).checked,ureps=[].slice.call(document.querySelectorAll('.urep')).filter(function(x){return x.checked;}).map(function(x){return x.dataset.r;}),udash=ureps.indexOf('dash')>=0,udrv=(document.getElementById('udrv')||{}).value||'';
     if(role==='drv'&&!udrv){S.err='اختار السواق ده مين من القايمة';render();return;}
     if(!name){S.err='اكتب الاسم';render();return;}
     if(ex===S.uid&&(!act||role!=='admin')){S.err='مينفعش توقف حسابك أو تشيل صلاحية المدير من نفسك';render();return;}
     if(ex){
-      db.collection('staff').doc(ex).set({name:name,role:role,active:act,phone:phone,trd:trd,dash:udash,drv:role==='drv'?udrv:null},{merge:true}).then(function(){go('users');flash('اتحفظ '+name);}).catch(function(){S.err='ما اتحفظش، جرّب تاني';render();});
+      db.collection('staff').doc(ex).set({name:name,role:role,active:act,phone:phone,trd:trd,dash:udash,reps:ureps,drv:role==='drv'?udrv:null},{merge:true}).then(function(){go('users');flash('اتحفظ '+name);}).catch(function(){S.err='ما اتحفظش، جرّب تاني';render();});
       return;
     }
     var uname=(document.getElementById('uu').value||'').trim().toLowerCase(),pin=document.getElementById('up').value;
@@ -4020,7 +4039,7 @@ app.addEventListener('submit',function(ev){
     var sec=firebase.apps.filter(function(x){return x.name==='creator';})[0]||firebase.initializeApp(cfg,'creator');
     sec.auth().createUserWithEmailAndPassword(uname+DOMAIN,pin).then(function(cred){
       var uid=cred.user.uid;
-      return db.collection('staff').doc(uid).set({name:name,username:uname,role:role,phone:phone,active:act,trd:trd,drv:role==='drv'?udrv:null,order:Object.keys(S.staff).length+1}).then(function(){return sec.auth().signOut();});
+      return db.collection('staff').doc(uid).set(Object.assign({name:name,username:uname,role:role,phone:phone,active:act,trd:trd,drv:role==='drv'?udrv:null,order:Object.keys(S.staff).length+1},ureps.length?{reps:ureps,dash:udash}:{})).then(function(){return sec.auth().signOut();});
     }).then(function(){S.busy=false;go('users');flash('اتعمل حساب '+name+' (@'+uname+')',phone?[{label:'ابعت بيانات الدخول لـ'+name,phone:phone,text:'أهلاً '+name+' · حسابك على أبلكيشن Villa Khufu:\nاسم المستخدم: '+uname+'\nالرقم السري: '+pin+'\nاللينك: '+location.href.split('#')[0]}]:[]);}).catch(function(e){
       S.busy=false;S.err=e&&e.code==='auth/email-already-in-use'?'اسم المستخدم ده متسجّل قبل كده':'ما اتعملش: '+(e&&e.message||'');render();});
     return;

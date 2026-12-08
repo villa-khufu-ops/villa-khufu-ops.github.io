@@ -21,6 +21,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // 1b. manager dashboard
   p = await page('admin.html');
+  await p.click('[data-v="reports"]', { force: true }); await p.waitForTimeout(500);
+  t = await txt(p);
+  ok(t.includes('التقارير') && t.includes('ورقة المرتبات') && t.includes('مبيعات المطعم') && t.includes('تقرير الرحلات'), 'all reports are in one reports page');
   await p.click('[data-v="dash"]', { force: true }); await p.waitForTimeout(800);
   t = await txt(p);
   ok(t.includes('الإشغال') && t.includes('الفلوس النهارده'), 'manager dashboard renders');
@@ -52,6 +55,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('.cartbar'); await p.waitForTimeout(400);
   t = await txt(p);
   ok(t.includes('Extra Mushroom') && t.includes('11.49'), 'pizza + extra mushroom goes in the order ($9 + 12% + 14% = $11.49)');
+
+  // 2b. a reception account the manager gave only two reports
+  p = await page('rec.html');
+  await p.evaluate(() => { firebase.firestore().collection('staff').doc('r1').set({ reps: ['eod', 'tours'] }, { merge: true }); }); await p.waitForTimeout(400);
+  await p.click('[data-v="reports"]', { force: true }); await p.waitForTimeout(500);
+  t = await txt(p);
+  ok(t.includes('تقرير آخر اليوم') && t.includes('تقرير الرحلات') && !t.includes('حسابات الشركات') && !t.includes('ورقة المرتبات'), 'reports page shows only the reports the manager chose ' + t.slice(0, 200));
+  ok(p.errs.length === 0, 'reports page: no script errors ' + p.errs.join(' | '));
 
   // 3. open accounts page
   p = await page('rec.html');
