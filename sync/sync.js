@@ -515,6 +515,9 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         (await db.collection('orders').where('at', '>=', d2.getTime()).get()).forEach((d) => { const x = d.data(); if (x.kind && x.kind !== 'room') return; const r = R[x.room] || {}; if (!/^(HB|FB)$/i.test(String(r.plan || '')) && !(x.items || []).some((i) => i.board)) return;
           bo.push(new Date(x.at).toISOString().slice(5, 16) + ' room=' + x.room + ' plan=' + r.plan + ' pax=' + r.pax + ' dest=' + x.dest + (x.src ? ' src=' + x.src : '') + ' st=' + x.st + ' pay=' + (x.pay || '') + ' tot=' + x.total + ' items=' + (x.items || []).map((i) => i.q + 'x' + String(i.n || '').slice(0, 18) + '[' + String(i.k || '').split('-')[0] + ']' + (i.board ? 'FREE-board' : i.inc ? 'FREE-bb' : '$' + i.p)).join(',')); });
         rep.board = bo.sort();
+        // app errors of the last 7 days, grouped (message · line · version · screen)
+        { const g = {}; (await db.collection('errs').where('at', '>=', Date.now() - 7 * 864e5).get()).forEach((d) => { const x = d.data(); const k = String(x.msg || '').slice(0, 140) + ' @' + x.line + ' ' + String(x.src || '').slice(-25) + ' v' + x.v + ' [' + x.view + '/' + x.role + ']'; g[k] = (g[k] || 0) + 1; });
+          rep.errs = Object.keys(g).sort((a, b) => g[b] - g[a]).slice(0, 60).map((k) => g[k] + '× ' + k); }
         const cs = (await db.collection('geo').doc('companies').get()).data() || {}; rep.prt += ' · companies: ' + JSON.stringify((cs.list || []).map((c) => [c.id, c.name, c.on]));
       }
       if (DRY) rep.diag = Object.keys(R).filter((k) => R[k].coHold).map((k) => k + ' ' + JSON.stringify({ st: R[k].status, in: R[k].in, out: R[k].out, bk: !!R[k].bk, arr: R[k].arrival ? R[k].arrival.in : null, aio: byRoom[k] ? { st: byRoom[k].status, in: byRoom[k].in, out: byRoom[k].out, sameBk: !!(byRoom[k].bk && byRoom[k].bk === R[k].bk), bkElsewhere: R[k].bk ? (Object.keys(byRoom).filter((q) => q !== k && byRoom[q].bk === R[k].bk).join(',') || null) : null } : null, bills: BILLS[k] || [] }));
@@ -530,6 +533,7 @@ function summary(rep) {
   const parts = [];
   if (rep.diag && rep.diag.length) parts.push('تشخيص coHold: ' + rep.diag.join(' ;; '));
   if (rep.prt) parts.push('تشخيص الطباعة: ' + rep.prt);
+  if (rep.errs && rep.errs.length) parts.push('تشخيص الأخطاء: ' + rep.errs.join(' ;; '));
   if (rep.hk && rep.hk.length) parts.push('تشخيص الهاوس كيبنج: ' + rep.hk.join(' ;; '));
   if (rep.board && rep.board.length) parts.push('تشخيص الهاف/الفول بورد: ' + rep.board.join(' ;; '));
   if (rep.move && rep.move.length) parts.push(`نقل غرف (الفواتير اتنقلت): ${rep.move.join('، ')}`);
