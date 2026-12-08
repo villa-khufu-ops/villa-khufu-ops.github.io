@@ -11,7 +11,8 @@
 <link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Villa Khufu">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin><link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <style>
 /* Layout: one phone-width column, a sticky title bar, cards that hold one room or one task each. */
@@ -2203,7 +2204,7 @@ function vPayAll(){
   var td='padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap;text-align:center';
   return head+(wait?'<button class="alert noprint" style="background:var(--warn-bg);color:var(--warn)" data-a="go" data-v="att-all">'+ICON.bell+'<span><b>'+wait+' يوم حضور مستني موافقتك</b><span>افتح صفحة أي موظف ووافق على أيامه</span></span></button>':'')+
    '<div class="card printme" style="overflow-x:auto;padding:8px"><table style="border-collapse:collapse;width:100%;min-width:620px"><thead><tr>'+['الموظف','الوظيفة','أيام','ساعات','المرتب','إضافي','جزاءات','سلف','الصافي'].map(function(x){return '<th style="'+td+';font-weight:800">'+x+'</th>';}).join('')+'</tr></thead><tbody>'+
-   rows.map(function(r){var C=r.C,s=S.staff[r.u];return '<tr><td style="'+td+';text-align:start"><button style="background:none;border:0;color:var(--accent);font:inherit;font-weight:800;padding:0;cursor:pointer" data-a="go" data-v="pay" data-u="'+r.u+'">'+h(wname(r.u))+'</button></td><td style="'+td+'">'+h((ROLES[s.role]||{}).label||'')+'</td><td style="'+td+'">'+C.days+(C.wait?' <span style="color:var(--warn)">(+'+C.wait+')</span>':'')+'</td><td style="'+td+'">'+hrs(C.hrs)+'</td><td style="'+td+'">'+egp(C.salary)+'</td><td style="'+td+';color:var(--ok)">'+egp(C.adds)+'</td><td style="'+td+';color:var(--warn)">'+egp(C.pens)+'</td><td style="'+td+';color:var(--warn)">'+egp(C.adv)+'</td><td style="'+td+';font-weight:800">'+egp(C.net)+'</td></tr>';}).join('')+
+   rows.map(function(r){var C=r.C,s=S.staff[r.u];return '<tr><td style="'+td+';text-align:start"><button style="background:none;border:0;color:var(--accent);font:inherit;font-weight:800;padding:8px 0;min-height:40px;cursor:pointer;text-decoration:underline" data-a="go" data-v="pay" data-u="'+r.u+'">'+h(wname(r.u))+'</button></td><td style="'+td+'">'+h((ROLES[s.role]||{}).label||'')+'</td><td style="'+td+'">'+C.days+(C.wait?' <span style="color:var(--warn)">(+'+C.wait+')</span>':'')+'</td><td style="'+td+'">'+hrs(C.hrs)+'</td><td style="'+td+'">'+egp(C.salary)+'</td><td style="'+td+';color:var(--ok)">'+egp(C.adds)+'</td><td style="'+td+';color:var(--warn)">'+egp(C.pens)+'</td><td style="'+td+';color:var(--warn)">'+egp(C.adv)+'</td><td style="'+td+';font-weight:800">'+egp(C.net)+'</td></tr>';}).join('')+
    '<tr><td style="'+td+';font-weight:800" colspan="8">إجمالي الصافي</td><td style="'+td+';font-weight:800">'+egp(tot)+'</td></tr></tbody></table></div>'+
    '<span class="sub">الأيام = الأيام اللي المدير وافق عليها، وبين قوسين اللي لسه مستنية · دوس على اسم الموظف تفتح صفحته</span>'+
    '<div class="row noprint" style="gap:8px"><button class="btn b-main" data-a="payXls">⬇️ تصدير إكسل</button><button class="btn b-line" data-a="eodPrint">اطبع</button></div></div>';
@@ -2456,9 +2457,10 @@ var GLANGS=[['en','English'],['ar','عربي'],['it','Italiano'],['fr','Françai
 (function(){var K=Object.keys(TR_AR);['it','fr','es','de'].forEach(function(l){var d={};K.forEach(function(k,i){if(TR_L[l][i])d[k]=TR_L[l][i];});TRX[l]=d;});})();
 (function(){var X={"ar":{"What you will see":"هتشوف إيه","Itinerary":"البرنامج","Included":"شامل","Not included":"مش شامل","Total for ":"الإجمالي لـ "," people":" أفراد"," person":" فرد","Minimum ":"أقل عدد "," per person":" للفرد"," per hour":" في الساعة"," item":" صنف"," items":" أصناف"},"it":{"What you will see":"Cosa vedrai","Itinerary":"Programma","Included":"Incluso","Not included":"Non incluso","Total for ":"Totale per "," people":" persone"," person":" persona","Minimum ":"Minimo "," per person":" a persona"," per hour":" all'ora"," item":" articolo"," items":" articoli"},"fr":{"What you will see":"Ce que vous verrez","Itinerary":"Programme","Included":"Inclus","Not included":"Non inclus","Total for ":"Total pour "," people":" personnes"," person":" personne","Minimum ":"Minimum "," per person":" par personne"," per hour":" par heure"," item":" article"," items":" articles"},"es":{"What you will see":"Qué verá","Itinerary":"Itinerario","Included":"Incluido","Not included":"No incluido","Total for ":"Total para "," people":" personas"," person":" persona","Minimum ":"Mínimo "," per person":" por persona"," per hour":" por hora"," item":" artículo"," items":" artículos"},"de":{"What you will see":"Was Sie sehen","Itinerary":"Programm","Included":"Inklusive","Not included":"Nicht inklusive","Total for ":"Gesamt für "," people":" Personen"," person":" Person","Minimum ":"Mindestens "," per person":" pro Person"," per hour":" pro Stunde"," item":" Artikel"," items":" Artikel"}};Object.keys(X).forEach(function(l){Object.keys(X[l]).forEach(function(k){TRX[l][k]=X[l][k];});});})();
 (function(){var K="Lunch and dinner are cooked fresh and take 30\u201345 minutes. Thank you for your patience \ud83d\ude4f",T={"ar": "الغدا والعشا بيتطبخوا طازة وبياخدوا من ٣٠ لـ ٤٥ دقيقة. شكرًا لصبرك 🙏", "it": "Pranzo e cena sono cucinati al momento e richiedono 30–45 minuti. Grazie per la pazienza 🙏", "fr": "Le déjeuner et le dîner sont préparés à la minute et prennent 30 à 45 minutes. Merci de votre patience 🙏", "es": "El almuerzo y la cena se cocinan al momento y tardan de 30 a 45 minutos. Gracias por su paciencia 🙏", "de": "Mittag- und Abendessen werden frisch zubereitet und dauern 30–45 Minuten. Danke für Ihre Geduld 🙏"};Object.keys(T).forEach(function(l){TRX[l]=TRX[l]||{};TRX[l][K]=T[l];});})();
+window.__vkI18n={keys:function(){return Object.keys(TR_AR);},d:function(l){return TRX[l]||{};}};
 var MEAL_WAIT="Lunch and dinner are cooked fresh and take 30\u201345 minutes. Thank you for your patience \ud83d\ude4f";
 function mealCat(c){return c>=1&&c<=6;}
-function gHasMeal(){return Object.keys(G.cart||{}).some(function(k){return G.cart[k]>0&&mealCat(+k.split('-')[0]);});}
+function gHasMeal(){var c=(S.g&&S.g.cart)||{};return Object.keys(c).some(function(k){return c[k]>0&&mealCat(+k.split('-')[0]);});}
 function mealWaitNote(){return '<div class="card" role="note" style="gap:4px;border:2px solid var(--warn);flex-direction:row;align-items:center"><span style="font-size:22px">⏱️</span><span>'+tr(MEAL_WAIT)+'</span></div>';}
 // menu, tours and places in the guest's language (i18n-guest.json, loaded on the guest page only)
 var CTX=null;function tc(x){if(!x||!CTX||!S.g||S.g.lang==='en')return x;var i=CTX.ix[x],a=CTX[S.g.lang];return i!=null&&a&&a[i]||x;}
@@ -3348,9 +3350,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;}))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.07.6';
+var APP_VER='2026.12.08.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v97';
+var APP_LABEL='v98';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------

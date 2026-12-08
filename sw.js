@@ -1,12 +1,17 @@
 // Villa Khufu service worker: makes the app installable and opens fast.
 // Network first for the page, so every upload on GitHub reaches staff right away.
-const CACHE = 'vk-shell-v9';
+const CACHE = 'vk-shell-v10';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'vk-lib-v1').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase and other sites go straight to the network
+  // the Firebase program files never change for one version number: keep them, so the app opens fast and also with no internet
+  if (e.request.method === 'GET' && u.host === 'www.gstatic.com' && /^\/firebasejs\/[0-9.]+\//.test(u.pathname)) {
+    e.respondWith(caches.open('vk-lib-v1').then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n && n.ok) c.put(e.request, n.clone()); return n; }))));
+    return;
+  }
+  if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase data and other sites go straight to the network
   // always ask GitHub if the page changed (no 10-minute browser cache), so a new version shows up right away
   // always the newest page from GitHub; the saved copy only when there is no internet at all
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })
