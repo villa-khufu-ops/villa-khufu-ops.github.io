@@ -598,7 +598,11 @@ function restClosed(){return !!restClosedAt();}
 function canClose(){var r=myRole();return r==='admin'||r==='restm'||r==='shiftm';}
 function itemOff(ci,it){return GQ&&restClosed()?'closed':soldOut(it[0])?'out':(ci===0&&!bfOpen()?'bf':'');}
 function keyOff(k){var p=String(k).split('-'),c=MENU[+p[0]],it=c&&c[2][+p[1]];return it?itemOff(+p[0],it):'';}
-function availListen(){if(!db||S.availOn)return;S.availOn=true;S.avail={};
+// prices the manager sets in the app (menu/prices): tour packages and the usual transfer price per car. Without it the prices in the code stay.
+var CAR_PRICE={},TOUR_PRICES0=JSON.parse(JSON.stringify(TOUR_PRICES));
+function pricesApply(d){d=d||{};var T=d.tours||{};Object.keys(TOUR_PRICES0).forEach(function(id){TOUR_PRICES[id]=TOUR_PRICES0[id].map(function(x){var v=T[id]&&T[id][x[0]];return v>0?[x[0],+v,x[2],x[3]]:x.slice();}).sort(function(a,b){return a[1]-b[1];});});CAR_PRICE=d.cars||{};}
+function pricesListen(){if(!db||S.pricesOn)return;S.pricesOn=true;db.collection('menu').doc('prices').onSnapshot(function(sn){pricesApply(sn.exists?sn.data():null);render();},function(){});}
+function availListen(){pricesListen();if(!db||S.availOn)return;S.availOn=true;S.avail={};
   db.collection('menu').doc('avail').onSnapshot(function(sn){S.avail=(sn.exists&&sn.data().off)||{};render();},function(){});}
 function canAvail(){var r=myRole();return r==='admin'||r==='restm'||r==='kit'||r==='rest'||r==='shiftm';}
 function closeCard(){var cl=restClosed();
@@ -887,10 +891,18 @@ function repDefFor(st,id){var R=ROLES[st.role]||{areas:[]},A=R.areas,ar=function
 function repOK(id){if(myRole()==='admin')return true;var m=meDoc()||{};if(Array.isArray(m.reps))return m.reps.indexOf(id)>=0;return repDef(id);}
 function myReps(){return REPORTS.filter(function(r){return repOK(r[0]);});}
 function repView(v){return REPORTS.some(function(r){return r[1]===v&&repOK(r[0]);});}
+function vPrices(){if(myRole()!=='admin')return top('الأسعار','','home')+'<p class="empty">للمدير بس</p>';
+  var T=TOURS.filter(function(t){return TOUR_PRICES0[t[0]];});
+  return top('💲 الأسعار','الرحلات والانتقالات · بتتغير عند الموظفين والنزلاء','home')+'<div class="stack">'+toastHtml()+(S.err?'<div class="err" role="alert">'+h(S.err)+'</div>':'')+
+   '<div class="card" style="gap:8px"><span class="ttl">🚗 سعر الانتقال المعتاد (المطار ↔ الفندق) للعربية كلها</span><span class="sub">بيتكتب لوحده في حجز الانتقال لما الموظف يختار العربية · يقدر يغيّره</span>'+
+   CARS.map(function(c){return '<label class="f" for="pc_'+c[0]+'">'+h(c[1])+' · لحد '+c[3]+' أفراد<input class="inp ltr" id="pc_'+c[0]+'" type="number" inputmode="decimal" min="0" step="1" placeholder="$" value="'+h(CAR_PRICE[c[0]]||'')+'"></label>';}).join('')+'</div>'+
+   T.map(function(t){return '<div class="card" style="gap:8px"><span class="ttl">'+h(t[2]||t[1])+'</span>'+TOUR_PRICES0[t[0]].map(function(x){var cur=(TOUR_PRICES[t[0]].filter(function(y){return y[0]===x[0];})[0]||x)[1];return '<label class="f" for="pt_'+t[0]+'_'+x[0]+'">'+h(x[3])+' · للفرد'+(tourRule(t[0]).hourly?' في الساعة':'')+'<input class="inp ltr pt" id="pt_'+t[0]+'_'+x[0]+'" data-t="'+t[0]+'" data-k="'+x[0]+'" type="number" inputmode="decimal" min="0" step="1" value="'+cur+'"></label>';}).join('')+'</div>';}).join('')+
+   '<button class="btn b-main" style="min-height:52px" data-a="pricesSave">حفظ الأسعار</button></div>';}
 function vReports(){var L=myReps();
   return top('التقارير',L.length+' تقرير','home')+'<div class="stack">'+(L.length?L.map(function(r){return big(r[1],r[2],r[3],ICON.report,false).replace('data-v="'+r[1]+'"','data-v="'+r[1]+'"'+(r[5]?' data-tab="'+r[5]+'"':''));}).join(''):'<p class="empty">مفيش تقارير مفتوحة ليك · كلّم المدير</p>')+'</div>';}
 function vHome(){
   var m=meDoc(),a=areas(),tiles='';
+  if(myRole()==='admin')tiles+=big('prices','💲 الأسعار','أسعار الرحلات · سعر الانتقال لكل عربية',ICON.cash,false);
   var nRep=myReps().length;if(nRep)tiles+=big('reports','📊 التقارير',nRep+' تقرير · لوحة الأرقام · المبيعات · الرحلات · المرتبات…',ICON.report,false);
   if(a.indexOf('drv')>=0)tiles+=big('drv','انتقالاتي','الانتقالات اللي عليك · اليوم والساعة · رقم الزبون والطيارة',ICON.report,true);
   if(a.indexOf('rec')>=0)tiles+=big('rec','الاستقبال','وصول النهارده · خروج · نقل · طلب نظافة',ICON.desk,true);
@@ -1851,6 +1863,16 @@ function vTour(){
 var ATT_R=300;
 function geoDist(a,b,c,d){var R=6371000,t=Math.PI/180,x=(c-a)*t,y=(d-b)*t,q=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(q));}
 function hrs(ms){var m=Math.max(0,Math.round(ms/60000));return Math.floor(m/60)+' س '+pad(m%60)+' د';}
+// my attendance: only the last 37 days (this month + this week), not my whole history, so opening the app reads far less.
+// Two small listeners (Firestore takes at most 30 days in one list). If the server refuses this kind of query, fall back to the old full one.
+var attMine={un:[],day:'',parts:{}};
+function attMineListen(){var me=S.uid;if(!db||!me)return;attMine.un.forEach(function(u){try{u();}catch(e){}});attMine.un=[];attMine.parts={};attMine.day=today();
+  var ds=[],d=new Date();for(var i=0;i<37;i++){ds.push(iso(d));d.setDate(d.getDate()-1);}
+  var got=function(k,l){if(S.uid!==me)return;attMine.parts[k]=l;var all=[].concat(attMine.parts.a||[],attMine.parts.b||[]);if(!('a' in attMine.parts&&'b' in attMine.parts))return;S.att=all;var first=!S.attLoaded;S.attLoaded=true;render();if(first)autoAtt(true);};
+  var full=function(){attMine.un.forEach(function(u){try{u();}catch(e){}});attMine.un=[db.collection('att').where('uid','==',me).onSnapshot(function(sn){var l=[];sn.forEach(function(x){l.push(Object.assign({id:x.id},x.data()));});attMine.parts={a:l,b:[]};got('a',l);},function(){})];};
+  [['a',ds.slice(0,30)],['b',ds.slice(30)]].forEach(function(p){attMine.un.push(db.collection('att').where('uid','==',me).where('d','in',p[1]).onSnapshot(function(sn){var l=[];sn.forEach(function(x){l.push(Object.assign({id:x.id},x.data()));});got(p[0],l);},function(){full();}));});
+  unsubs.push(function(){attMine.un.forEach(function(u){try{u();}catch(e){}});attMine.un=[];});}
+setInterval(function(){if(S.uid&&attMine.day&&attMine.day!==today())attMineListen();},60000);
 function attOpen(){return (S.att||[]).filter(function(x){return x.st==='open';}).sort(function(a,b){return b.inAt-a.inAt;})[0]||null;}
 // a shift nobody closed (the phone never came back to see him leave) stops counting 16 hours after arrival, at the last time he was seen
 var ATT_MAX=16*3600000;
@@ -3366,7 +3388,7 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var VIEWS={prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
 var NEED={'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
@@ -3382,9 +3404,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.09.1';
+var APP_VER='2026.12.09.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v101';
+var APP_LABEL='v103';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3624,7 +3646,10 @@ app.addEventListener('click',function(ev){
   if(a==='tPkg'){tKeep();S.tdraft.pkg=b.dataset.k;S.tdraft.price=null;tRender();return;}
   if(a==='tHrs'){tKeep();var rh=tourRule(S.tdraft.id);S.tdraft.hours=Math.max(1,Math.min(12,(S.tdraft.hours||rh.hours||1)+(+b.dataset.d)));S.tdraft.price=null;tRender();return;}
   if(a==='tPax'){tKeep();S.tdraft.price=null;S.tdraft.pax=Math.max(1,Math.min(30,(S.tdraft.pax||1)+(+b.dataset.d)));tRender();return;}
-  if(a==='trCar'){trKeep();S.trd.car=b.dataset.k;if(DRIVER_CARS.indexOf(b.dataset.k)<0)S.trd.driver=null;var cc=carOf(b.dataset.k);if((S.trd.pax||1)>cc[3])S.trd.pax=cc[3];S.err='';render();return;}
+  if(a==='pricesSave'){if(myRole()!=='admin')return;var tours={},cars={};[].slice.call(document.querySelectorAll('.pt')).forEach(function(e){var v=+e.value;if(v>0){(tours[e.dataset.t]=tours[e.dataset.t]||{})[e.dataset.k]=v;}});
+    CARS.forEach(function(c){var e=document.getElementById('pc_'+c[0]),v=e?+e.value:0;if(v>0)cars[c[0]]=v;});
+    db.collection('menu').doc('prices').set({tours:tours,cars:cars,at:Date.now(),by:S.uid}).then(function(){S.err='';flash('اتحفظت الأسعار ✓');}).catch(function(e){S.err=e&&e.code==='permission-denied'?'السيرفر لسه ما سمحش بحفظ الأسعار · لازم قواعد السيرفر الجديدة تتنشر (Publish) الأول':'ما اتحفظش · جرّب تاني';render();});return;}
+  if(a==='trCar'){trKeep();S.trd.car=b.dataset.k;if(!S.trd.price&&CAR_PRICE[b.dataset.k]>0)S.trd.price=String(CAR_PRICE[b.dataset.k]);if(DRIVER_CARS.indexOf(b.dataset.k)<0)S.trd.driver=null;var cc=carOf(b.dataset.k);if((S.trd.pax||1)>cc[3])S.trd.pax=cc[3];S.err='';render();return;}
   if(a==='trPax'){trKeep();var cp=(carOf(S.trd.car)||[0,0,0,5])[3];S.trd.pax=Math.max(1,Math.min(cp,(S.trd.pax||1)+(+b.dataset.d)));if((S.trd.pax||1)>=cp&&+b.dataset.d>0&&S.trd.car)flash('أقصى عدد لل'+carOf(S.trd.car)[1]+' '+cp+' أفراد');render();return;}
   if(a==='trAck'){var TA=trAcks();var oo=(S.bills||[]).filter(function(x){return x.id===b.dataset.id;})[0];TA[b.dataset.id+':'+(oo?trStage(oo):'2')]=Date.now();Object.keys(TA).forEach(function(k){if(Date.now()-TA[k]>7*86400000)delete TA[k];});try{localStorage.setItem('vkTrAck',JSON.stringify(TA));}catch(e){}render();return;}
   if(a==='msgRead'){var mid=b.dataset.id;S.msgs=(S.msgs||[]).filter(function(x){return x.id!==mid;});db.collection('msgs').doc(mid).set({read:true,readAt:Date.now()},{merge:true}).catch(function(){});render();return;}
@@ -4124,7 +4149,7 @@ function listen(){
   unsubs.push(db.collection('geo').doc('printer').onSnapshot(function(sn){S.printer=sn.exists?sn.data():null;},function(){}));
   S.prt={};unsubs.push(db.collection('prt').where('at','>=',Date.now()-36*3600000).onSnapshot(function(sn){var m={};sn.forEach(function(d){m[d.id]=d.data();});S.prt=m;render();},function(){}));
   unsubs.push(db.collection('geo').doc('hotel').onSnapshot(function(sn){var had=S.geo&&S.geo.lat!=null;S.geo=sn.exists?sn.data():null;render();if(!had)autoAtt(true);},function(){}));
-  unsubs.push(db.collection('att').where('uid','==',S.uid).onSnapshot(function(sn){var l=[];sn.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.att=l;var first=!S.attLoaded;S.attLoaded=true;render();if(first)autoAtt(true);},function(){}));
+  attMineListen();
   unsubs.push(db.collection('staff').onSnapshot(function(snap){var o={};snap.forEach(function(d){o[d.id]=d.data();});S.staff=o;S.staffLoaded=true;render();},function(){S.staffLoaded=true;render();}));
   unsubs.push(db.collection('rooms').onSnapshot({includeMetadataChanges:true},function(snap){netPend(snap.metadata.hasPendingWrites);if(snap.metadata.hasPendingWrites===S.lastPend&&S.roomsOnce&&!snap.docChanges().length)return;S.lastPend=snap.metadata.hasPendingWrites;S.roomsOnce=true;var o={},before=urgentForMe();snap.forEach(function(d){o[d.id]=d.data();});S.rooms=o;render();if(urgentForMe()>before)ring();applyPre();},function(){}));
   unsubs.push(db.collection('maint').where('open','==',true).onSnapshot(function(snap){var before=urgentForMe(),l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.maint=l.sort(function(a,b){return b.at-a.at;});render();if(urgentForMe()>before)ring();},function(){}));

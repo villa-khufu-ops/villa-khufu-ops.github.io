@@ -63,6 +63,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   t = await txt(p);
   ok(t.includes('Extra Mushroom') && t.includes('11.49'), 'pizza + extra mushroom goes in the order ($9 + 12% + 14% = $11.49)');
 
+  // 1c. prices page: the manager changes a tour price and the usual transfer price
+  p = await page('admin.html');
+  await p.click('[data-v="prices"]', { force: true }); await p.waitForTimeout(400);
+  await p.fill('#pt_7_std', '155'); await p.fill('#pc_xpander', '50');
+  await p.click('[data-a="pricesSave"]'); await p.waitForTimeout(500);
+  { const d = await p.evaluate(() => new Promise((r) => firebase.firestore().collection('menu').doc('prices').get().then((x) => r(x.data())))); ok(d && d.tours && d.tours['7'] && d.tours['7'].std === 155 && d.cars.xpander === 50, 'prices are saved'); }
+  ok(p.errs.length === 0, 'prices page: no script errors ' + p.errs.join(' | '));
+
   // 2a. reception page: tiles in group icons
   p = await page('rec.html');
   ok(await p.locator('[data-v="rec-g"]').count() === 5, 'reception page shows 5 group icons');

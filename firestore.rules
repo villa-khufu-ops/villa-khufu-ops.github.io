@@ -264,6 +264,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['off', 'by', 'at'])
         && request.resource.data.by == request.auth.uid;
       // غرف الهاف بورد والفول بورد (الربط مع أيوسيل بيكتبها) علشان صفحة النزيل متعرضش الإضافات عليهم
+      // الأسعار (الرحلات والانتقالات): المدير بس
+      allow write: if isAdmin() && id == 'prices'
+        && request.resource.data.keys().hasOnly(['tours', 'cars', 'at', 'by'])
+        && request.resource.data.by == request.auth.uid;
       allow write: if hasRole(['admin', 'rec', 'shiftm']) && id == 'board'
         && request.resource.data.keys().hasOnly(['rooms', 'at'])
         && request.resource.data.rooms is list;
