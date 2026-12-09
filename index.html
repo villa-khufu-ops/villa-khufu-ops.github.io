@@ -794,6 +794,21 @@ function upd(no,patch){
   });
 }
 // toast with optional WhatsApp buttons: [{label, phone, text}]
+function vkAsk(o){return new Promise(function(res){
+  var d=document.createElement('div');d.setAttribute('dir','rtl');
+  d.innerHTML='<div class="vkAskBg" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90"></div><div role="dialog" aria-modal="true" aria-label="'+h(o.title)+'" style="position:fixed;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:91;max-width:520px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:20px;padding:18px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);border:1px solid var(--line)">'+
+   '<div style="font-size:19px;font-weight:900;margin-bottom:4px">'+h(o.title)+'</div>'+(o.sub?'<div style="font-size:14px;color:var(--muted);margin-bottom:10px">'+h(o.sub)+'</div>':'')+
+   '<textarea class="vkAskIn" rows="2" maxlength="'+(o.max||120)+'" placeholder="'+h(o.ph||'')+'" style="width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);resize:none"></textarea>'+
+   (o.chips&&o.chips.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+o.chips.map(function(c){return '<button type="button" class="vkAskChip" style="border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:700">'+h(c)+'</button>';}).join('')+'</div>':'')+
+   '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn vkAskOk" style="flex:2;background:'+(o.danger?'var(--warn)':'var(--accent)')+';color:#fff">'+h(o.ok||'تمام')+'</button><button type="button" class="btn vkAskNo" style="flex:1;background:var(--tab);color:var(--ink)">إلغاء</button></div></div>';
+  document.body.appendChild(d);var inp=d.querySelector('.vkAskIn');
+  function done(v){try{document.body.removeChild(d);}catch(e){}res(v);}
+  d.querySelector('.vkAskOk').onclick=function(){done(String(inp.value||'').trim());};
+  d.querySelector('.vkAskNo').onclick=function(){done(null);};
+  d.querySelector('.vkAskBg').onclick=function(){done(null);};
+  [].forEach.call(d.querySelectorAll('.vkAskChip'),function(c){c.onclick=function(){inp.value=c.textContent;inp.focus();};});
+  setTimeout(function(){try{inp.focus();}catch(e){}},50);
+});}
 function flash(msg,wa){S.toast={msg:msg,wa:wa||[]};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){S.toast=null;render();},wa&&wa.length?20000:3500);}
 function waFor(uids,text,label){return uids.map(function(u){return{label:(label||'ابعت واتساب لـ')+' '+wname(u),phone:S.staff[u]&&S.staff[u].phone,text:text};});}
 function go(view,p){S.view=view;S.p=p||{};S.err='';render();window.scrollTo(0,0);}
@@ -3404,9 +3419,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.09.3';
+var APP_VER='2026.12.09.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v103';
+var APP_LABEL='v104';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3501,14 +3516,14 @@ app.addEventListener('click',function(ev){
     db.collection('exp').add(doc).then(function(){S.busy=false;S.expD=null;go('exp');flash('المصروف اتسجّل · مستني مراجعة المحاسب');}).catch(function(e){S.busy=false;S.err=e&&e.code==='permission-denied'?'فيه تحديث ناقص في السيستم · بلّغ المدير':'ما اتسجّلش، اتأكد من النت';render();});return;}
   if(a==='expChk'){db.collection('exp').doc(b.dataset.id).set({st:'checked',chkBy:S.uid,chkAt:Date.now()},{merge:true}).then(function(){flash('اتراجع · راح للمدير للموافقة');}).catch(function(){flash('ما اتسجّلش');});return;}
   if(a==='expOk'){db.collection('exp').doc(b.dataset.id).set({st:'ok',okBy:S.uid,okAt:Date.now()},{merge:true}).then(function(){flash('اتوافق على المصروف ✓');}).catch(function(){flash('ما اتسجّلش');});return;}
-  if(a==='expRej'){var w=window.prompt('سبب الرفض؟ (اختياري)');if(w===null)return;w=String(w).trim().slice(0,120);db.collection('exp').doc(b.dataset.id).set({st:'rej',rejBy:S.uid,rejAt:Date.now(),rejWhy:w},{merge:true}).then(function(){flash('المصروف اترفض');}).catch(function(){flash('ما اتسجّلش');});return;}
+  if(a==='expRej'){var eid=b.dataset.id;vkAsk({title:'رفض المصروف',sub:'اكتب السبب لو حابب (مش لازم)',ph:'سبب الرفض…',ok:'ارفض',danger:1}).then(function(w){if(w===null)return;w=w.slice(0,120);db.collection('exp').doc(eid).set({st:'rej',rejBy:S.uid,rejAt:Date.now(),rejWhy:w},{merge:true}).then(function(){flash('المصروف اترفض');}).catch(function(){flash('ما اتسجّلش');});});return;}
   if(a==='paySal'){if(!isAdminU())return;var sv=+((document.getElementById('paysal')||{}).value||0);db.collection('pay').doc(b.dataset.u).set({salary:sv,at:Date.now(),by:S.uid},{merge:true}).then(function(){if(S.pay)S.pay.salary=sv;flash('المرتب اتحفظ');render();}).catch(function(){flash('ما اتحفظش');});return;}
   if(a==='adjType'){S.adjT=b.dataset.t;render();return;}
   if(a==='advReq'){var aa=+((document.getElementById('advamt')||{}).value||0),aw=((document.getElementById('advwhy')||{}).value||'').trim().slice(0,200);
     if(!(aa>0)){flash('اكتب المبلغ');return;}if(aa>100000){flash('المبلغ كبير أوي، راجعه');return;}
     db.collection('advreq').add({uid:S.uid,by:S.uid,amt:Math.round(aa*100)/100,why:aw,at:Date.now(),d:today(),st:'new'}).then(function(){flash('طلب السلفة اتبعت · المدير أو المحاسب هيرد عليك هنا');}).catch(function(e){flash(e&&e.code==='permission-denied'?'فيه تحديث ناقص في السيستم · بلّغ المدير':'ما اتبعتش، جرّب تاني');});return;}
   if(a==='advOk'){if(!advMgr())return;db.collection('advreq').doc(b.dataset.id).set({st:'ok',okBy:S.uid,okAt:Date.now(),pd:today(),cash:'due'},{merge:true}).then(function(){flash('السلفة اتوافق عليها · الاستقبال هيصرفها، وهتتخصم من مرتب الشهر');}).catch(function(){flash('ما اتسجّلش');});return;}
-  if(a==='advRej'){if(!advMgr())return;var rw=window.prompt('سبب الرفض؟ (اختياري)');if(rw===null)return;db.collection('advreq').doc(b.dataset.id).set({st:'rej',rejBy:S.uid,rejAt:Date.now(),rejWhy:String(rw).trim().slice(0,120)},{merge:true}).then(function(){flash('الطلب اترفض');}).catch(function(){flash('ما اتسجّلش');});return;}
+  if(a==='advRej'){if(!advMgr())return;var aid=b.dataset.id;vkAsk({title:'رفض طلب السلفة',sub:'اكتب السبب لو حابب (مش لازم) · الموظف هيشوفه',ph:'مثلاً: 500ج فقط',ok:'ارفض',danger:1,chips:['500ج فقط','مش الشهر ده','السلفة اللي قبلها لسه','كلّمني']}).then(function(rw){if(rw===null)return;db.collection('advreq').doc(aid).set({st:'rej',rejBy:S.uid,rejAt:Date.now(),rejWhy:String(rw).slice(0,120)},{merge:true}).then(function(){flash('الطلب اترفض');}).catch(function(){flash('ما اتسجّلش');});});return;}
   if(a==='advDel'){db.collection('advreq').doc(b.dataset.id).delete().then(function(){flash('الطلب اتلغى');}).catch(function(){flash('ما اتلغاش');});return;}
   if(a==='advXls'){advXls();return;}
   if(a==='advRng'){var AF2=advF();AF2.from=b.dataset.f;AF2.to=b.dataset.t;render();return;}
