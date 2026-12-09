@@ -9,7 +9,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await new Promise(r => srv.listen(8799, r));
   const b = await chromium.launch();
   const page = async (f, q = '') => { const p = await b.newPage({ viewport: { width: 420, height: 1200 } }); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-    await p.goto('http://localhost:8799/' + f + q); await p.waitForTimeout(2000); return p; };
+    await p.goto('http://localhost:8799/' + f + q); await p.waitForTimeout(2000);
+    // reception tiles now sit inside group icons: open the group that holds a tile when it is not on the screen
+    const click0 = p.click.bind(p);
+    p.click = async (sel, o) => { const m = /^\[data-v="([^"]+)"\]$/.exec(sel);
+      if (m && !(await p.locator(sel).count()) && (await p.locator('[data-v="rec-g"]').count())) {
+        for (const g of ['acc', 'svc', 'gst', 'lnd', 'mnt']) { await click0('[data-v="rec-g"][data-g="' + g + '"]', { force: true }); await p.waitForTimeout(250); if (await p.locator(sel).count()) break; await click0('[aria-label="رجوع"]', { force: true }).catch(() => {}); await p.waitForTimeout(250); } }
+      return click0(sel, o); };
+    return p; };
   const txt = p => p.locator('body').innerText();
   let t;
 
@@ -55,6 +62,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('.cartbar'); await p.waitForTimeout(400);
   t = await txt(p);
   ok(t.includes('Extra Mushroom') && t.includes('11.49'), 'pizza + extra mushroom goes in the order ($9 + 12% + 14% = $11.49)');
+
+  // 2a. reception page: tiles in group icons
+  p = await page('rec.html');
+  ok(await p.locator('[data-v="rec-g"]').count() === 5, 'reception page shows 5 group icons');
+  await p.locator('[data-v="rec-g"][data-g="acc"]').click(); await p.waitForTimeout(300);
+  t = await txt(p);
+  ok(t.includes('حسابات الغرف') && t.includes('تسليم الوردية') && !t.includes('التلاجة'), 'accounts group holds the accounts tiles');
+  ok(p.errs.length === 0, 'reception groups: no script errors ' + p.errs.join(' | '));
 
   // 2b. a reception account the manager gave only two reports
   p = await page('rec.html');
