@@ -515,6 +515,11 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         (await db.collection('orders').where('at', '>=', d2.getTime()).get()).forEach((d) => { const x = d.data(); if (x.kind && x.kind !== 'room') return; const r = R[x.room] || {}; if (!/^(HB|FB)$/i.test(String(r.plan || '')) && !(x.items || []).some((i) => i.board)) return;
           bo.push(new Date(x.at).toISOString().slice(5, 16) + ' room=' + x.room + ' plan=' + r.plan + ' pax=' + r.pax + ' dest=' + x.dest + (x.src ? ' src=' + x.src : '') + ' st=' + x.st + ' pay=' + (x.pay || '') + ' tot=' + x.total + ' items=' + (x.items || []).map((i) => i.q + 'x' + String(i.n || '').slice(0, 18) + '[' + String(i.k || '').split('-')[0] + ']' + (i.board ? 'FREE-board' : i.inc ? 'FREE-bb' : '$' + i.p)).join(',')); });
         rep.board = bo.sort();
+        // how many documents each phone reads when the app opens (to keep under the free daily limit)
+        { const c = async (q) => (await q.get()).size; const t36 = Date.now() - 36 * 3600e3;
+          const unp = await db.collection('orders').where('paid', '==', false).get(); let uv = 0, uold = 0, uco = 0; unp.forEach((d) => { const x = d.data(); if (x.void || x.st === 'cancel') uv++; if (x.at < Date.now() - 30 * 864e5) uold++; if (x.co) uco++; });
+          const att = await db.collection('att').get(); const per = {}; att.forEach((d) => { const u = d.data().uid; per[u] = (per[u] || 0) + 1; });
+          rep.reads = 'unpaidOrders=' + unp.size + ' (void/cancel ' + uv + ', older30d ' + uold + ', company ' + uco + ') laundryUnpaid=' + (await c(db.collection('laundry').where('paid', '==', false))) + ' orders36h=' + (await c(db.collection('orders').where('at', '>=', t36))) + ' prt36h=' + (await c(db.collection('prt').where('at', '>=', t36))) + ' staff=' + (await c(db.collection('staff'))) + ' rooms=' + (await c(db.collection('rooms'))) + ' attTotal=' + att.size + ' attMaxPerUser=' + Math.max(0, ...Object.values(per)) + ' chatsOpen=' + (await c(db.collection('chats').where('open', '==', true))) + ' rpayOpen=' + (await c(db.collection('rpay').where('done', '==', false))); }
         // app errors of the last 7 days, grouped (message · line · version · screen)
         { const g = {}; (await db.collection('errs').where('at', '>=', Date.now() - 7 * 864e5).get()).forEach((d) => { const x = d.data(); const k = String(x.msg || '').slice(0, 140) + ' @' + x.line + ' ' + String(x.src || '').slice(-25) + ' v' + x.v + ' [' + x.view + '/' + x.role + ']'; g[k] = (g[k] || 0) + 1; });
           rep.errs = Object.keys(g).sort((a, b) => g[b] - g[a]).slice(0, 60).map((k) => g[k] + '× ' + k); }
@@ -533,6 +538,7 @@ function summary(rep) {
   const parts = [];
   if (rep.diag && rep.diag.length) parts.push('تشخيص coHold: ' + rep.diag.join(' ;; '));
   if (rep.prt) parts.push('تشخيص الطباعة: ' + rep.prt);
+  if (rep.reads) parts.push('تشخيص القراءات: ' + rep.reads);
   if (rep.errs && rep.errs.length) parts.push('تشخيص الأخطاء: ' + rep.errs.join(' ;; '));
   if (rep.hk && rep.hk.length) parts.push('تشخيص الهاوس كيبنج: ' + rep.hk.join(' ;; '));
   if (rep.board && rep.board.length) parts.push('تشخيص الهاف/الفول بورد: ' + rep.board.join(' ;; '));
