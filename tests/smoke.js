@@ -109,6 +109,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.locator('[data-a="gQ"][data-d="1"]').first().click(); await p.waitForTimeout(300);
   ok(await p.locator('[data-a="gSendFood"]').count() === 1, 'guest can add a dish and sees the send button');
   ok(p.errs.length === 0, 'guest page: no script errors ' + p.errs.join(' | '));
+  if (await p.locator('[data-a="xtOk"]').count()) { await p.locator('[data-a="xtOk"]').first().click(); await p.waitForTimeout(300); }
+  await p.click('[data-a="gSendFood"]'); await p.waitForTimeout(700);
+  { const n = await p.evaluate(() => new Promise((r) => firebase.firestore().collection('greq').get().then((q) => { let k = 0; q.forEach((d) => { if (d.data().type === 'food') k++; }); r(k); }))); ok(n >= 1, 'guest food order reaches reception (greq) ' + (n >= 1 ? '' : (await txt(p)).slice(0, 300))); }
+  ok(p.errs.length === 0, 'guest send: no script errors ' + p.errs.join(' | '));
   p = await page('guest.html', '?guest&pre');
   ok((await txt(p)).includes('Make your tours'), 'pre-arrival page renders');
 
