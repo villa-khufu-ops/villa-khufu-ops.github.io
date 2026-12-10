@@ -1253,7 +1253,7 @@ function vHk(){
   var nL=urg('lnd'),nIn=S.laundry.filter(function(o){return o.st!=='done'&&o.st!=='cancel';}).length;
   var lndBtn='<button class="btn b-line" style="justify-content:space-between" data-a="go" data-v="lnd"><span>'+ICON.wash+' المغسلة</span><span class="chip '+(nL?'c-warn':'c-ok')+'">'+(nL?nL+' غسيل جديد · ':'')+nIn+' في المغسلة</span></button>';
   return top('التنظيف',need.length+' محتاجة تنظيف · '+rv.length+' مراجعة · '+mt.length+' صيانة',solo?null:'home',repBtn+soundBtn()+(solo?'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':''))+
-   '<div class="stack">'+toastHtml()+banners+soundHint()+lndBtn+(function(){var L=tmrRooms(),ks=Object.keys(L),asg=prepOf(tomorrow()).assign||{},nA=ks.filter(function(k){return asg[k];}).length;return '<button class="btn b-line" style="justify-content:space-between" data-a="go" data-v="hk-tmr"><span>'+ICON.report+' شغل بكرة · '+fmt(tomorrow())+'</span><span class="chip '+(ks.length&&nA<ks.length?'c-warn':'c-ok')+'">'+ks.length+' غرفة · '+nA+' متوزعة</span></button>';})()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:2px">'+tabs.replace(/<button role="tab"/g,'<button role="tab" style="font-size:12px;padding:0 2px"')+'</div>'+body+'</div>';
+   '<div class="stack">'+toastHtml()+banners+soundHint()+rsHomeCard()+lndBtn+(function(){var L=tmrRooms(),ks=Object.keys(L),asg=prepOf(tomorrow()).assign||{},nA=ks.filter(function(k){return asg[k];}).length;return '<button class="btn b-line" style="justify-content:space-between" data-a="go" data-v="hk-tmr"><span>'+ICON.report+' شغل بكرة · '+fmt(tomorrow())+'</span><span class="chip '+(ks.length&&nA<ks.length?'c-warn':'c-ok')+'">'+ks.length+' غرفة · '+nA+' متوزعة</span></button>';})()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:2px">'+tabs.replace(/<button role="tab"/g,'<button role="tab" style="font-size:12px;padding:0 2px"')+'</div>'+body+'</div>';
 }
 function vHkRoom(){
   var no=S.p.no,r=room(no),m=META[no],o=rsOf(no),b=RS_B[o.base],t=r.task;
@@ -1299,7 +1299,7 @@ function vWork(){
   if(myT.length)body+='<div class="card" style="background:var(--info-bg);color:var(--info)"><span class="ttl">بكرة عليكي '+myT.length+' غرفة</span><span style="font-size:13px;font-weight:700">'+myT.join('، ')+'</span></div>';
   var banner=urgent.length?'<div class="alert pulse" role="alert">'+ICON.bell+'<span><b>'+urgent.length+' غرفة محتاجة منك</b><span>غرف '+urgent.join('، ')+'</span></span></div>':'';
   var solo=homeOf()==='work';
-  return top('غرفي',mine.length+' غرفة',solo?null:'home',soundBtn()+(solo?'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':''))+'<div class="stack">'+toastHtml()+banner+soundHint()+body+'</div>';
+  return top('غرفي',mine.length+' غرفة',solo?null:'home',soundBtn()+(solo?'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':''))+'<div class="stack">'+toastHtml()+banner+soundHint()+body+rsHomeCard()+'</div>';
 }
 function mPic(m){return m.photo&&/^data:image\/jpeg;base64,/.test(m.photo)?'<img src="'+m.photo+'" alt="صورة العطل · غرفة '+h(m.room)+'" data-a="mPicBig" data-id="'+h(m.id)+'" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;cursor:zoom-in">':'';}
 // photo of the problem: shrunk on the phone to about 100 KB, saved with the report
@@ -3483,7 +3483,7 @@ function vUserForm(){
 
 // ---------- render ----------
 var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'rooms-st':['rec','hk','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var NEED={'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3498,9 +3498,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.10.4';
+var APP_VER='2026.12.10.5';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v108';
+var APP_LABEL='v109';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
