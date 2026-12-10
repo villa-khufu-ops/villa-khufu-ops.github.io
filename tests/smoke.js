@@ -345,6 +345,38 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   });
   ok(hk.a === true && hk.s1 === 'review' && hk.b === false && !hk.after, 'approved room stays approved even if a housekeeper sends it again from an old screen');
 
+  // 6w. room status: one screen, the room itself + its jobs (clean / arrival / departure / maintenance)
+  p = await page('admin.html');
+  ok(await p.locator('[data-v="rooms-st"]').count() >= 1, 'manager home has the room-status card');
+  await p.click('[data-v="rooms-st"] >> nth=0'); await p.waitForTimeout(500);
+  t = await txt(p);
+  ok(t.includes('حالة الغرف') && t.includes('الدور الأول') && t.includes('الدور التاني') && t.includes('مشغولة'), 'room status screen groups rooms by floor');
+  await p.click('[data-a="rsF"][data-f="cl"]'); await p.waitForTimeout(300);
+  let shown = await p.$$eval('#app .room b', els => els.map(e => e.textContent));
+  ok(shown.includes('205') && shown.includes('106') && !shown.includes('104'), 'cleaning filter shows only rooms with a cleaning job ' + shown.join(','));
+  await p.click('[data-a="rsSel"][data-n="205"]'); await p.waitForTimeout(300);
+  t = await txt(p);
+  ok(t.includes('غرفة 205') && t.includes('تنظيف') && t.includes('وصول') && (await p.locator('#rsDet .rsi').count()) >= 2, 'tapping a room shows all its jobs at once (clean + arrival)');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/rs.png', fullPage: true });
+  await p.click('[data-a="rsF"][data-f="all"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'hk-room'; x.dataset.n = '110'; x.id = 'ghr'; document.getElementById('app').appendChild(x); });
+  await p.click('#ghr', { force: true }); await p.waitForTimeout(400);
+  t = await txt(p); ok(t.includes('حالة الغرفة') && t.includes('المهام اللي على الغرفة'), 'housekeeping room page: room state + jobs');
+  await p.click('#hkClean'); await p.waitForTimeout(400);
+  ok(!!(await p.evaluate(() => __DB.rooms['110'].cleanReq)), 'housekeeping can ask cleaning for an occupied room from its page');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/hkroom.png', fullPage: true });
+  ok(p.errs.length === 0, 'room status: no script errors ' + p.errs.join(' | '));
+  p = await page('rec.html');
+  ok(await p.locator('[data-v="rooms-st"]').count() >= 1, 'reception home shows the room-status card instead of the old boxes');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/rec.png' });
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-in'; x.id = 'gri'; document.getElementById('app').appendChild(x); });
+  await p.click('#gri', { force: true }); await p.waitForTimeout(400);
+  ok(await p.locator('[data-a="dirtyRoom"][data-n="205"]').count() === 1 && await p.locator('[data-a="pickIn"][data-n="205"]').count() === 0, 'check-in shows a room still being cleaned as not ready (can not pick it)');
+  await p.click('[data-a="dirtyRoom"][data-n="205"]'); await p.waitForTimeout(300);
+  t = await txt(p); ok(t.includes('لسه ما اتنضفتش'), 'tapping a not-ready room says why');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/recin.png', fullPage: true });
+  ok(p.errs.length === 0, 'room status (reception): no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');

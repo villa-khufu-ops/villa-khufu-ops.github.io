@@ -20,25 +20,25 @@
   --bg:#F5EFE4; --surface:#FFFFFF; --ink:#2B2620; --muted:#6B5F52; --line:#E2D6C4;
   --accent:#8A4A14; --on-accent:#FFFFFF; --soft:#F3E3D2; --soft-ink:#5E3209;
   --ok:#2E5E33; --ok-bg:#E6F0E6; --warn:#9A3412; --warn-bg:#FBE6DA; --alert:#E8590C;
-  --info:#3B4A6B; --info-bg:#EEF0F4; --grey:#4A443D; --grey-bg:#E4E1DC; --tab:#EADFCD; --wa:#1F7A43;
+  --info:#3B4A6B; --info-bg:#EEF0F4; --grey:#4A443D; --grey-bg:#E4E1DC; --tab:#EADFCD; --rs-cl-bg:#FBEBC8; --rs-cl:#7A4F00; --rs-dp-bg:#EADCF2; --rs-dp:#4F2A66; --rs-mn-bg:#F4D6D0; --rs-mn:#7A2A1A; --wa:#1F7A43;
   --font:'Cairo','Segoe UI',Tahoma,system-ui,sans-serif; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#1C1915; --surface:#27221D; --ink:#F2EBDF; --muted:#B3A795; --line:#3E362D;
   --accent:#D08A4E; --on-accent:#1C1915; --soft:#3A2E22; --soft-ink:#F0C9A0;
   --ok:#8FCB95; --ok-bg:#1F3322; --warn:#F2A57A; --warn-bg:#3D2318; --alert:#F07A35;
-  --info:#A9B6D6; --info-bg:#252C3D; --grey:#CFC8BE; --grey-bg:#33302C; --tab:#2F2923; --wa:#5BC98A; color-scheme:dark}}
+  --info:#A9B6D6; --info-bg:#252C3D; --grey:#CFC8BE; --grey-bg:#33302C; --tab:#2F2923; --rs-cl-bg:#3A2F14; --rs-cl:#E8C46A; --rs-dp-bg:#33253D; --rs-dp:#D1B3E6; --rs-mn-bg:#3D2318; --rs-mn:#F2A57A; --wa:#5BC98A; color-scheme:dark}}
 /* manual dark mode from the account page */
 :root[data-theme="dark"]{
   --bg:#1C1915; --surface:#27221D; --ink:#F2EBDF; --muted:#B3A795; --line:#3E362D;
   --accent:#D08A4E; --on-accent:#1C1915; --soft:#3A2E22; --soft-ink:#F0C9A0;
   --ok:#8FCB95; --ok-bg:#1F3322; --warn:#F2A57A; --warn-bg:#3D2318; --alert:#F07A35;
-  --info:#A9B6D6; --info-bg:#252C3D; --grey:#CFC8BE; --grey-bg:#33302C; --tab:#2F2923; --wa:#5BC98A; color-scheme:dark}
+  --info:#A9B6D6; --info-bg:#252C3D; --grey:#CFC8BE; --grey-bg:#33302C; --tab:#2F2923; --rs-cl-bg:#3A2F14; --rs-cl:#E8C46A; --rs-dp-bg:#33253D; --rs-dp:#D1B3E6; --rs-mn-bg:#3D2318; --rs-mn:#F2A57A; --wa:#5BC98A; color-scheme:dark}
 :root[data-theme="night"]{
   --bg:#121010; --surface:#1E1A17; --ink:#F4EDE2; --muted:#B3A795; --line:#3A322A;
   --accent:#D9A441; --on-accent:#121010; --soft:#2E261E; --soft-ink:#E8B65A;
   --ok:#8FD3A8; --ok-bg:#1C3326; --warn:#F2A17C; --warn-bg:#3D2016; --alert:#E2552A;
-  --info:#9FC3E8; --info-bg:#1E2A38; --grey:#CFC8BE; --grey-bg:#2C2824; --tab:#1E1A17; --wa:#5BC98A; color-scheme:dark}
+  --info:#9FC3E8; --info-bg:#1E2A38; --grey:#CFC8BE; --grey-bg:#2C2824; --tab:#1E1A17; --rs-cl-bg:#3A2F14; --rs-cl:#E8C46A; --rs-dp-bg:#33253D; --rs-dp:#D1B3E6; --rs-mn-bg:#3D2318; --rs-mn:#F2A57A; --wa:#5BC98A; color-scheme:dark}
 :root[data-theme="night"] .card,:root[data-theme="night"] .big,:root[data-theme="night"] .ib{border:1px solid var(--line);box-shadow:none}
 :root[data-theme="night"] .big{border-radius:26px}
 :root[data-theme="night"] .big.main{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
@@ -157,6 +157,23 @@ a{color:var(--accent)}
 .room b{font-size:21px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .room.sel{background:var(--ok);color:var(--surface);border-color:var(--ok)}
 .room.occ{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.room.rs-occ{background:var(--soft);color:var(--soft-ink);border-color:var(--soft)}
+.room.rs-off{background:var(--grey-bg);color:var(--grey);border-color:var(--grey-bg)}
+.room.rs-dirty{border-style:dashed;border-color:var(--rs-cl);background:var(--rs-cl-bg);color:var(--muted)}
+.room.rs-sel{outline:3px solid var(--ink);outline-offset:1px}
+.room .rsr{display:flex;gap:2px;min-height:22px;margin-top:3px;justify-content:center;flex-wrap:wrap}
+.rsi{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.rsi svg{width:12px;height:12px}
+.rsi.lg{width:32px;height:32px}.rsi.lg svg{width:16px;height:16px}
+.rsi.cl{background:var(--rs-cl-bg);color:var(--rs-cl)}.rsi.ar{background:var(--info-bg);color:var(--info)}.rsi.dp{background:var(--rs-dp-bg);color:var(--rs-dp)}.rsi.mn{background:var(--rs-mn-bg);color:var(--rs-mn)}
+.rsf{display:flex;flex-wrap:wrap;gap:8px}
+.rsf button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:0 12px 0 8px;display:inline-flex;align-items:center;gap:6px}
+.rsf button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rsf button b{font-weight:800}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rsleg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;color:var(--muted)}
+.rsleg i{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid var(--line);vertical-align:-2px;margin-left:5px}
+
 .grp{display:flex;flex-direction:column;gap:8px}
 .grp h2{font-size:14px;font-weight:800;direction:ltr;text-align:right}
 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -917,6 +934,7 @@ function vReports(){var L=myReps();
   return top('التقارير',L.length+' تقرير','home')+'<div class="stack">'+(L.length?L.map(function(r){return big(r[1],r[2],r[3],ICON.report,false).replace('data-v="'+r[1]+'"','data-v="'+r[1]+'"'+(r[5]?' data-tab="'+r[5]+'"':''));}).join(''):'<p class="empty">مفيش تقارير مفتوحة ليك · كلّم المدير</p>')+'</div>';}
 function vHome(){
   var m=meDoc(),a=areas(),tiles='';
+  if(a.indexOf('users')>=0)tiles+=rsHomeCard();
   if(myRole()==='admin')tiles+=big('prices','💲 الأسعار','أسعار الرحلات · سعر الانتقال لكل عربية',ICON.cash,false);
   var nRep=myReps().length;if(nRep)tiles+=big('reports','📊 التقارير',nRep+' تقرير · لوحة الأرقام · المبيعات · الرحلات · المرتبات…',ICON.report,false);
   if(a.indexOf('drv')>=0)tiles+=big('drv','انتقالاتي','الانتقالات اللي عليك · اليوم والساعة · رقم الزبون والطيارة',ICON.report,true);
@@ -985,13 +1003,59 @@ function recGroup(g){var mt=S.maint.filter(function(m){return m.open;});
   return '';}
 var REC_G={acc:['💵 الحسابات',ICON.cash],svc:['🍽️ خدمات النزيل',ICON.food],gst:['💬 النزلاء والـ QR',ICON.bell],lnd:['🧺 الغسيل',ICON.wash],mnt:['🔧 الصيانة',ICON.wrench]};
 function vRecG(){var g=S.p.g||'acc',G=REC_G[g]||REC_G.acc;return top(G[0],'الاستقبال','rec')+'<div class="stack">'+toastHtml()+recGroup(g)+'</div>';}
+// ----- room status: the room itself (occupied / free / closed) + the jobs on it (clean, arrival, departure, maintenance) -----
+var RS_I={cl:['تنظيف','cl','<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18.5 14.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>'],
+  ar:['وصول اليوم','ar','<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>'],
+  dp:['مغادرة اليوم','dp','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>'],
+  mn:['صيانة','mn','<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>']};
+var RS_B={occ:['مشغولة','rs-occ'],free:['فاضية',''],off:['مقفولة','rs-off']};
+var RS_FL={'0':'الدور الأرضي','1':'الدور الأول','2':'الدور التاني','3':'الدور التالت','4':'الدور الرابع'};
+function rsIc(k,lg){return '<span class="rsi '+RS_I[k][1]+(lg?' lg':'')+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+RS_I[k][2]+'</svg></span>';}
+function rsOf(no){var r=room(no),t=today(),mm=S.maint.filter(function(m){return m.open&&String(m.room)===String(no);});
+  return {base:r.status==='occ'?'occ':r.status==='maint'?'off':'free',cl:needs(no)||!!r.task,ar:!!(r.status!=='occ'&&r.arrival&&r.arrival.in&&r.arrival.in<=t),dp:!!(r.status==='occ'&&r.out&&r.out<=t),mn:r.status==='maint'||mm.length>0,mm:mm};}
+function rsHas(o,k){return k==='all'||(k in RS_B?o.base===k:!!o[k]);}
+function rsIcons(o){return ['cl','ar','dp','mn'].filter(function(k){return o[k];}).map(function(k){return rsIc(k);}).join('');}
+function rsAria(no,o,extra){return 'غرفة '+no+'، '+RS_B[o.base][0]+['cl','ar','dp','mn'].filter(function(k){return o[k];}).map(function(k){return '، '+RS_I[k][0];}).join('')+(extra?'، '+extra:'');}
+function rsFloors(nos){var F={},ks=[];nos.forEach(function(no){var f=String(no).charAt(0);if(!F[f]){F[f]=[];ks.push(f);}F[f].push(no);});ks.sort();return ks.map(function(f){return [RS_FL[f]||('الدور '+f),F[f].sort()];});}
+function rsCounts(){var all=allNos(),O={},C={all:all.length,cl:0,ar:0,dp:0,mn:0,occ:0,free:0,off:0};all.forEach(function(no){var o=rsOf(no);O[no]=o;C[o.base]++;['cl','ar','dp','mn'].forEach(function(k){if(o[k])C[k]++;});});return C;}
+function rsChips(f,act){var C=rsCounts();
+  return '<div class="rsf" role="group" aria-label="فلتر الغرف">'+[['all','الكل'],['cl','تنظيف'],['ar','وصول اليوم'],['dp','مغادرة اليوم'],['mn','صيانة'],['occ','مشغولة'],['free','فاضية']].map(function(x){var n=C[x[0]];if(!n&&x[0]!=='all'&&f!==x[0])return '';
+    return '<button type="button" data-a="'+act+'" data-f="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+(RS_I[x[0]]?rsIc(x[0]):'')+'<span>'+x[1]+'</span><b>'+n+'</b></button>';}).join('')+'</div>';}
+function rsLegend(){return '<div class="rsleg"><span><i style="background:var(--soft);border-color:var(--soft)"></i>مشغولة</span><span><i style="background:var(--surface)"></i>فاضية</span><span><i style="background:var(--grey-bg)"></i>مقفولة</span></div>';}
+function rsGrid(f,cardFn){var nos=allNos().filter(function(no){return rsHas(rsOf(no),f);});
+  if(!nos.length)return '<p class="empty">مفيش غرف بالحالة دي دلوقتي</p>';
+  return rsFloors(nos).map(function(fl){return '<div class="grp"><h2>'+fl[0]+'</h2><div class="grid4">'+fl[1].map(cardFn).join('')+'</div></div>';}).join('');}
+function rsCard(no,act,v,sel,extra){var o=rsOf(no),b=RS_B[o.base];
+  return '<button class="room '+b[1]+(sel?' rs-sel':'')+'" data-a="'+act+'" '+(v?'data-v="'+v+'" ':'')+'data-n="'+no+'" aria-label="'+h(rsAria(no,o,extra))+'"'+(act==='rsSel'?' aria-pressed="'+!!sel+'"':'')+'><b>'+no+'</b><span style="font-size:12px;font-weight:700">'+b[0]+'</span><span class="rsr">'+rsIcons(o)+'</span>'+(extra?'<span style="font-size:10px;font-weight:800;opacity:.85">'+h(extra)+'</span>':'')+'</button>';}
+function rsCleanTxt(r){var t=r.task;if(t)return t.st==='review'?'خلصت · مستنية مراجعة مدير التنظيف':t.st==='dnd'?'النزيل رافض النظافة · '+wname(t.w):'مع '+wname(t.w);if(r.status==='clean')return 'خروج · محتاجة تنظيف كامل · مستنية التوزيع';if(r.cleanReq)return 'طلب نظافة · مستني التوزيع';return 'مراجعة قبل وصول النزيل · مستنية التوزيع';}
+function rsRow(k,ttl,sub){return '<div class="row rsrow-'+k+'">'+rsIc(k,true)+'<span class="grow"><span class="ttl" style="font-size:14px">'+h(ttl)+'</span><br><span class="sub">'+h(sub)+'</span></span></div>';}
+function rsJobs(no,skip){var r=room(no),o=rsOf(no),t=today(),out='';skip=skip||{};
+  if(o.mn&&!skip.mn){if(o.mm.length)o.mm.forEach(function(m){out+=rsRow('mn','صيانة: '+m.issue,(m.blocks?'الغرفة موقفة · ':'')+(m.ackAt?'الفني '+wname(m.ackBy)+' استلمه':'لسه الفني ما استلمهوش'));});else out+=rsRow('mn','صيانة','الغرفة مقفولة');}
+  if(o.cl&&!skip.cl)out+=rsRow('cl','تنظيف',rsCleanTxt(r));
+  if(o.ar&&!skip.ar){var a=r.arrival;out+=rsRow('ar','وصول '+(a.in<t?'متأخر من '+fmt(a.in):'النهارده'),fmt(a.in)+' ← '+fmt(a.out)+(a.plan?' · '+a.plan:'')+(arrReady(r)?' · الغرفة جاهزة ✓':''));}
+  if(o.dp&&!skip.dp)out+=rsRow('dp','مغادرة النهارده','من '+fmt(r.in)+' لـ '+rel(r.out));
+  return out;}
+function vRoomsSt(){
+  var f=S.p.f||'all',sel=S.p.sel,a=areas(),C=rsCounts(),det='';
+  if(sel&&META[sel]){var o=rsOf(sel),b=RS_B[o.base],open='';
+    if(a.indexOf('hk')>=0)open='<button class="btn b-line" data-a="go" data-v="hk-room" data-n="'+sel+'" data-b="rooms-st">افتح الغرفة في التنظيف</button>';
+    else if(a.indexOf('rec')>=0&&o.base==='occ')open='<button class="btn b-line" data-a="go" data-v="rec-room" data-n="'+sel+'">افتح الغرفة في الاستقبال</button>';
+    else if(a.indexOf('rec')>=0&&o.ar)open='<button class="btn b-line" data-a="go" data-v="rec-arr">افتح وصول النهارده</button>';
+    det='<div class="card" id="rsDet" style="border:2px solid var(--ink)"><div class="row"><span class="grow ttl" style="font-size:17px">غرفة '+sel+' · '+b[0]+'</span><button class="ib" data-a="rsSel" data-n="'+sel+'" aria-label="اقفل تفاصيل الغرفة">✕</button></div><span class="sub ltr" style="text-align:right">'+h(META[sel].cat)+'</span>'+(rsJobs(sel)||'<p class="sub" style="margin:0">مفيش مهام على الغرفة دي</p>')+open+
+      '<button class="btn b-line" data-a="go" data-v="report" data-n="'+sel+'" data-b="rooms-st">'+ICON.wrench+' بلّغ عن صيانة</button></div>';}
+  return top('حالة الغرف',C.occ+' مشغولة · '+C.free+' فاضية · '+C.off+' مقفولة',S.p.back||homeOf())+'<div class="stack">'+toastHtml()+
+    rsChips(f,'rsF')+rsLegend()+det+rsGrid(f,function(no){return rsCard(no,'rsSel','',sel===no);})+'</div>';
+}
+function rsHomeCard(){var C=rsCounts(),mt=S.maint.filter(function(m){return m.open;}).length;
+  var ic=['cl','ar','dp','mn'].map(function(k){return C[k]?'<span style="display:inline-flex;align-items:center;gap:4px;font-weight:800">'+rsIc(k)+C[k]+'</span>':'';}).join('');
+  return '<button class="card" data-a="go" data-v="rooms-st" aria-label="حالة الغرف: '+C.occ+' مشغولة، '+C.free+' فاضية، '+C.cl+' تنظيف، '+C.ar+' وصول، '+C.dp+' مغادرة، '+mt+' بلاغ صيانة"><div class="row"><span class="ttl grow" style="font-size:17px">حالة الغرف</span><span class="sub">'+C.occ+' مشغولة · '+C.free+' فاضية'+(C.off?' · '+C.off+' مقفولة':'')+'</span></div><div class="row" style="flex-wrap:wrap;gap:12px;font-size:13px">'+(ic||'<span class="sub">مفيش مهام على الغرف دلوقتي</span>')+'<span class="grow"></span><span class="sub">'+(mt?mt+' بلاغ صيانة · ':'')+'التفاصيل ←</span></div></button>';}
 function vRec(){
   var t=today(),free=0,occ=0,leaving=0,lvNos=[],frNos=[],otNos=[],all=allNos();
   all.forEach(function(no){var r=room(no);if(r.status==='clean'||r.status==='maint')otNos.push(no+(r.status==='maint'?' (صيانة)':''));if(r.status==='free'){free++;frNos.push(no);}if(r.status==='occ'){occ++;if(r.out&&r.out<=t){leaving++;lvNos.push(no);}}});
   var mt=S.maint.filter(function(m){return m.open;});
   var ml=mt.length?mt.map(function(m){return '<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><span class="badge grey"><small>غرفة</small><b>'+h(m.room)+'</b></span><span class="grow"><span class="ttl">'+h(m.issue)+'</span><br><span class="sub">'+h(m.note||'')+(m.note?' · ':'')+'بلّغ: '+h(wname(m.by))+' · من '+ago(S.now-m.at)+'</span></span>'+(m.blocks?'<span class="chip c-warn">موقفة</span>':'')+'</div>';}).join(''):'<span class="sub">مفيش بلاغات مفتوحة</span>';
   return top('الاستقبال',fmt(t),homeOf()==='rec'?null:'home',homeOf()==='rec'?soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':'')+'<div class="stack">'+toastHtml()+trBanner()+
-  '<div class="stats s4"><div class="stat c-ok tipw" tabindex="0" aria-label="فاضية: '+(frNos.length?h(frNos.join('، ')):'مفيش')+'"><b>'+free+'</b><span>فاضية</span>'+tipList([['الغرف الفاضية',frNos]])+'</div><div class="stat" style="background:var(--accent);color:var(--on-accent)"><b>'+occ+'</b><span>مشغولة</span></div><div class="stat tipw" style="background:var(--warn-bg);color:var(--warn)" tabindex="0" aria-label="محتاجة تنظيف أو صيانة: '+(otNos.length?h(otNos.join('، ')):'مفيش')+'"><b>'+otNos.length+'</b><span>تنظيف / صيانة</span>'+tipList([['محتاجة تنظيف أو صيانة',otNos]])+'</div><div class="stat c-warn tipw" tabindex="0" aria-label="خروج النهارده: '+(lvNos.length?h(lvNos.join('، ')):'مفيش')+'"><b>'+leaving+'</b><span>خروج النهارده</span>'+tipList([['غرف الخروج',lvNos]])+'</div></div>'+'<span class="sub" style="text-align:center">إجمالي '+all.length+' غرفة · خروج النهارده من ضمن المشغولة</span>'+syncLine()+coHoldBanner()+
+  rsHomeCard()+syncLine()+coHoldBanner()+
   (chatUnread()?'<button class="alert info pulse" data-a="go" data-v="rec-chats" role="alert">'+ICON.bell+'<span><b>'+chatUnread()+' رسالة جديدة من النزلاء</b><span>'+h(S.chats.filter(function(c){return c.unread;}).map(function(c){return 'غرفة '+c.room;}).join('، '))+'</span></span></button>':'')+
   (S.greq.length?'<button class="alert pulse" data-a="go" data-v="rec-greq" role="alert">'+ICON.bell+'<span><b>'+S.greq.length+' طلب جديد من النزلاء</b><span>'+h(S.greq.map(function(g){return 'غرفة '+g.room+' · '+(g.type==='tour'?'رحلة':g.type==='complaint'?'شكوى':'مطعم');}).join('، '))+'</span></span></button>':'')+
   (function(){var al=arrivals(),n=al.length,cl=allNos().filter(function(no){var r=room(no);return r.status==='occ'&&r.in===today();}),c=cl.length;return '<div class="tipw hov">'+big('rec-arr','وصول النهارده',n||c?(n+c)+' غرفة النهارده · '+c+' دخلت · '+n+' لسه':'مفيش وصول متسجّل النهارده',ICON.bed,true,n)+tipList([['لسه ما دخلتش',al],['دخلت',cl]])+'</div>';})()+
@@ -1008,11 +1072,11 @@ function vRec(){
 function freeGroups(act,selNo){
   var out='',any=false;
   CATS.forEach(function(c){
-    var rs=c[1].filter(function(r){return room(r[0]).status==='free';});
+    var rs=c[1].filter(function(r){var st=room(r[0]).status;return st==='free'||st==='clean';});
     if(!rs.length)return;any=true;
-    out+='<div class="grp"><h2>'+h(c[0])+'</h2><div class="grid3">'+rs.map(function(r){var a=room(r[0]).arrival;return '<button class="room'+(selNo===r[0]?' sel':'')+'" data-a="'+act+'" data-n="'+r[0]+'" aria-pressed="'+(selNo===r[0])+'"><b>'+r[0]+'</b><span class="sub" style="color:inherit">'+bedsS(r[1])+'</span>'+(a&&a.in<=today()?'<span class="chip c-warn">محجوزة</span>':'')+'</button>';}).join('')+'</div></div>';
+    out+='<div class="grp"><h2>'+h(c[0])+'</h2><div class="grid3">'+rs.map(function(r){var a=room(r[0]).arrival;if(room(r[0]).status==='clean')return '<button class="room rs-dirty" data-a="dirtyRoom" data-n="'+r[0]+'" aria-label="غرفة '+r[0]+'، لسه محتاجة تنظيف، مش جاهزة"><b>'+r[0]+'</b><span class="sub" style="color:inherit">'+bedsS(r[1])+'</span><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--rs-cl)">'+rsIc('cl')+'مش جاهزة</span></button>';return '<button class="room'+(selNo===r[0]?' sel':'')+'" data-a="'+act+'" data-n="'+r[0]+'" aria-pressed="'+(selNo===r[0])+'"><b>'+r[0]+'</b><span class="sub" style="color:inherit">'+bedsS(r[1])+'</span>'+(a&&a.in<=today()?'<span class="chip c-warn">محجوزة</span>':'')+'</button>';}).join('')+'</div></div>';
   });
-  return any?out:'<p class="empty">مفيش غرف فاضية دلوقتي</p>';
+  return any?'<p class="sub" style="margin:0;display:flex;align-items:center;gap:6px">'+rsIc('cl')+'الغرف المتعلّمة كده لسه بتتنضف · الغرف المقفولة للصيانة مش ظاهرة</p>'+out:'<p class="empty">مفيش غرف فاضية دلوقتي</p>';
 }
 function arrivals(){
   var t=today();
@@ -1040,7 +1104,7 @@ function vRecArr(){
    (all?body.replace('<p class="empty">مفيش غرف جاية لسه</p>','')+cameHtml:'<p class="empty">مفيش وصول متسجّل النهارده</p>')+'</div>';
 }
 function vRecMPick(){return top('بلاغ صيانة','اختار الغرفة','rec')+'<div class="stack">'+CATS.map(function(c){return '<div class="grp"><h2>'+h(c[0])+'</h2><div class="grid3">'+c[1].map(function(r){var st=ST[room(r[0]).status]||ST.free;return '<button class="room'+(room(r[0]).status==='occ'?' occ':'')+'" data-a="go" data-v="report" data-n="'+r[0]+'" data-b="rec"><b>'+r[0]+'</b><span class="chip '+st[1]+'">'+st[0]+'</span></button>';}).join('')+'</div></div>';}).join('')+'</div>';}
-function vRecIn(){return top('تسكين من غير حجز','اختار غرفة فاضية','rec-arr')+'<div class="stack"><p class="sub" style="margin:0">للنزيل اللي جه من غير حجز. سجّل الحجز على السيستم كمان.</p>'+freeGroups('pickIn')+'</div>';}
+function vRecIn(){return top('تسكين من غير حجز','اختار غرفة فاضية','rec-arr')+'<div class="stack">'+toastHtml()+'<p class="sub" style="margin:0">للنزيل اللي جه من غير حجز. سجّل الحجز على السيستم كمان.</p>'+freeGroups('pickIn')+'</div>';}
 function vRecForm(){
   var no=S.p.no,m=META[no],t=today(),tom=iso(new Date(Date.now()+86400000));
   return top('دخول نزيل · غرفة '+no,'الغرفة هتبقى مشغولة بعد التأكيد','rec-in')+
@@ -1058,8 +1122,8 @@ function vRecOcc(){
   var body=list.length?list.map(function(no){
     var r=room(no),chips='';
     if(planOf(no))chips+=planChip(no);
-    if(r.out&&r.out<=t)chips+='<span class="chip c-warn">خروج النهارده</span>';
-    if(r.cleanReq)chips+='<span class="chip c-info">'+cleanState(r)+'</span>';
+    if(r.out&&r.out<=t)chips+='<span class="chip" style="background:var(--rs-dp-bg);color:var(--rs-dp);display:inline-flex;align-items:center;gap:4px">'+rsIc('dp')+'خروج النهارده</span>';
+    if(r.cleanReq)chips+='<span class="chip" style="background:var(--rs-cl-bg);color:var(--rs-cl);display:inline-flex;align-items:center;gap:4px">'+rsIc('cl')+cleanState(r)+'</span>';
     var trs=billSum(roomTours(no).filter(function(o){return o.tour&&o.tour.tr;}));if(trs)chips+='<span class="chip c-soft">انتقالات <span class="money">'+money(trs)+'</span></span>';var ts=billSum(roomTours(no).filter(function(o){return !(o.tour&&o.tour.tr);}));if(ts)chips+='<span class="chip c-soft">رحلات <span class="money">'+money(ts)+'</span></span>';
     var ms=billSum(roomMini(no));if(ms)chips+='<span class="chip c-soft">تلاجة <span class="money">'+money(ms)+'</span></span>';
     var bs=billSum(roomBill(no));if(bs)chips+='<span class="chip c-soft">مطعم <span class="money">'+money(bs)+'</span></span>';
@@ -1117,7 +1181,7 @@ function vRecRoom(){
 }
 function vRecMove(){
   var no=S.p.no,tg=S.p.target;
-  return top('نقل غرفة '+no,'اختار الغرفة الجديدة','rec-room')+'<div class="stack">'+freeGroups('pickMove',tg)+
+  return top('نقل غرفة '+no,'اختار الغرفة الجديدة','rec-room')+'<div class="stack">'+toastHtml()+freeGroups('pickMove',tg)+
   (S.err?'<p class="err" role="alert">'+h(S.err)+'</p>':'')+
   '<button class="btn b-main" data-a="doMove"'+(tg?'':' disabled style="opacity:.5"')+'>'+(tg?'تأكيد النقل من '+no+' لـ '+tg:'اختار الغرفة الجديدة')+'</button></div>';
 }
@@ -1137,7 +1201,8 @@ function hkAttCard(){
 }
 function vHk(){
   var tab=S.p.tab||'assign';
-  var need=allNos().filter(needs);
+  var rk=function(no){var r=room(no);return (r.arrival&&r.arrival.in&&r.arrival.in<=today()&&r.status!=='occ')?0:r.cleanReq?1:2;};
+  var need=allNos().filter(needs).sort(function(a,b){return rk(a)-rk(b)||a.localeCompare(b);});
   var un=need.filter(function(no){return !room(no).task;});
   var rv=allNos().filter(function(no){var t=room(no).task;return t&&t.st==='review';});
   var mt=S.maint.filter(function(m){return m.open;});
@@ -1154,7 +1219,7 @@ function vHk(){
     var load=ws.map(function(u){var n=allNos().filter(function(no){var t=room(no).task;return t&&t.w===u;}).length;return '<div class="stat" style="background:var(--surface)"><b style="font-size:15px">'+h(wname(u))+'</b><span class="sub">'+n+' غرفة</span></div>';}).join('');
     body=(ws.length?'<div class="stats">'+load+'</div>':'<p class="sub">مفيش عاملات نظافة · المدير يضيفهم من المستخدمين</p>')+(need.length?need.map(function(no){
       var r=room(no),t=r.task;
-      var reason=reasonOf(r);
+      var reason=reasonOf(r)+(rk(no)===0&&!arrPending(r)?' · وصول النهارده · الأول':'');
       var state=!t?'مش متوزعة لسه':t.st==='dnd'?'النزيل رافض النظافة (ممنوع الإزعاج) · '+wname(t.w):t.st==='new'?'اتبعتت لـ'+wname(t.w)+' · مستنية تستلم':t.st==='redo'?'رجعت لـ'+wname(t.w)+' تعيدها':t.st==='review'?wname(t.w)+' خلّصت · مستنية مراجعتك':wname(t.w)+' شغالة عليها';
       var gi=roomGuest(r);
       return '<div class="card'+(!t?' flash':'')+'"><div class="row"><span class="badge"><small>غرفة</small><b>'+no+'</b></span><span class="grow"><span class="ttl">'+reason+'</span><br><span style="font-size:12px;font-weight:600;opacity:.85">'+h(state)+'</span>'+(gi?'<br><span style="font-size:12px;font-weight:800">'+h(gi)+'</span>':'')+'</span></div><div class="picks">'+
@@ -1175,8 +1240,10 @@ function vHk(){
   }else if(tab==='maint'){
     body=mt.length?mt.map(function(m){return '<div class="card"><div class="row"><span class="badge grey"><small>غرفة</small><b>'+h(m.room)+'</b></span><span class="grow"><span class="ttl">'+h(m.issue)+'</span><br><span class="sub">بلّغ: '+h(wname(m.by))+' · من '+ago(S.now-m.at)+'</span></span>'+(m.blocks?'<span class="chip c-warn">موقفة</span>':'')+'</div>'+(m.note?'<span class="note">'+h(m.note)+'</span>':'')+mPic(m)+'<span class="sub">'+(m.ackAt?'الفني '+h(wname(m.ackBy))+' استلمه من '+ago(S.now-m.ackAt):'لسه الفني ما استلمهوش')+'</span><button class="btn b-dark" data-a="fix" data-id="'+h(m.id)+'">اتصلحت</button></div>';}).join(''):'<p class="empty">مفيش بلاغات صيانة مفتوحة</p>';
   }else{
-    body=CATS.map(function(c){return '<div class="grp"><h2>'+h(c[0])+'</h2><div class="grid3">'+c[1].map(function(rr){var no=rr[0],r=room(no),st=ST[r.status]||ST.free,t=r.task;
-      return '<button class="room'+(r.status==='occ'?' occ':'')+'" data-a="go" data-v="hk-room" data-n="'+no+'"><b>'+no+'</b><span class="chip '+st[1]+'">'+st[0]+'</span>'+((r.status==='occ'?r.notes:(r.arrival&&r.arrival.notes))?'<span class="chip c-warn" style="font-size:10px">طلب خاص</span>':'')+(t?'<span class="sub" style="color:inherit">'+(t.st==='review'?'مراجعة':h(wname(t.w)))+'</span>':r.cleanReq?'<span class="sub" style="color:inherit">طلب نظافة</span>':arrPending(r)?'<span class="sub" style="color:inherit">وصول النهارده</span>':(arrReady(r)&&r.status==='free')?'<span class="sub" style="color:inherit">جاهزة للوصول ✓</span>':'')+'</button>';}).join('')+'</div></div>';}).join('');
+    var hf=S.p.f||'all';
+    body=rsChips(hf,'rsF')+rsLegend()+rsGrid(hf,function(no){var r=room(no),t=r.task,sp=(r.status==='occ'?r.notes:(r.arrival&&r.arrival.notes));
+      var ex=t?(t.st==='review'?'مراجعة':wname(t.w)):(needs(no)?'مش متوزعة':(arrReady(r)&&r.status==='free'&&r.arrival)?'جاهزة للوصول ✓':'');if(sp)ex=(ex?ex+' · ':'')+'طلب خاص';
+      return rsCard(no,'go','hk-room',false,ex);});
   }
   var solo=homeOf()==='hk';
   var repBtn='<button class="ib" data-a="go" data-v="daily" aria-label="التقارير">'+ICON.report+'</button>';
@@ -1187,12 +1254,21 @@ function vHk(){
    '<div class="stack">'+toastHtml()+banners+soundHint()+lndBtn+(function(){var L=tmrRooms(),ks=Object.keys(L),asg=prepOf(tomorrow()).assign||{},nA=ks.filter(function(k){return asg[k];}).length;return '<button class="btn b-line" style="justify-content:space-between" data-a="go" data-v="hk-tmr"><span>'+ICON.report+' شغل بكرة · '+fmt(tomorrow())+'</span><span class="chip '+(ks.length&&nA<ks.length?'c-warn':'c-ok')+'">'+ks.length+' غرفة · '+nA+' متوزعة</span></button>';})()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:2px">'+tabs.replace(/<button role="tab"/g,'<button role="tab" style="font-size:12px;padding:0 2px"')+'</div>'+body+'</div>';
 }
 function vHkRoom(){
-  var no=S.p.no,r=room(no),m=META[no],st=ST[r.status]||ST.free;
-  var btns=r.status==='occ'?'<p class="sub" style="margin:0">الغرفة مشغولة · الدخول والخروج والنقل من الاستقبال</p>':
-   '<span class="ttl">تغيير الحالة</span><div class="picks">'+['free','clean','maint'].map(function(k){return '<button class="pick" data-a="setStatus" data-n="'+no+'" data-s="'+k+'" aria-pressed="'+(r.status===k)+'">'+ST[k][0]+'</button>';}).join('')+'</div>';
-  return top('غرفة '+no,st[0],'hk')+'<div class="stack">'+toastHtml()+
-   '<div class="card"><span class="ttl ltr" style="text-align:right">'+h(m.cat)+'</span><span class="sub">'+beds(m.beds)+' · سوفا بيد: '+(m.sofa?'ينفع':'لا')+'</span><span class="chip '+st[1]+'" style="align-self:flex-start">'+st[0]+'</span></div>'+
-   '<div class="card">'+btns+'</div><button class="btn b-line" data-a="go" data-v="report" data-n="'+no+'" data-b="hk-room">'+ICON.wrench+' بلّغ عن صيانة</button></div>';
+  var no=S.p.no,r=room(no),m=META[no],o=rsOf(no),b=RS_B[o.base],t=r.task;
+  var base=o.base==='occ'?'<p class="sub" style="margin:0">الغرفة مشغولة · بتتعلّم لوحدها من دخول النزيل في الاستقبال · الخروج والنقل من الاستقبال</p>':
+   '<div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="pick" '+(r.status==='maint'?'data-a="setStatus" data-n="'+no+'" data-s="free"':'')+' aria-pressed="'+(o.base==='free')+'">فاضية</button><button class="pick" '+(r.status!=='maint'?'data-a="setStatus" data-n="'+no+'" data-s="maint"':'')+' aria-pressed="'+(o.base==='off')+'">مقفولة</button></div>';
+  var clean;
+  if(t)clean=rsRow('cl','تنظيف',rsCleanTxt(r)+' · تابعها من التوزيع');
+  else if(r.status==='maint')clean=rsRow('cl','تنظيف','الغرفة مقفولة · رجّعها فاضية الأول');
+  else if(r.status==='free'&&arrPending(r))clean=rsRow('cl','تنظيف',rsCleanTxt(r));
+  else{var on=o.cl,act=r.status==='occ'?(r.cleanReq?'cleanOff':'cleanOn'):'setStatus',ds=r.status==='occ'?'':' data-s="'+(r.status==='clean'?'free':'clean')+'"';
+    clean='<button class="check" id="hkClean" style="width:100%;min-height:56px;gap:10px;border:2px solid '+(on?'var(--rs-cl)':'var(--line)')+'" data-a="'+act+'" data-n="'+no+'"'+ds+' aria-pressed="'+on+'">'+rsIc('cl',true)+'<span class="grow" style="text-align:right"><span class="ttl" style="font-size:15px">تنظيف</span><br><span class="sub">'+(on?rsCleanTxt(r)+' · دوس تلغيه':'دوس عشان تطلب تنظيف')+'</span></span><span class="chip '+(on?'c-warn':'c-grey')+'">'+(on?'مطلوب':'مش مطلوب')+'</span></button>';}
+  var rest=rsJobs(no,{cl:1});
+  return top('غرفة '+no,b[0],S.p.back||'hk')+'<div class="stack">'+toastHtml()+
+   '<div class="card"><span class="ttl ltr" style="text-align:right">'+h(m.cat)+'</span><span class="sub">'+beds(m.beds)+' · سوفا بيد: '+(m.sofa?'ينفع':'لا')+'</span><span class="room '+b[1]+'" style="min-height:0;align-self:flex-start;flex-direction:row;padding:4px 12px;gap:6px;font-weight:800">'+b[0]+'</span></div>'+
+   '<div class="card"><span class="ttl">حالة الغرفة</span>'+base+'</div>'+
+   '<div class="card"><span class="ttl">المهام اللي على الغرفة</span>'+clean+rest+'</div>'+
+   '<button class="btn b-line" data-a="go" data-v="report" data-n="'+no+'" data-b="hk-room">'+ICON.wrench+' بلّغ عن صيانة</button></div>';
 }
 
 // ----- worker -----
@@ -3403,8 +3479,8 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var NEED={'rooms-st':['rec','hk','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3419,9 +3495,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.09.4';
+var APP_VER='2026.12.10.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v104';
+var APP_LABEL='v105';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3549,6 +3625,9 @@ app.addEventListener('click',function(ev){
   if(a==='errsClear'){if(!isAdminU())return;(S.errs||[]).forEach(function(x){db.collection('errs').doc(x.id).delete().catch(function(){});});S.errs=[];flash('السجل اتمسح');render();return;}
   if(a==='logout'){try{if(window.VKApp&&VKApp.setAuth)VKApp.setAuth('');}catch(e){}auth&&auth.signOut();S.view='home';S.err='';return;}
   if(a==='sound'){toggleSound();return;}
+  if(a==='rsF'){S.p.f=b.dataset.f;render();return;}
+  if(a==='rsSel'){S.p.sel=S.p.sel===no?null:no;render();if(S.p.sel)setTimeout(function(){var d=document.getElementById('rsDet');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest'});},30);return;}
+  if(a==='dirtyRoom'){flash('غرفة '+no+' لسه ما اتنضفتش · استنى التنظيف يخلّصها ويراجعها');return;}
   if(a==='tab'){S.p.tab=b.dataset.t;if(S.view==='hk')S.lastTab=b.dataset.t;render();return;}
   if(a==='arrIn'){var ar=room(no).arrival;if(!ar||room(no).status!=='free')return;logEv('checkin',no,{ready:!!ar.ready});aioTodo(no,'دخول النزيل ('+fmt(ar.in)+' ← '+fmt(ar.out)+')');
     upd(no,{status:'occ',in:ar.in,out:ar.out,sofa:false,cleanReq:null,task:null,arrival:null,plan:ar.plan||null});
