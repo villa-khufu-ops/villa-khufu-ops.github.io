@@ -916,12 +916,13 @@ var REPORTS=[
   ['co','co-acc','حسابات الشركات','Blue Sky · Blue Bus · الكشوفات والمدفوع',function(){return _ar('users')||_ar('rep')||_ar('rec');}],
   ['party','party','🎉 حفلة رأس السنة','الحجوزات والعدد والدفع',function(){return _ar('rep')||_ar('rec');}],
   ['gfb','gfb','آراء وشكاوى النزلاء','التقييمات والشكاوى من الـ QR',function(){return _ar('users')||_ar('rep')||_ar('rec');}],
+  ['adv','adv','💵 تقرير السلف','سلف كل موظف · يومي أو شهري · طباعة · إكسل',function(){return advMgr();},'rep'],
   ['pay','pay-all','ورقة المرتبات','المرتب · الحضور · الإضافي · الجزاءات · السلف',function(){return _ar('users')||_ar('rep');}],
   ['att','att-all','حضور الموظفين','مين موجود · ساعات كل موظف بالشهر',function(){return _ar('users')||_ar('rep');}]
 ];
 function repDef(id){var r=REPORTS.filter(function(x){return x[0]===id;})[0];try{return !!(r&&r[4]());}catch(e){return false;}}
 function repDefFor(st,id){var R=ROLES[st.role]||{areas:[]},A=R.areas,ar=function(x){return A.indexOf(x)>=0;},r=st.role;
-  var D={dash:st.dash===true||r==='acc',eod:ar('users')||ar('rep')||ar('rec'),daily:ar('hk')||ar('rep'),room:ar('rec')||ar('rep'),tax:r==='admin'||r==='acc',sales:r==='admin'||r==='acc',meals:ar('users')||ar('rep')||['restm','kit','rec','shiftm'].indexOf(r)>=0,tours:ar('rep')||ar('rec'),tr:ar('rep')||ar('rec'),drv:st.dash===true||r==='acc',acc:ar('rep')||ar('rec'),co:ar('users')||ar('rep')||ar('rec'),party:ar('rep')||ar('rec'),gfb:ar('users')||ar('rep')||ar('rec'),pay:ar('users')||ar('rep'),att:ar('users')||ar('rep')};return !!D[id];}
+  var D={dash:st.dash===true||r==='acc',eod:ar('users')||ar('rep')||ar('rec'),daily:ar('hk')||ar('rep'),room:ar('rec')||ar('rep'),tax:r==='admin'||r==='acc',sales:r==='admin'||r==='acc',meals:ar('users')||ar('rep')||['restm','kit','rec','shiftm'].indexOf(r)>=0,tours:ar('rep')||ar('rec'),tr:ar('rep')||ar('rec'),drv:st.dash===true||r==='acc',acc:ar('rep')||ar('rec'),co:ar('users')||ar('rep')||ar('rec'),party:ar('rep')||ar('rec'),gfb:ar('users')||ar('rep')||ar('rec'),adv:r==='admin'||r==='acc',pay:ar('users')||ar('rep'),att:ar('users')||ar('rep')};return !!D[id];}
 function repOK(id){if(myRole()==='admin')return true;var m=meDoc()||{};if(Array.isArray(m.reps))return m.reps.indexOf(id)>=0;return repDef(id);}
 function myReps(){return REPORTS.filter(function(r){return repOK(r[0]);});}
 function repView(v){return REPORTS.some(function(r){return r[1]===v&&repOK(r[0]);});}
@@ -3498,9 +3499,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.10.5';
+var APP_VER='2026.12.10.6';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v109';
+var APP_LABEL='v110';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
