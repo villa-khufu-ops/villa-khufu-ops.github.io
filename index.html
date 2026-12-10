@@ -1144,7 +1144,7 @@ function vRecRoom(){
    '<div class="card"><div class="row">'+ICON.broom+'<span class="grow"><span class="ttl">النظافة</span><br><span class="sub">مفيش طلب نظافة</span></span><button class="btn b-main" style="width:auto;min-height:44px" data-a="cleanOn" data-n="'+no+'">طلب نظافة</button></div></div>';
   var bill=roomBill(no),bsum=billSum(bill);
   var food='<div class="card"><div class="row">'+ICON.food+'<span class="grow"><span class="ttl">المطعم</span><br><span class="sub">'+(bill.length?bill.length+' طلب على حساب الغرفة':'مفيش طلبات على الغرفة')+'</span></span><b class="money" style="font-size:18px">'+money(bsum)+'</b></div>'+
-   bill.map(function(o){return '<div class="row" style="border-top:1px solid var(--line);padding-top:6px;align-items:flex-start"><span class="grow"><span class="sub">#'+(o.no||'')+' · '+fmt(o.d)+' '+hm(o.at)+'</span><br><span class="ltr" style="display:block;text-align:right;font-size:13px">'+h((o.items||[]).map(function(i){return i.q+'× '+i.n;}).join('، '))+'</span></span><span class="money">'+oMoney(o)+'</span></div>';}).join('')+
+   bill.map(function(o){return '<div class="row" style="border-top:1px solid var(--line);padding-top:6px;align-items:flex-start"><span class="grow"><span class="sub">#'+(o.no||'')+' · '+fmt(o.d)+' '+hm(o.at)+' · '+h(ordBy(o))+'</span><br><span class="ltr" style="display:block;text-align:right;font-size:13px">'+h((o.items||[]).map(function(i){return i.q+'× '+i.n;}).join('، '))+'</span></span><span class="money">'+oMoney(o)+'</span></div>';}).join('')+
    '<button class="btn b-line" style="min-height:44px" data-a="roomOrder" data-n="'+no+'">'+ICON.food+' طلب مطعم للغرفة</button></div>';
   var mb=roomMini(no),msum=billSum(mb);
   var fridge='<div class="card"><div class="row">'+ICON.fridge+'<span class="grow"><span class="ttl">التلاجة</span><br><span class="sub">'+(mb.length?mb.length+' مرة على حساب الغرفة':'مفيش حاجة من التلاجة')+'</span></span><b class="money" style="font-size:18px">'+money(msum)+'</b></div>'+
@@ -1570,7 +1570,7 @@ function vSales(){
     IT.map(function(x){return '<div class="row" style="border-top:1px solid var(--line);padding:7px 0"><span class="grow ltr" style="text-align:right">'+h(x.n)+'</span><b style="width:60px;text-align:center">'+x.q+'</b><span style="width:60px;text-align:center" class="sub">'+(x.free||'')+'</span><b class="money" style="width:80px;text-align:left">'+money(x.amt)+'</b></div>';}).join('')+'</div>';
   else if(R.tab==='orders')body=rows.slice().reverse().map(function(x){var o=x.o;return '<div class="card" style="gap:4px"><div class="row"><b class="grow">#'+(o.no||'')+' · '+h(x.where)+'</b><span class="sub">'+(R.from!==R.to?fmt(o.d)+' ':'')+hm(o.at)+'</span></div>'+
     '<span class="sub ltr" style="text-align:right">'+(o.items||[]).map(function(i){return i.q+'× '+h(i.n)+(+i.p>0?'':' (مجاني)');}).join('، ')+'</span>'+
-    '<div class="row sub" style="gap:10px;flex-wrap:wrap"><span>الأصناف '+money(x.sub)+'</span><span>خدمة '+money(x.svc)+'</span><span>ضريبة '+money(x.vat)+'</span><b class="grow" style="text-align:left">'+money(x.total)+'</b></div><span class="sub">'+h(x.pay)+' · '+h(wname(o.by)||'')+'</span></div>';}).join('')||'<p class="empty">مفيش أوردرات</p>';
+    '<div class="row sub" style="gap:10px;flex-wrap:wrap"><span>الأصناف '+money(x.sub)+'</span><span>خدمة '+money(x.svc)+'</span><span>ضريبة '+money(x.vat)+'</span><b class="grow" style="text-align:left">'+money(x.total)+'</b></div><span class="sub">'+h(x.pay)+' · '+h(ordBy(o))+'</span></div>';}).join('')||'<p class="empty">مفيش أوردرات</p>';
   return top('مبيعات المطعم',title,'home')+'<div class="stack">'+toastHtml()+head+sum+tabs+body+
    '<div class="row noprint" style="gap:8px"><button class="btn b-main grow" data-a="salesXls">⬇️ إكسل</button><button class="btn b-line" style="width:auto" data-a="salesPrint">🖨️ اطبع</button></div></div>';
 }
@@ -1586,6 +1586,7 @@ function chkBox(o){var open=o.dest==='table'&&o.paid===false,L=tblOrders(o,1),n=
   var pr='<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button>'+(o.table&&n>1?'<button class="btn b-main" style="min-height:44px" data-a="tblPrint" data-all="1" data-id="'+h(o.id)+'">🖨️ اطبع الشيك كله · '+n+' طلبات</button>':'')+'</div>';
   var last=!L.length||L[L.length-1].id===o.id;if(!last)pr='<div class="row" style="gap:8px"><button class="btn b-line" style="min-height:44px" data-a="tblPrint" data-id="'+h(o.id)+'">🖨️ اطبع الطلب ده</button></div>';var cl='';if(open&&last){var k=chkOf(o);cl=S.p.chkc===k?'<div class="row" style="gap:8px"><span class="sub grow" style="font-weight:700">تقفل شيك ترابيزة '+h(o.table)+'؟ ('+money(billSum(L))+' اتدفعت)</span><button class="btn b-ok" style="width:auto;min-height:44px" data-a="chkClose" data-id="'+h(o.id)+'">أيوه، اقفله</button><button class="btn b-line" style="width:auto;min-height:44px" data-a="chkOff">لا</button></div>':'<button class="btn b-ok" style="min-height:44px" data-a="chkAsk" data-id="'+h(o.id)+'">✓ اقفل الشيك · اتدفع '+money(billSum(L))+'</button>';}
   return head+pr+cl;}
+function ordBy(o){var n=o&&o.by?wname(o.by):'';return '👤 '+(n||'—')+(o&&o.src==='qr'?' · طلب النزيل (QR)':'');}
 function vRestOrders(){
   var t=today();
   var list=S.orders.filter(function(o){return isFood(o)&&(o.d===t||o.st==='new'||o.st==='prep'||o.st==='ready'||(o.dest==='table'&&o.paid===false&&o.st!=='cancel'));}).sort(function(a,b){return b.at-a.at;});
@@ -1600,7 +1601,7 @@ function vRestOrders(){
     else if(o.st==='new'&&canServe)acts='<span class="sub" style="text-align:center">إلغاء الطلب من المدير بس</span>';
     else if((o.st==='prep'||o.st==='ready'||o.st==='served')&&!o.void&&isRestMgr())acts+=(S.p.ocx===o.id?'<div class="row" style="gap:8px"><span class="sub grow" style="color:var(--warn);font-weight:700">الطلب اتحضّر · تلغيه وتشيله من الحساب؟</span><button class="btn b-warn" style="width:auto;min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">أيوه، إلغاء</button><button class="btn b-line" style="width:auto;min-height:44px" data-a="ocxOff">لأ</button></div>':'<button class="btn b-line" style="min-height:40px;color:var(--warn)" data-a="ocxOn" data-id="'+h(o.id)+'">إلغاء (مدير)</button>');
     else if(o.st==='prep'&&canServe)acts+='<span class="sub" style="text-align:center">المطبخ بدأ يحضّر · الإلغاء من المدير بس</span>';
-    return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+h(wname(o.by))+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
+    return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span><br><span style="font-size:13px;font-weight:800">'+h(ordBy(o))+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
      '<div class="items" style="font-size:14px">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note">'+h(o.note)+'</span>':'')+
      '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+(mvB?'<div class="row" style="justify-content:flex-end">'+mvB+'</div>':'')+(o.st!=='cancel'&&o.dest!=='room'&&canServe?chkBox(o):'')+'</div>';}).join(''):'<p class="empty">مفيش طلبات النهارده</p>';
   var back=(has('rest')||has('rec'))?'rest':homeOf();
@@ -3029,7 +3030,7 @@ function vRecAccRoom(){
     else if(o.kind==='mini'){lbl='تلاجة · '+(o.items||[]).map(function(i){return i.q+'× '+(i.ar||i.n);}).join('، ');val=o.total;}
     else{lbl='مطعم #'+(o.no||'')+' · '+(o.items||[]).map(function(i){return i.q+'× '+i.n;}).join('، ');val=o.total;}
     var cx=S.p.cx===o.id;
-    return '<div class="row" style="border-top:1px solid var(--line);padding-top:8px;align-items:flex-start;flex-wrap:wrap"><span class="grow"><span class="sub">'+fmt(o.d)+' '+hm(o.at)+'</span><br><span style="font-size:13px">'+h(lbl)+'</span></span><span class="money">'+money(val)+'</span>'+
+    return '<div class="row" style="border-top:1px solid var(--line);padding-top:8px;align-items:flex-start;flex-wrap:wrap"><span class="grow"><span class="sub">'+fmt(o.d)+' '+hm(o.at)+(o.by?' · '+h(ordBy(o)):'')+'</span><br><span style="font-size:13px">'+h(lbl)+'</span></span><span class="money">'+money(val)+'</span>'+
      (cx?'<div class="row" style="width:100%;gap:8px"><span class="sub grow" style="color:var(--warn);font-weight:700">تشيل '+money(val)+' من الحساب؟</span><button class="btn b-warn" style="width:auto;min-height:40px" data-a="voidCharge" data-id="'+h(o.id)+'" data-c2="'+it.c+'" data-n="'+no+'">أيوه، شيله</button><button class="btn b-line" style="width:auto;min-height:40px" data-a="cxOff">لأ</button></div>':
       (it.c!=='l'&&o.kind==='tour'&&o.tour&&o.tour.tr&&!o.preArr&&r.arrival&&r.arrival.in&&(o.tour.date||'')>=r.arrival.in?'<button class="btn b-main" style="width:100%;min-height:44px;font-size:13px" data-a="trToNext" data-id="'+h(o.id)+'" data-d="'+h(r.arrival.in)+'">🛬 ده انتقال النزيل الجاي ('+(r.arrival.in===today()?'النهارده':fmt(r.arrival.in))+') · شيله من حساب النزيل ده</button>':'')+
       (it.c!=='l'?mvBtn(o).replace('data-v="mv-item"','data-v="mv-item" data-b="rec-acc-room"'):'')+(isAdminU()?'<button class="btn b-line" style="width:auto;min-height:36px;font-size:12px;padding:0 10px" data-a="cxOn" data-id="'+h(o.id)+'">إلغاء</button>':''))+'</div>';}).join('');
@@ -3349,7 +3350,7 @@ function vKit(){
       acts=(S.now>=(o.next||0)?'<button class="btn b-dark" data-a="kAck" data-id="'+h(o.id)+'">تمام، لسه شغالين</button>':'')+'<button class="btn b-ok" data-a="kReady" data-id="'+h(o.id)+'">'+ICON.check+' الطلب جاهز</button>';}
     else if(o.st==='ready'){state='جاهز من '+ago(S.now-(o.readyAt||o.at))+' · مستني الويتر';}
     else state='اتقدّم '+(o.servedAt?hm(o.servedAt):'');
-    return '<div class="card'+(u?' flash':'')+'"><div class="row"><span class="badge" style="width:64px;height:64px"><small>#'+(o.no||'')+'</small><b style="font-size:16px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl" style="font-size:17px">'+h(destTxt(o))+'</span><br><span style="font-size:12px;font-weight:600;opacity:.85">'+state+'</span></span></div>'+
+    return '<div class="card'+(u?' flash':'')+'"><div class="row"><span class="badge" style="width:64px;height:64px"><small>#'+(o.no||'')+'</small><b style="font-size:16px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl" style="font-size:17px">'+h(destTxt(o))+'</span><br><span style="font-size:12px;font-weight:600;opacity:.85">'+state+'</span><br><span style="font-size:13px;font-weight:800">'+h(ordBy(o))+'</span></span></div>'+
      '<div class="items">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+(i.inc?' · '+(i.plan||'BB')+' مشمول':'')+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note" style="color:var(--ink)"><b>ملاحظة:</b> '+h(o.note)+'</span>':'')+acts+'</div>';}).join(''):'<p class="empty">'+(tab==='new'?'مفيش طلبات جديدة':tab==='prep'?'مفيش طلبات بتتحضّر':'مفيش طلبات جاهزة')+'</p>';
   return top('المطبخ',nw.length+' جديدة · '+pr.length+' بيتحضّر',homeOf()==='kit'?null:'home','<button class="ib" data-a="go" data-v="avail" aria-label="الأصناف الخلصانة وقفل المطعم" style="font-size:18px">'+(restClosed()?'🔒':'🚫')+'</button><a class="ib" href="'+MENU_PDF+'" target="_blank" rel="noopener" aria-label="المنيو PDF" style="text-decoration:none;font-size:20px">📖</a>'+soloBtns('kit'))+
    '<div class="stack">'+toastHtml()+prtBanner()+banners+soundHint()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+tabs+'</div>'+body+'</div>';
@@ -3497,9 +3498,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.10.2';
+var APP_VER='2026.12.10.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v106';
+var APP_LABEL='v107';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------

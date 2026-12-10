@@ -105,6 +105,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   p = await page('kitchen.html');
   await p.click('[data-v="kit"]', { force: true }); await p.waitForTimeout(500);
   ok((await txt(p)).includes('ما اتطبعش'), 'kitchen shows the unprinted ticket alert');
+  await p.evaluate(() => firebase.firestore().collection('orders').doc('obyk').set({ d: new Date().toISOString().slice(0,10), at: Date.now(), by: 't1', dest: 'table', table: '7', items: [{ n: 'Margherita', p: 10, q: 1 }], total: 10, st: 'new', no: 77 }));
+  await p.waitForTimeout(400);
+  ok((await txt(p)).includes('👤 ويتر'), 'kitchen order card shows who made the order');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/kit.png' });
   ok(p.errs.length === 0, 'kitchen: no script errors ' + p.errs.join(' | '));
 
   // 6. guest QR: room, food, totals
