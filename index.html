@@ -432,7 +432,7 @@ var TOUR_INFO={
  5:{dur:'Priced per hour',about:'Explore the desert around the Giza Pyramids on a 4-wheel quad bike and feel the sand and the sun. A unique way to see the Pyramids for adventurers.'},
  6:{dur:'Priced per hour · sunrise or sunset',about:'Ride a camel or a horse around the Pyramids area and the Great Sphinx, just at your doorstep. You meet your camel or horse near the Pyramids and ride at sunrise or sunset, for as many hours as you like.'},
  7:{dur:'Full day',see:['Giza Plateau: the Pyramids and the Sphinx','The Valley Temple','The Grand Egyptian Museum','The treasures of Tutankhamun'],inc:[TCAR,'Private Egyptologist guide (all languages available)',TFEES,'Traditional Egyptian lunch (grilled meats)']},
- 8:{dur:'Full day · flight from Cairo',about:'Visit the top attractions of Luxor in one day.',see:['West Bank: Valley of the Kings, King Tut\'s tomb, Hatshepsut Temple, Colossi of Memnon','Lunch','East Bank: Luxor Temple and Karnak Temple'],inc:['Return flights Cairo – Luxor','All transfers in Luxor by a private air-conditioned vehicle','Private Egyptologist guide (English & Spanish)',TFEES,'Traditional Egyptian lunch (grilled meats)'],note:'Minimum 2 people.'},
+ 8:{dur:'Full day · flight from Cairo',about:'Visit the top attractions of Luxor in one day.',see:['West Bank: Valley of the Kings, King Tut\'s tomb, Hatshepsut Temple, Colossi of Memnon','Lunch','East Bank: Luxor Temple and Karnak Temple'],inc:['Return flights Cairo – Luxor','All transfers in Luxor by a private air-conditioned vehicle','Private Egyptologist guide (all languages available)',TFEES,'Traditional Egyptian lunch (grilled meats)'],note:'Minimum 2 people.'},
  9:{dur:'About 1 hour flight at sunrise',about:'Fly over Luxor, one of the biggest open-air museums in the world, and watch the sun rise from a hot air balloon.'},
  10:{dur:'About 12 hours',about:'A private guided day trip from Cairo to El Fayoum\'s major sights.',see:['Wadi El Hitan (Valley of the Whales)','Wadi El Rayan waterfalls','Mudawara Mountain'],inc:['All transfers (4x4 car in El Fayoum)',TFEES,'Traditional Egyptian lunch']},
  11:{dur:'2 days · 1 night',days:['Day 1 (lunch, dinner): early pick-up from the hotel, drive about 4 hours to Bahariya Oasis, lunch, the Black Desert, El Haize hot spring, Crystal Mountain, Valley of Agabat, then the White Desert National Park. Night in a desert camp (or a hotel in Farafra Oasis when needed).','Day 2 (breakfast, lunch): breakfast at the camp, Golden Mummies, nobles\' tombs from the 26th dynasty, climb the Black Mountain, lunch in Bahariya, drive back to Cairo.'],inc:['Pick-up from the hotel and return',TFEES,'Private air-conditioned vehicle and a private 4x4 in the White and Black Deserts','1 night desert camping','1 breakfast, 2 lunches, 1 dinner','Bottled water','Desert expert','All taxes & service charges']},
@@ -3498,9 +3498,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.10.3';
+var APP_VER='2026.12.10.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v107';
+var APP_LABEL='v108';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
