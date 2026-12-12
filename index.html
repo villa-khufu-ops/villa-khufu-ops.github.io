@@ -751,11 +751,25 @@ function pushCard(){
    '<span class="sub">هيوصلك إشعار برنّة بشغلك بس. على الآيفون: ثبّت الأبلكيشن على الشاشة الرئيسية الأول وافتحه من الأيقونة.</span></div>';
 }
 var PLACES=[['room','In my room','في الغرفة'],['roof','Rooftop','على الروف'],['pool','By the pool','عند حمام السباحة'],['out','Outside the hotel','بره الفندق']];
-function placeAr(k){var p=PLACES.filter(function(x){return x[0]===k;})[0];return p?p[2]:'';}
+function placeAr(k){k=plBase(k);var p=PLACES.filter(function(x){return x[0]===k;})[0];return p?p[2]:'';}
+// restaurant tables (the numbers on the tables) · a guest QR order on the roof carries its table as place 'roof#17'
+var TABLES=['11','12','13','14','15','16','17','18','19','21','22','23','24','25','26','27','28','29','30'];
+function plBase(p){return String(p||'').split('#')[0];}
+function plTbl(p){return String(p||'').split('#')[1]||'';}
+function tblGrid(sel,act){return '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">'+TABLES.map(function(t){var on=String(sel||'')===t;return '<button type="button" class="pick" style="min-height:50px;font-size:18px;font-weight:800" data-a="'+act+'" data-t="'+t+'" aria-pressed="'+on+'">'+t+'</button>';}).join('')+'</div>';}
+function tblModal(o,cb){var d=document.createElement('div');d.setAttribute('dir',o.dir||'rtl');
+  d.innerHTML='<div class="tmBg" style="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90"></div><div role="dialog" aria-modal="true" aria-label="'+h(o.title)+'" style="position:fixed;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:91;max-width:520px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:20px;padding:18px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.35);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px">'+
+   '<div style="font-size:20px;font-weight:900">🍽️ '+h(o.title)+'</div>'+(o.sub?'<div style="font-size:14px;color:var(--muted)">'+h(o.sub)+'</div>':'')+
+   '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">'+TABLES.map(function(t){return '<button type="button" class="pick tmT" style="min-height:54px;font-size:19px;font-weight:800" data-t="'+t+'">'+t+'</button>';}).join('')+'</div>'+
+   '<button type="button" class="btn tmNo" style="background:var(--tab);color:var(--ink)">'+h(o.cancel||'إلغاء')+'</button></div>';
+  document.body.appendChild(d);var done=function(v){try{document.body.removeChild(d);}catch(e){}if(v)cb(v);};
+  d.querySelector('.tmBg').onclick=function(){done(null);};d.querySelector('.tmNo').onclick=function(){done(null);};
+  [].forEach.call(d.querySelectorAll('.tmT'),function(x){x.onclick=function(){done(x.dataset.t);};});
+  setTimeout(function(){try{d.querySelector('.tmT').focus();}catch(e){}},50);}
 function dueTxt(o){if(!o.due)return '';var d=o.dueAt?new Date(o.dueAt):null,tm=d&&iso(d)!==today()?' بكرة':'';return '⏰ مطلوب الساعة '+t12(o.due)+tm;}
 function dueChip(o){if(!o.due)return '';var late=o.dueAt&&o.dueAt-Date.now()<15*60000;return '<span class="note" style="font-weight:800;font-size:15px;'+(late?'background:#FDE7E4;color:#B42318':'background:#FFF4DB;color:#6A4A06')+'">'+h(dueTxt(o))+'</span>';}
-function destAb(o){return o.dest==='room'?o.room:o.dest==='table'?'T'+o.table:o.dest==='co'?'CO':'TA';}
-function destTxt(o){return (o.dest==='room'?'غرفة '+o.room:o.dest==='table'?'ترابيزة '+o.table:o.dest==='co'?'شركة '+(o.coName||'')+(o.table?' · ترابيزة '+o.table:''):'طلب خارجي')+(o.place&&o.place!=='room'?' · '+placeAr(o.place):'');}
+function destAb(o){return o.dest==='room'?o.room+(o.table?'·T'+o.table:''):o.dest==='table'?'T'+o.table:o.dest==='co'?'CO':'TA';}
+function destTxt(o){return (o.dest==='room'?'غرفة '+o.room+(o.table?' · ترابيزة '+o.table:''):o.dest==='table'?'ترابيزة '+o.table:o.dest==='co'?'شركة '+(o.coName||'')+(o.table?' · ترابيزة '+o.table:''):'طلب خارجي')+(o.place&&o.place!=='room'?' · '+placeAr(o.place):'');}
 function ordUrgentKit(o){return o.st==='new'||(o.st==='prep'&&S.now>=(o.next||0));}
 function kitchenStaff(){return staffBy(function(s){return s.role==='kit'||s.role==='restm';});}
 function waiters(){return staffBy(function(s){return s.role==='rest'||s.role==='restm';});}
@@ -1370,8 +1384,9 @@ function vRestCart(){
         var sub=per?'اتاكل منهم النهارده '+used+' · فاضل '+left+' طبق ببلاش'+(((room(rn)||{}).pax)?'':' · عدد الأفراد مش متسجّل، اتحسب فرد واحد')+' · الفطار مشمول · السلطات والمشروبات والشيشة بتتحسب دايماً':'الفطار بيروح للمطبخ عادي ومش بيتحسب على الغرفة · أي أكل تاني بيتحسب · المشروبات والشيشة بتتحسب دايماً';
         return '<button class="check" style="border:2px solid '+(S.draft.bb?'var(--ok)':'var(--line)')+';width:100%;text-align:start" data-a="bbToggle" aria-pressed="'+!!S.draft.bb+'"><span><b>'+t+'</b><br><span class="sub">'+sub+'</span></span><span class="chip '+(S.draft.bb?'c-ok':'c-grey')+'">'+(S.draft.bb?'✓ مشمول':'بيتحسب')+'</span></button>';})():'');
     if(S.draft.place==='out')S.draft.place='room';extra+='<span class="ttl">التوصيل فين؟</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+PLACES.filter(function(x){return x[0]!=='out';}).map(function(x){var on=(S.draft.place||'room')===x[0];return '<button class="pick" data-a="ordPlace" data-p="'+x[0]+'" aria-pressed="'+on+'">'+x[2]+'</button>';}).join('')+'</div>';
+    if(S.draft.place==='roof')extra+='<span class="ttl">رقم الترابيزة على الروف</span>'+tblGrid(S.draft.table,'pickTbl');
   }else if(d==='table'){
-    extra='<label class="f" for="otable">رقم الترابيزة<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10"></label><span id="otHint" role="status" style="display:none;padding:10px;border-radius:10px;background:#FFF4DB;color:#6A4A06;font-weight:800"></span><span class="sub">الدفع نقدي · الشيك بيفضل مفتوح لحد ما تقفله من «طلبات المطعم»</span>';
+    extra='<span class="ttl">رقم الترابيزة</span>'+tblGrid(S.draft.table,'pickTbl')+'<label class="f" for="otable">أو اكتب الرقم<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10" value="'+h(S.draft.table||'')+'"></label><span id="otHint" role="status" style="display:none;padding:10px;border-radius:10px;background:#FFF4DB;color:#6A4A06;font-weight:800"></span><span class="sub">الدفع نقدي · الشيك بيفضل مفتوح لحد ما تقفله من «طلبات المطعم»</span>';
   }else if(d==='co'){
     extra='<span class="sub">الحساب بيتسجّل على الشركة وبيتحاسب آخر الشهر</span><div class="picks" style="grid-template-columns:1fr 1fr">'+coList().map(function(c){return '<button class="pick" style="min-height:52px" data-a="pickCo" data-k="'+h(c.id)+'" aria-pressed="'+(S.draft.co===c.id)+'"><b>'+h(c.name)+'</b></button>';}).join('')+'</div><label class="f" for="otable">رقم الترابيزة (اختياري)<input class="inp ltr" id="otable" inputmode="numeric" maxlength="10"></label>';
   }else extra='<span class="sub">الدفع نقدي</span>';
@@ -2555,7 +2570,7 @@ function vRecGreq(){
      if(g.type==='complaint'){return '<div class="card" style="border:2px solid var(--err,#b3261e)"><div class="row" style="align-items:flex-start"><span class="badge"><small>غرفة</small><b>'+h(g.room)+'</b></span><span class="grow"><span class="ttl" style="display:block">⚠️ شكوى من النزيل</span><span class="ltr" style="display:block;text-align:right;white-space:pre-wrap">'+h(g.note||'')+'</span><span class="sub" style="display:block">من '+ago(S.now-g.at)+'</span></span></div><button class="btn b-main" data-a="gqDone" data-id="'+h(g.id)+'">اتعاملت معاها</button></div>';}
      if(g.type==='tour'&&g.tour&&g.tour.tr){var gk=g.tour;body='<span class="ttl" style="display:block">🚗 انتقال: '+(gk.k==='arr'?'استقبال من المطار':gk.k==='dep'?'توصيل للمطار':'عربية خاصة'+(gk.to?' · لـ '+h(gk.to):''))+'</span><span class="sub" style="display:block">'+(gk.pax||1)+' أفراد'+(gk.date?' · يوم '+fmt(gk.date):'')+(gk.time?' · الساعة '+h(gk.time):'')+(gk.flight?' · طيارة <span class="ltr">'+h(gk.flight)+'</span>':'')+'</span>';}
      else if(g.type==='tour'){var t=tourById(g.tour&&g.tour.id)||[];body='<span class="ttl" style="display:block">رحلة: '+h(t[2]||'')+'</span><span class="sub" style="display:block">'+(g.tour&&g.tour.pax||1)+' أفراد'+(g.tour&&g.tour.date?' · يوم '+fmt(g.tour.date):'')+(g.tour&&g.tour.time?' · الساعة '+h(g.tour.time):'')+(g.tour&&g.tour.pkg&&tourPkg(g.tour.id,g.tour.pkg)?'<br>'+h(tourPkg(g.tour.id,g.tour.pkg)[3])+' · '+money(g.tour.pp)+' للفرد'+(g.tour.hours?' في الساعة · '+g.tour.hours+' ساعة':'')+' · الإجمالي '+money((g.tour.pp||0)*tourMult(g.tour.id,g.tour.pax||1,g.tour.hours)):'')+'</span>';}
-     else{var tot=(g.items||[]).reduce(function(s,i){return s+(i.p||0)*(i.q||0);},0);body='<span class="ttl" style="display:block">مطعم · <span class="money">'+money(tot)+'</span>'+(g.place?' · <span class="chip c-warn">'+h(placeAr(g.place))+'</span>':'')+'</span><span class="ltr" style="display:block;text-align:right;font-size:13px">'+h((g.items||[]).map(function(i){return i.q+'× '+i.n;}).join('، '))+'</span>';}
+     else{var tot=(g.items||[]).reduce(function(s,i){return s+(i.p||0)*(i.q||0);},0);body='<span class="ttl" style="display:block">مطعم · <span class="money">'+money(tot)+'</span>'+(g.place?' · <span class="chip c-warn">'+h(placeAr(g.place))+(plTbl(g.place)?' · ترابيزة '+h(plTbl(g.place)):'')+'</span>':'')+'</span><span class="ltr" style="display:block;text-align:right;font-size:13px">'+h((g.items||[]).map(function(i){return i.q+'× '+i.n;}).join('، '))+'</span>';}
      return '<div class="card"><div class="row" style="align-items:flex-start"><span class="badge'+(oc?' occ':'')+'"><small>غرفة</small><b>'+h(g.room)+'</b></span><span class="grow">'+body+(g.note?'<span class="sub" style="display:block;color:var(--warn);font-weight:700">ملاحظة: '+h(g.note)+'</span>':'')+'<span class="sub" style="display:block">من '+ago(S.now-g.at)+'</span></span></div>'+
       (oc?'':'<p class="err" style="margin:0">غرفة '+h(g.room)+' مش مشغولة دلوقتي · اتأكد من النزيل</p>')+
       '<div class="row" style="gap:8px">'+(oc?'<button class="btn b-main" data-a="'+(g.type==='tour'?(g.tour&&g.tour.tr?'gqTr':'gqTour'):'gqFood')+'" data-id="'+h(g.id)+'">'+(g.type==='tour'?(g.tour&&g.tour.tr?'اختار العربية والسعر وسجّل':'حدّد السعر وسجّل'):'افتح الطلب وابعته للمطبخ')+'</button>':'')+'<button class="btn b-line" style="width:auto" data-a="gqRej" data-id="'+h(g.id)+'">رفض</button></div></div>';}).join(''):'<p class="empty">مفيش طلبات جديدة</p>')+'</div>';
@@ -2604,6 +2619,12 @@ var GLANGS=[['en','English'],['ar','عربي'],['it','Italiano'],['fr','Françai
 (function(){var K=Object.keys(TR_AR);['it','fr','es','de'].forEach(function(l){var d={};K.forEach(function(k,i){if(TR_L[l][i])d[k]=TR_L[l][i];});TRX[l]=d;});})();
 (function(){var X={"ar":{"What you will see":"هتشوف إيه","Itinerary":"البرنامج","Included":"شامل","Not included":"مش شامل","Total for ":"الإجمالي لـ "," people":" أفراد"," person":" فرد","Minimum ":"أقل عدد "," per person":" للفرد"," per hour":" في الساعة"," item":" صنف"," items":" أصناف"},"it":{"What you will see":"Cosa vedrai","Itinerary":"Programma","Included":"Incluso","Not included":"Non incluso","Total for ":"Totale per "," people":" persone"," person":" persona","Minimum ":"Minimo "," per person":" a persona"," per hour":" all'ora"," item":" articolo"," items":" articoli"},"fr":{"What you will see":"Ce que vous verrez","Itinerary":"Programme","Included":"Inclus","Not included":"Non inclus","Total for ":"Total pour "," people":" personnes"," person":" personne","Minimum ":"Minimum "," per person":" par personne"," per hour":" par heure"," item":" article"," items":" articles"},"es":{"What you will see":"Qué verá","Itinerary":"Itinerario","Included":"Incluido","Not included":"No incluido","Total for ":"Total para "," people":" personas"," person":" persona","Minimum ":"Mínimo "," per person":" por persona"," per hour":" por hora"," item":" artículo"," items":" artículos"},"de":{"What you will see":"Was Sie sehen","Itinerary":"Programm","Included":"Inklusive","Not included":"Nicht inklusive","Total for ":"Gesamt für "," people":" Personen"," person":" Person","Minimum ":"Mindestens "," per person":" pro Person"," per hour":" pro Stunde"," item":" Artikel"," items":" Artikel"}};Object.keys(X).forEach(function(l){Object.keys(X[l]).forEach(function(k){TRX[l][k]=X[l][k];});});})();
 (function(){var K="Lunch and dinner are cooked fresh and take 30\u201345 minutes. Thank you for your patience \ud83d\ude4f",T={"ar": "الغدا والعشا بيتطبخوا طازة وبياخدوا من ٣٠ لـ ٤٥ دقيقة. شكرًا لصبرك 🙏", "it": "Pranzo e cena sono cucinati al momento e richiedono 30–45 minuti. Grazie per la pazienza 🙏", "fr": "Le déjeuner et le dîner sont préparés à la minute et prennent 30 à 45 minutes. Merci de votre patience 🙏", "es": "El almuerzo y la cena se cocinan al momento y tardan de 30 a 45 minutos. Gracias por su paciencia 🙏", "de": "Mittag- und Abendessen werden frisch zubereitet und dauern 30–45 Minuten. Danke für Ihre Geduld 🙏"};Object.keys(T).forEach(function(l){TRX[l]=TRX[l]||{};TRX[l][K]=T[l];});})();
+(function(){var T={"Your table number":{ar:"رقم الترابيزة",it:"Numero del tavolo",fr:"Numéro de table",es:"Número de mesa",de:"Tischnummer"},
+ "Please choose your table number":{ar:"اختار رقم الترابيزة",it:"Scegli il numero del tuo tavolo",fr:"Choisissez votre numéro de table",es:"Elige tu número de mesa",de:"Bitte wählen Sie Ihre Tischnummer"},
+ "The number is on your table":{ar:"الرقم مكتوب على الترابيزة",it:"Il numero è sul tuo tavolo",fr:"Le numéro est sur votre table",es:"El número está en tu mesa",de:"Die Nummer steht auf Ihrem Tisch"},
+ "Table ":{ar:"ترابيزة ",it:"Tavolo ",fr:"Table ",es:"Mesa ",de:"Tisch "},
+ "Cancel":{ar:"إلغاء",it:"Annulla",fr:"Annuler",es:"Cancelar",de:"Abbrechen"}};
+ Object.keys(T).forEach(function(k){Object.keys(T[k]).forEach(function(l){TRX[l]=TRX[l]||{};if(!TRX[l][k])TRX[l][k]=T[k][l];});});})();
 window.__vkI18n={keys:function(){return Object.keys(TR_AR);},d:function(l){return TRX[l]||{};}};
 var MEAL_WAIT="Lunch and dinner are cooked fresh and take 30\u201345 minutes. Thank you for your patience \ud83d\ude4f";
 function mealCat(c){return c>=1&&c<=6;}
@@ -2700,8 +2721,8 @@ function vGuest(){
     return '<div class="card" style="gap:8px"><div class="row" style="align-items:flex-start"><span class="grow"><span class="ttl">'+h(tc(it[0]))+'</span>'+(it[2]?'<span class="sub" style="display:block">'+h(tc(it[2]))+'</span>':'')+menuTags(it[3])+'</span><b class="money" style="font-size:16px">'+money(it[1])+'</b></div>'+
      (GP?'':itemOff(ci,it)?'<span class="chip c-warn" style="align-self:flex-start">'+tr(itemOff(ci,it)==='out'?'Sold out today':itemOff(ci,it)==='closed'?'Closed now':'Breakfast is served until 1:00 PM')+'</span>':q?'<div class="qty" style="align-self:flex-start"><button data-a="gQ" data-k="'+k+'" data-d="-1" aria-label="Less">−</button><b>'+q+'</b><button data-a="gQ" data-k="'+k+'" data-d="1" aria-label="More">+</button></div>':'<button class="btn b-line" style="min-height:42px;width:auto;align-self:flex-start;color:var(--accent);border-color:var(--accent)" data-a="gQ" data-k="'+k+'" data-d="1">'+tr('+ Add')+'</button>')+'</div>';}).join('');
   var n=gCount();
-  if(G.place==='out')G.place='room';var gpl=G.place||'room',places='<div class="card" style="gap:8px"><span class="ttl">'+tr('Where are you? We will serve your order there')+'</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+PLACES.filter(function(x){return x[0]!=='out';}).map(function(x){return '<button class="pick" data-a="gPlace" data-p="'+x[0]+'" aria-pressed="'+(gpl===x[0])+'">'+h(tc(x[1]))+'</button>';}).join('')+'</div></div>';
-  var send=n?(gHasMeal()?mealWaitNote():'')+'<span class="sub">'+tr('Serving: ')+'<b>'+h(tc((PLACES.filter(function(x){return x[0]===gpl;})[0]||PLACES[0])[1]))+'</b></span><label class="f" for="gnoteF">'+tr('Notes for the kitchen (optional)')+'<input class="inp" id="gnoteF" maxlength="200" placeholder="'+tr('e.g. no onions')+'"></label><span class="sub">'+tr('Breakfast or meals included in your stay will not be charged. Reception confirms every order.')+'</span><span class="sub">'+tr('Prices include 12% service charge and 14% VAT:')+' '+money(gSub())+' + '+money(taxB(gSub()).svc)+' + '+money(taxB(gSub()).vat)+'</span>'+err+
+  if(G.place==='out')G.place='room';var gpl=G.place||'room',places='<div class="card" style="gap:8px"><span class="ttl">'+tr('Where are you? We will serve your order there')+'</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+PLACES.filter(function(x){return x[0]!=='out';}).map(function(x){return '<button class="pick" data-a="gPlace" data-p="'+x[0]+'" aria-pressed="'+(gpl===x[0])+'">'+h(tc(x[1]))+'</button>';}).join('')+'</div>'+(gpl==='roof'?'<span class="ttl">'+tr('Your table number')+'</span>'+tblGrid(G.table,'gTbl'):'')+'</div>';
+  var send=n?(gHasMeal()?mealWaitNote():'')+'<span class="sub">'+tr('Serving: ')+'<b>'+h(tc((PLACES.filter(function(x){return x[0]===gpl;})[0]||PLACES[0])[1]))+(gpl==='roof'&&G.table?' · '+tr('Table ')+G.table:'')+'</b></span><label class="f" for="gnoteF">'+tr('Notes for the kitchen (optional)')+'<input class="inp" id="gnoteF" maxlength="200" placeholder="'+tr('e.g. no onions')+'"></label><span class="sub">'+tr('Breakfast or meals included in your stay will not be charged. Reception confirms every order.')+'</span><span class="sub">'+tr('Prices include 12% service charge and 14% VAT:')+' '+money(gSub())+' + '+money(taxB(gSub()).svc)+' + '+money(taxB(gSub()).vat)+'</span>'+err+
     '<button class="btn b-main cartbar" data-a="gSendFood"'+(G.busy?' disabled':'')+'><span>'+n+tr(n>1?' items':' item')+' · <span class="money">'+money(gTotal())+'</span></span><span>'+tr('Send order')+'</span></button>':'';
   var mpdf='<a class="btn b-line" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px" target="_blank" rel="noopener" href="'+MENU_PDF+'">📖 '+tr('View the full menu (PDF)')+'</a>';
   if(GP)return wrap(tabs+mpdf+'<p class="sub" style="margin:0">'+tr('Menu prices are exclusive of 12% service charge and 14% VAT, which are added to your bill.')+'</p>'+'<p class="sub" style="margin:0">'+tr('You can order to your room from the QR code in the hotel after check-in.')+'</p>'+chips+items);
@@ -2762,6 +2783,7 @@ function guestAct(a,b){
   if(a==='gTab'){G.tab=b.dataset.t;G.err='';render();window.scrollTo(0,0);return;}
   if(a==='gCat'){G.cat=+b.dataset.i;render();return;}
   if(a==='gPlace'){G.place=b.dataset.p;render();return;}
+  if(a==='gTbl'){G.table=b.dataset.t;render();return;}
   if(a==='gQ'&&+b.dataset.d>0&&keyOff(b.dataset.k))return;
   if(a==='gQ'){var k=b.dataset.k;G.cart[k]=Math.max(0,Math.min(20,(G.cart[k]||0)+(+b.dataset.d)));if(!G.cart[k])delete G.cart[k];if(+b.dataset.d>0&&xtraFor(k))G.xp=k;render();return;}
   if(a==='xtOk'){document.querySelectorAll('.xtc:checked').forEach(function(c){var xk=c.dataset.k;G.cart[xk]=Math.min(20,(G.cart[xk]||0)+1);});G.xp=null;render();return;}
@@ -2799,7 +2821,8 @@ function guestAct(a,b){
   if(a==='gSendComp'){var ct=((document.getElementById('gcomp')||{}).value||'').trim().slice(0,1000);if(!ct){G.err=tr('Please write your complaint.');render();return;}gSend({items:[],note:ct},'complaint');return;}
   if(a==='gSendSurvey'){var sn=((document.getElementById('gsurv')||{}).value||'').trim().slice(0,1000);if(!G.rate||!G.rate.all){G.survNote=sn;G.err=tr('Please rate your overall stay.');render();return;}gSend({items:[],note:sn,rate:G.rate},'survey');G.rate={};G.survNote='';return;}
   if(a==='gSendFood'){var it=Object.keys(G.cart).slice(0,40).map(function(k){var x=itemAt(k);return {k:k,n:x.n,p:x.p,q:G.cart[k]};});if(!it.length)return;
-    gSend({items:it,place:G.place||'room',note:((document.getElementById('gnoteF')||{}).value||'').trim().slice(0,200)},'food');return;}
+    if(G.place==='roof'&&!G.table){tblModal({title:tr('Please choose your table number'),sub:tr('The number is on your table'),cancel:tr('Cancel'),dir:gDir()},function(t){G.table=t;var sb=document.querySelector('[data-a="gSendFood"]');if(sb)sb.click();});return;}
+    gSend({items:it,place:G.place==='roof'&&G.table?'roof#'+G.table:(G.place||'room'),note:((document.getElementById('gnoteF')||{}).value||'').trim().slice(0,200)},'food');return;}
 }
 // a guest asked for room cleaning from the QR page: it becomes a normal cleaning request on the room (first phone that sees it does it)
 var cleanSeen={};
@@ -2858,13 +2881,13 @@ var gqAutoDone={};
 function gqAutoTick(){if(!db||!S.uid||!stationOn()||['admin','rec','shiftm'].indexOf(myRole())<0)return;
   (S.greq||[]).forEach(function(g){if(g.type!=='food'||g.st!=='new'||gqAutoDone[g.id]||!g.room||room(g.room).status!=='occ'||!(g.items||[]).length)return;gqAutoDone[g.id]=1;
     var sc=S.cart,sd=S.draft,o;try{S.cart={};(g.items||[]).forEach(function(i){if(itemAt(i.k)&&!keyOff(i.k))S.cart[i.k]=Math.min(20,i.q||1);});
-      S.draft={dest:'room',room:g.room,bb:!!planOf(g.room)&&planOf(g.room)!=='RO',place:g.place||null};
+      S.draft={dest:'room',room:g.room,bb:!!planOf(g.room)&&planOf(g.room)!=='RO',place:plBase(g.place)||null,table:plTbl(g.place)||null};
       if(!Object.keys(S.cart).length)return;
       o={d:today(),at:Date.now(),by:S.uid,dest:'room',src:'qr',gq:g.id,items:(function(){var out=[];pricedLines().forEach(function(l){var pl=planOf(g.room)||'BB';
         if(l.free)out.push(l.fk==='board'?Object.assign({n:l.n,p:0,q:l.free,inc:true,board:true,list:l.p,plan:pl},l.bx?{bx:l.bx}:{}):{n:l.n,p:0,q:l.free,inc:true,list:l.p,plan:pl});
         if(l.q-l.free>0)out.push({n:l.n,p:l.p,q:l.q-l.free});});return out;})(),total:cartTotal(),tx:1,st:'new',next:0,note:String(g.note||'').slice(0,200),
         room:g.room,pay:'room',paid:false,stayIn:room(g.room).in||null};
-      if(g.place&&g.place!=='room')o.place=g.place;}finally{S.cart=sc;S.draft=sd;}
+      if(g.place&&plBase(g.place)!=='room')o.place=plBase(g.place);if(plTbl(g.place))o.table=plTbl(g.place);}finally{S.cart=sc;S.draft=sd;}
     if(!o)return;var gref=db.collection('greq').doc(g.id);
     db.runTransaction(function(t){return t.get(gref).then(function(d){if(!d.exists||d.data().st!=='new')throw 'taken';t.update(gref,{st:'acc',doneAt:Date.now(),doneBy:S.uid});});})
      .then(function(){o.no=S.orders.filter(function(x){return isFood(x)&&x.d===o.d;}).reduce(function(m,x){return Math.max(m,x.no||0);},0)+1;
@@ -3499,9 +3522,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.10.6';
+var APP_VER='2026.12.12.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v110';
+var APP_LABEL='v111';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3645,7 +3668,7 @@ app.addEventListener('click',function(ev){
   if(a==='q'){var k=b.dataset.k;S.cart[k]=Math.max(0,(S.cart[k]||0)+(+b.dataset.d));if(!S.cart[k])delete S.cart[k];if(+b.dataset.d>0&&xtraFor(k))S.p.xp=k;render();return;}
   if(a==='xtOk'&&!b.dataset.g){document.querySelectorAll('.xtc:checked').forEach(function(c){var xk=c.dataset.k;S.cart[xk]=(S.cart[xk]||0)+1;});S.p.xp=null;render();return;}
   if(a==='xtNo'&&!b.dataset.g){S.p.xp=null;render();return;}
-  if(a==='dest'){S.draft.dest=b.dataset.d;S.err='';render();return;}
+  if(a==='dest'){S.draft.dest=b.dataset.d;S.draft.table=null;S.err='';render();return;}
   if(a==='pickCo'){S.draft.co=b.dataset.k;S.err='';render();return;}
   if(a==='coEdit'){S.coEd=b.dataset.k||'new';render();return;}
   if(a==='coSave'){if(myRole()!=='admin')return;var cn=((document.getElementById('co_n')||{}).value||'').trim(),cp=((document.getElementById('co_p')||{}).value||'').trim(),cnote=((document.getElementById('co_note')||{}).value||'').trim(),con=!!(document.getElementById('co_on')||{}).checked;
@@ -3670,7 +3693,8 @@ app.addEventListener('click',function(ev){
     var pm2=b.dataset.m||'cash',amt=r2(un.reduce(function(x,o){return x+(o.total||0);},0)),amtE=r2(un.reduce(function(x,o){return x+(o.egp||0);},0)),bt=db.batch(),at2=Date.now();
     un.forEach(function(o){bt.update(db.collection('orders').doc(o.id),{paid:true,paidAt:at2,paidBy:S.uid});o.paid=true;o.paidAt=at2;});
     bt.commit().then(function(){db.collection('log').add({d:today(),at:at2,type:'coPaid',co:S.coSel,coName:(coById(S.coSel)||{}).name||'',month:CA.m,amount:amt,amountEgp:amtE,method:pm2,n:un.length,by:S.uid,reason:'تحصيل حساب شركة'}).catch(function(){});flash('اتحصّل '+coAmt(amt,amtE)+' من '+((coById(S.coSel)||{}).name||'')+' · '+un.length+' طلب');}).catch(function(e){flash(e&&e.code==='permission-denied'?'ما اتحفظش · مش مسموحلك تحصّل':'ما اتحفظش، جرّب تاني');});render();return;}
-  if(a==='ordPlace'){S.draft.place=b.dataset.p;render();return;}
+  if(a==='ordPlace'){S.draft.place=b.dataset.p;if(S.draft.place!=='roof')S.draft.table=null;render();return;}
+  if(a==='pickTbl'){S.draft.table=b.dataset.t;S.err='';[].forEach.call(document.querySelectorAll('[data-a="pickTbl"]'),function(x){x.setAttribute('aria-pressed',String(x.dataset.t===S.draft.table));});var ot=document.getElementById('otable');if(ot){ot.value=S.draft.table;otHint();}return;}
   if(a==='setNote'){var gv=((document.getElementById('gnote')||{}).value||'').trim().slice(0,150),ro2=room(no);if(gv===(ro2.notes||''))return;
     upd(no,{notes:gv||null});logEv('note',no,{reason:gv?'طلب خاص: '+gv:'اتشال الطلب الخاص'});
     flash(gv?'طلب غرفة '+no+' اتبعت للتنظيف':'اتشال الطلب الخاص',gv?waFor(hkManagers(),'طلب خاص · غرفة '+no+': '+gv):[]);return;}
@@ -3710,8 +3734,9 @@ app.addEventListener('click',function(ev){
       note:((document.getElementById('onote')||{}).value||'').trim().slice(0,200)};
     var eg=cartEgp();if(eg>0){if(dd==='room'){S.err='الباقة بالجنيه مينفعش تتحمّل على حساب غرفة · اختار شركة أو ترابيزة';render();return;}o.egp=eg;}
     var du=((document.getElementById('odue')||{}).value||'').trim();if(/^\d{1,2}:\d{2}$/.test(du)){o.due=du;var dd0=new Date(),pp=du.split(':');dd0.setHours(+pp[0],+pp[1],0,0);if(dd0.getTime()<Date.now()-30*60000)dd0.setDate(dd0.getDate()+1);o.dueAt=dd0.getTime();}
-    if(dd==='room'){var rn=S.draft.room;if(!rn||!META[rn]){S.err='اختار الغرفة';render();return;}if(room(rn).status!=='occ'){S.err='غرفة '+rn+' مش مشغولة · مينفعش يتحمّل عليها طلب';render();return;}o.room=rn;o.pay='room';o.paid=false;o.stayIn=room(rn).in||null;if(S.draft.place&&S.draft.place!=='room')o.place=S.draft.place;}
-    else if(dd==='table'){var tb=((document.getElementById('otable')||{}).value||'').trim();if(!tb){S.err='اكتب رقم الترابيزة';render();return;}o.table=tb.slice(0,10);o.pay='cash';o.paid=false;var oc=openChk(o.table);if(oc)o.chk=oc.id;}
+    if(dd==='room'){var rn=S.draft.room;if(!rn||!META[rn]){S.err='اختار الغرفة';render();return;}if(room(rn).status!=='occ'){S.err='غرفة '+rn+' مش مشغولة · مينفعش يتحمّل عليها طلب';render();return;}o.room=rn;o.pay='room';o.paid=false;o.stayIn=room(rn).in||null;if(S.draft.place&&S.draft.place!=='room')o.place=S.draft.place;
+      if(S.draft.place==='roof'){if(!S.draft.table){tblModal({title:'رقم الترابيزة؟',sub:'غرفة '+rn+' · الطلب على الروف · اختار الترابيزة اللي النزيل قاعد عليها'},function(t){S.draft.table=t;var sb=document.querySelector('[data-a="sendOrder"]');if(sb)sb.click();});return;}o.table=S.draft.table;}}
+    else if(dd==='table'){var tb=((document.getElementById('otable')||{}).value||'').trim()||S.draft.table||'';if(!tb){tblModal({title:'رقم الترابيزة؟',sub:'اختار الترابيزة اللي الزبون قاعد عليها'},function(t){S.draft.table=t;var ot=document.getElementById('otable');if(ot)ot.value=t;var sb=document.querySelector('[data-a="sendOrder"]');if(sb)sb.click();});return;}o.table=tb.slice(0,10);o.pay='cash';o.paid=false;var oc=openChk(o.table);if(oc)o.chk=oc.id;}
     else if(dd==='co'){var cc=coById(S.draft.co);if(!cc){S.err='اختار الشركة';render();return;}o.co=cc.id;o.coName=cc.name;o.pay='co';o.paid=false;var tb2=((document.getElementById('otable')||{}).value||'').trim();if(tb2)o.table=tb2.slice(0,10);}
     else{o.pay='cash';o.paid=true;}
     var cmx=o.dest==='co'?o.co:'',onlyL=CO_MENU[cmx];
@@ -3883,7 +3908,7 @@ app.addEventListener('click',function(ev){
   if(a==='gqTour'){var gt=gqById(b.dataset.id);if(!gt)return;S.tdraft={id:gt.tour&&gt.tour.id,room:gt.room,pax:(gt.tour&&gt.tour.pax)||1,date:gt.tour&&gt.tour.date,time:gt.tour&&gt.tour.time,price:null,pkg:gt.tour&&gt.tour.pkg||null,hours:gt.tour&&gt.tour.hours||null,greq:gt.id};go('tour');
     var tn=document.getElementById('tnote');if(tn&&gt.note)tn.value=gt.note;return;}
   if(a==='gqFood'){var gf=gqById(b.dataset.id);if(!gf)return;S.cart={};(gf.items||[]).forEach(function(i){if(itemAt(i.k))S.cart[i.k]=Math.min(20,i.q||1);});
-    S.draft={dest:'room',room:gf.room,bb:room(gf.room).status==='occ'&&!!planOf(gf.room)&&planOf(gf.room)!=='RO',greq:gf.id,place:gf.place||null};go('rest-cart');
+    S.draft={dest:'room',room:gf.room,bb:room(gf.room).status==='occ'&&!!planOf(gf.room)&&planOf(gf.room)!=='RO',greq:gf.id,place:plBase(gf.place)||null,table:plTbl(gf.place)||null};go('rest-cart');
     var on=document.getElementById('onote');if(on&&gf.note)on.value=gf.note;return;}
   if(a==='pushOn'){pushEnable();return;}
   if(a==='ringPick'){var rv=b.dataset.t;try{localStorage.setItem('vkRing',rv);}catch(e){}try{if(audio){audio.pause();}}catch(e){}audio=null;var na=getAudio();try{na.currentTime=0;var pp=na.play();if(pp&&pp.then)pp.then(function(){audioOk=true;},function(){});}catch(e){}render();return;}

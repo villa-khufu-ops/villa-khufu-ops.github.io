@@ -122,11 +122,33 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.locator('[data-a="gSendFood"]').count() === 1, 'guest can add a dish and sees the send button');
   ok(p.errs.length === 0, 'guest page: no script errors ' + p.errs.join(' | '));
   if (await p.locator('[data-a="xtOk"]').count()) { await p.locator('[data-a="xtOk"]').first().click(); await p.waitForTimeout(300); }
-  await p.click('[data-a="gSendFood"]'); await p.waitForTimeout(700);
+  await p.click('[data-a="gPlace"][data-p="roof"]'); await p.waitForTimeout(300);
+  ok(await p.locator('[data-a="gTbl"]').count() === 19, 'guest on the roof sees the 19 table numbers');
+  await p.click('[data-a="gSendFood"]'); await p.waitForTimeout(400);
+  ok(await p.locator('.tmT').count() === 19, 'guest sending from the roof without a table is asked for the table number');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/gtbl.png' });
+  await p.click('.tmT[data-t="17"]'); await p.waitForTimeout(700);
+  { const pl = await p.evaluate(() => new Promise((r) => firebase.firestore().collection('greq').get().then((q) => { let k = ''; q.forEach((d) => { if (d.data().type === 'food') k = d.data().place; }); r(k); }))); ok(pl === 'roof#17', 'guest roof order carries table 17 (' + pl + ')'); }
   { const n = await p.evaluate(() => new Promise((r) => firebase.firestore().collection('greq').get().then((q) => { let k = 0; q.forEach((d) => { if (d.data().type === 'food') k++; }); r(k); }))); ok(n >= 1, 'guest food order reaches reception (greq) ' + (n >= 1 ? '' : (await txt(p)).slice(0, 300))); }
   ok(p.errs.length === 0, 'guest send: no script errors ' + p.errs.join(' | '));
   p = await page('guest.html', '?guest&pre');
   ok((await txt(p)).includes('Make your tours'), 'pre-arrival page renders');
+
+  // 6a2. waiter: table order asks for the table number
+  p = await page('rec.html');
+  await p.click('[data-v="rest"]', { force: true }); await p.waitForTimeout(400);
+  await p.click('[data-a="cat"][data-i="1"]'); await p.waitForTimeout(200);
+  await p.locator('[data-a="q"][data-d="1"]').first().click(); await p.waitForTimeout(200);
+  if (await p.locator('[data-a="xtOk"]').count()) { await p.locator('[data-a="xtOk"]').first().click(); await p.waitForTimeout(200); }
+  await p.click('.cartbar'); await p.waitForTimeout(400);
+  await p.click('[data-a="dest"][data-d="table"]'); await p.waitForTimeout(200);
+  ok(await p.locator('[data-a="pickTbl"]').count() === 19, 'table order shows the 19 table buttons');
+  await p.click('[data-a="sendOrder"]'); await p.waitForTimeout(300);
+  ok(await p.locator('.tmT').count() === 19, 'sending without a table asks for the table number');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/stbl.png' });
+  await p.click('.tmT[data-t="23"]'); await p.waitForTimeout(600);
+  { const tb = await p.evaluate(() => Object.values(__DB.orders).filter(o => o.dest === 'table').map(o => o.table)); ok(tb.includes('23'), 'table order saved on table 23 ' + tb.join(',')); }
+  ok(p.errs.length === 0, 'table order: no script errors ' + p.errs.join(' | '));
 
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');
