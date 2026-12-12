@@ -1611,7 +1611,7 @@ function vRestOrders(){
   var canServe=has('rest')||has('rec');
   var body=list.length?list.map(function(o){var st=OST[o.st]||OST.new;
     var acts='';
-    var mvB=o.dest==='room'||o.room?mvBtn(o).replace('data-v="mv-item"','data-v="mv-item" data-b="rest"'):'';
+    var mvB=o.dest==='room'||o.room?mvBtn(o).replace('data-v="mv-item"','data-v="mv-item" data-b="rest"'):mtBtn(o);
     if(o.st==='ready'&&canServe)acts='<button class="btn b-ok" data-a="served" data-id="'+h(o.id)+'">'+ICON.check+' استلمته واتقدّم</button>';
     if(o.st==='new'&&isRestMgr())acts='<button class="btn b-warn" style="min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">إلغاء الطلب</button>';
     else if(o.st==='new'&&canServe)acts='<span class="sub" style="text-align:center">إلغاء الطلب من المدير بس</span>';
@@ -2845,6 +2845,26 @@ function vRecAcc(){
 }
 // ----- move a meal/item (or a whole order) from one room's bill to another room -----
 function canMoveO(o){return o&&o.room&&!o.paid&&o.st!=='cancel'&&!o.void&&['admin','rec','shiftm','restm'].indexOf(myRole())>=0;}
+// move a table order (not paid yet) onto an occupied room's account: all open orders of that table
+function canMoveT(o){return o&&o.dest==='table'&&o.paid===false&&o.st!=='cancel'&&!o.void&&['admin','rec','shiftm','restm'].indexOf(myRole())>=0;}
+function tblOpenOf(o){var seen={},L=[];S.orders.concat(S.bills).forEach(function(x){if(seen[x.id])return;seen[x.id]=1;if(x.dest==='table'&&x.paid===false&&x.st!=='cancel'&&!x.void&&String(x.table||'')===String(o.table||''))L.push(x);});return L.sort(function(a,b){return a.at-b.at;});}
+function mtBtn(o){return canMoveT(o)?'<button class="btn b-line" style="width:auto;min-height:36px;font-size:12px;padding:0 10px" data-a="go" data-v="mv-tbl" data-b="rest-orders" data-id="'+h(o.id)+'">🛏️ حوّل على غرفة</button>':'';}
+function vMvTbl(){var o=ordById(S.p.id),back=S.p.back||'rest-orders';
+  if(!o||!canMoveT(o))return top('حوّل على غرفة','',back)+'<div class="stack">'+toastHtml()+'<p class="empty">الطلب ده مينفعش يتحوّل (اتدفع أو اتلغى أو اتحوّل قبل كده)</p></div>';
+  var L=tblOpenOf(o),tot=L.reduce(function(s2,x){return s2+(x.total||0);},0),to=S.p.to||'';
+  var occ=Object.keys(S.rooms).sort().filter(function(n){return room(n).status==='occ';});
+  var rows=L.map(function(x){return '<div class="row" style="border-top:1px solid var(--line);padding-top:8px;gap:8px"><span class="grow"><b>#'+(x.no||'')+' · '+hm(x.at)+'</b><br><span class="sub">'+(x.items||[]).map(function(i){return i.q+'× '+h(i.ar||i.n);}).join('، ')+'</span></span><b class="money">'+oMoney(x)+'</b></div>';}).join('');
+  return top('حوّل ترابيزة '+(o.table||'')+' على غرفة',L.length+' طلب لسه ما اتدفعش',back)+'<div class="stack">'+toastHtml()+
+   '<div class="card"><span class="ttl">الطلبات اللي هتتحوّل</span>'+rows+'<div class="row" style="justify-content:space-between;border-top:2px solid var(--line);padding-top:8px"><span class="sub">الإجمالي</span><b class="money">'+money(tot)+'</b></div></div>'+
+   '<div class="card"><span class="ttl">على غرفة كام؟</span><div class="picks" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+(occ.length?occ.map(function(n){return '<button class="pick" data-a="mtTo" data-n="'+n+'" aria-pressed="'+(to===n)+'">'+n+'</button>';}).join(''):'<p class="empty">مفيش غرف مشغولة</p>')+'</div></div>'+
+   (S.err?'<p class="err" role="alert">'+h(S.err)+'</p>':'')+
+   '<button class="btn b-main" data-a="mtDo"'+(to?'':' disabled style="opacity:.5"')+'>'+(to?'حوّل ترابيزة '+h(o.table||'')+' ('+money(tot)+') على غرفة '+to:'اختار الغرفة')+'</button></div>';}
+function mtDo(){var o=ordById(S.p.id);if(!o||!canMoveT(o))return;var to=S.p.to;
+  if(!to||room(to).status!=='occ'){S.err='اختار غرفة مشغولة';render();return;}
+  var L=tblOpenOf(o),now=Date.now(),stay=room(to).in||null,tb=o.table||'',tot=0,txt=[];
+  L.forEach(function(x){tot+=x.total||0;txt.push('#'+(x.no||''));ordUpd(x.id,{dest:'room',pay:'room',room:to,stayIn:stay,movedFrom:'T'+tb,movedAt:now,movedBy:S.uid});});
+  logEv('itemMove',to,{reason:'اتحوّل على الغرفة من ترابيزة '+tb+' · '+txt.join('، ')+' · '+money(tot)});
+  S.p.to='';go(S.p.back||'rest-orders');flash('ترابيزة '+tb+' ('+money(tot)+') اتحوّلت على غرفة '+to);}
 function mvBtn(o){return canMoveO(o)?'<button class="btn b-line" style="width:auto;min-height:36px;font-size:12px;padding:0 10px" data-a="go" data-v="mv-item" data-id="'+h(o.id)+'">↔ نقل لغرفة تانية</button>':'';}
 // ----- kitchen printer (network ESC/POS, e.g. Zywell ZY907 on the hotel network) -----
 // The phone that sends the order (Android app on the hotel Wi-Fi) prints the ticket straight to the printer: no computer.
@@ -3506,8 +3526,8 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,'mv-tbl':vMvTbl,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var NEED={'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],'mv-tbl':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':'rec',party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3522,9 +3542,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.12.1';
+var APP_VER='2026.12.12.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v111';
+var APP_LABEL='v112';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3584,7 +3604,7 @@ app.addEventListener('click',function(ev){
   var a=b.dataset.a,no=b.dataset.n,now=Date.now();
   if(GQ){ev.preventDefault();guestAct(a,b);return;}
   var me=meDoc();
-  if(a==='go'){var p={};if(no)p.no=no;if(b.dataset.g)p.g=b.dataset.g;if(b.dataset.v==='mv-item'){p.id=b.dataset.id;S.err='';}if(b.dataset.u)p.u=b.dataset.u;if(b.dataset.c)p.confirm=true;if(b.dataset.b)p.back=b.dataset.b;if(b.dataset.v==='hk')p.tab=S.lastTab||'assign';if(b.dataset.v==='daily')S.daily=null;if(b.dataset.v==='rec-rep')S.rrep=null;if(b.dataset.v==='eod')S.eod=null;if(b.dataset.v==='pay')S.pay=null;if(b.dataset.v==='adj-mgr'){S.adjL=null;S.err='';}if(b.dataset.v==='tr-rep')S.trR=null;if(b.dataset.v==='pay-all')S.payAll=S.payAll?{month:S.payAll.month}:null;if(b.dataset.v==='exp'&&b.dataset.tab)p.tab=b.dataset.tab;if(b.dataset.v==='adv'&&b.dataset.tab)p.tab=b.dataset.tab;if(b.dataset.v==='sales'&&b.dataset.tab==='tax'){var t0=today();S.sales={from:t0.slice(0,8)+'01',to:t0,tab:'tax'};}else if(b.dataset.v==='sales'&&S.view!=='sales'&&S.sales)S.sales.tab='sum';if(b.dataset.v==='exp-new'){S.expD=null;S.err='';}if(b.dataset.v==='errs')S.errsLoaded=false;if(b.dataset.v==='att-all'&&!b.dataset.u&&S.view!=='att-all')S.attAll=null;if(b.dataset.v==='rec-inv'){S.inv=null;S.prMsg=null;}if(b.dataset.v==='drv-rep'&&S.drvR)S.drvR.all=null;if(b.dataset.v==='rec-inq')S.err='';if(b.dataset.v==='rec-shift')S.shift=null;go(b.dataset.v,p);return;}
+  if(a==='go'){var p={};if(no)p.no=no;if(b.dataset.g)p.g=b.dataset.g;if(b.dataset.v==='mv-item'||b.dataset.v==='mv-tbl'){p.id=b.dataset.id;S.err='';}if(b.dataset.u)p.u=b.dataset.u;if(b.dataset.c)p.confirm=true;if(b.dataset.b)p.back=b.dataset.b;if(b.dataset.v==='hk')p.tab=S.lastTab||'assign';if(b.dataset.v==='daily')S.daily=null;if(b.dataset.v==='rec-rep')S.rrep=null;if(b.dataset.v==='eod')S.eod=null;if(b.dataset.v==='pay')S.pay=null;if(b.dataset.v==='adj-mgr'){S.adjL=null;S.err='';}if(b.dataset.v==='tr-rep')S.trR=null;if(b.dataset.v==='pay-all')S.payAll=S.payAll?{month:S.payAll.month}:null;if(b.dataset.v==='exp'&&b.dataset.tab)p.tab=b.dataset.tab;if(b.dataset.v==='adv'&&b.dataset.tab)p.tab=b.dataset.tab;if(b.dataset.v==='sales'&&b.dataset.tab==='tax'){var t0=today();S.sales={from:t0.slice(0,8)+'01',to:t0,tab:'tax'};}else if(b.dataset.v==='sales'&&S.view!=='sales'&&S.sales)S.sales.tab='sum';if(b.dataset.v==='exp-new'){S.expD=null;S.err='';}if(b.dataset.v==='errs')S.errsLoaded=false;if(b.dataset.v==='att-all'&&!b.dataset.u&&S.view!=='att-all')S.attAll=null;if(b.dataset.v==='rec-inv'){S.inv=null;S.prMsg=null;}if(b.dataset.v==='drv-rep'&&S.drvR)S.drvR.all=null;if(b.dataset.v==='rec-inq')S.err='';if(b.dataset.v==='rec-shift')S.shift=null;go(b.dataset.v,p);return;}
   if(a==='attNow'){S.attNoPerm=false;autoAtt(true);render();return;}
   if(a==='attIn'){if(attOpen()){render();return;}
     getPos(function(c){var r=inHotel(c),t=Date.now();
@@ -3792,6 +3812,8 @@ app.addEventListener('click',function(ev){
   if(a==='mvQ'){var mo=(S.bills.concat(S.orders)).filter(function(x){return x.id===S.p.id;})[0];if(!mo)return;var k=+b.dataset.k,mx=(mo.items[k]||{}).q||0;S.p.q=S.p.q||{};S.p.q[k]=Math.max(0,Math.min(mx,(S.p.q[k]||0)+(+b.dataset.d)));S.err='';render();return;}
   if(a==='mvAll'){var mo2=(S.bills.concat(S.orders)).filter(function(x){return x.id===S.p.id;})[0];if(!mo2)return;var all=(mo2.items||[]).every(function(i,k){return ((S.p.q||{})[k]||0)===i.q;});S.p.q={};if(!all)(mo2.items||[]).forEach(function(i,k){S.p.q[k]=i.q;});render();return;}
   if(a==='mvTo'){S.p.to=b.dataset.n;S.err='';render();return;}
+  if(a==='mtTo'){S.p.to=b.dataset.n;S.err='';render();return;}
+  if(a==='mtDo'){mtDo();return;}
   if(a==='mvDo'){mvDo();return;}
   if(a==='prSave'){if(!isAdminU())return;var ip=((document.getElementById('prip')||{}).value||'').trim(),ipr=((document.getElementById('pripr')||{}).value||'').trim();if((ip&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip))||(ipr&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(ipr))){flash('العنوان لازم يكون زي 192.168.1.100');return;}db.collection('geo').doc('printer').set({kit:ip,rec:ipr,rest:null,port:9100,at:Date.now(),by:S.uid},{merge:true}).then(function(){S.prMsg={ok:1,t:ip?'✓ العنوان اتحفظ · دوس «اطبع تجربة»':'الطباعة اتقفلت'};render();});return;}
   if(a==='prTest'){

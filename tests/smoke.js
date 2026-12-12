@@ -149,6 +149,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('.tmT[data-t="23"]'); await p.waitForTimeout(600);
   { const tb = await p.evaluate(() => Object.values(__DB.orders).filter(o => o.dest === 'table').map(o => o.table)); ok(tb.includes('23'), 'table order saved on table 23 ' + tb.join(',')); }
   ok(p.errs.length === 0, 'table order: no script errors ' + p.errs.join(' | '));
+  // 6a3. reception moves the unpaid table 23 onto a room
+  await p.click('[data-v="rest"]', { force: true }).catch(() => {}); await p.waitForTimeout(300);
+  await p.locator('[data-v="rest-orders"]').last().click({ force: true }); await p.waitForTimeout(400);
+  ok(await p.locator('[data-v="mv-tbl"]').count() >= 1, 'table order shows the move-to-room button');
+  await p.locator('[data-v="mv-tbl"]').first().click(); await p.waitForTimeout(400);
+  ok((await txt(p)).includes('حوّل ترابيزة 23'), 'move-to-room screen opens for table 23');
+  { const rn = await p.locator('[data-a="mtTo"]').first().getAttribute('data-n');
+    await p.locator('[data-a="mtTo"]').first().click(); await p.waitForTimeout(200);
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mvtbl.png' });
+    await p.click('[data-a="mtDo"]'); await p.waitForTimeout(700);
+    const L = await p.evaluate(() => Object.values(__DB.orders).filter(o => o.table === '23').map(o => o.dest + ':' + o.room + ':' + o.pay + ':' + o.movedFrom));
+    ok(L.length && L.every(x => x === 'room:' + rn + ':room:T23'), 'table 23 moved onto room ' + rn + ' (' + L.join(',') + ')');
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mvtbl2.png' }); }
+  ok(p.errs.length === 0, 'move table to room: no script errors ' + p.errs.join(' | '));
 
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');

@@ -88,8 +88,10 @@ service cloud.firestore {
             && (same('st') || request.resource.data.st == 'served'))
         // نقل وجبة أو صنف من حساب غرفة لغرفة تانية (قبل الدفع): الاستقبال ومدير الوردية ومدير المطعم
         || (hasRole(['rec', 'shiftm', 'restm']) && resource.data.paid != true
-            && onlyKeys(['items', 'total', 'room', 'stayIn', 'preArr', 'movedFrom', 'movedAt', 'movedBy'])
-            && request.resource.data.total is number && request.resource.data.total >= 0)
+            && onlyKeys(['items', 'total', 'room', 'stayIn', 'preArr', 'movedFrom', 'movedAt', 'movedBy', 'dest', 'pay'])
+            && request.resource.data.total is number && request.resource.data.total >= 0
+            // تحويل ترابيزة على غرفة: الطلب يبقى على الغرفة بس
+            && ((same('dest') && same('pay')) || (resource.data.dest == 'table' && request.resource.data.dest == 'room' && request.resource.data.pay == 'room')))
         // مدير المطعم: المطبخ والتقديم والإلغاء في أي وقت
         || (hasRole(['restm', 'shiftm'])
             && onlyKeys(['st', 'ackAt', 'ackBy', 'next', 'readyAt', 'servedAt', 'servedBy', 'cancelAt', 'cancelBy', 'paid']))
