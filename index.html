@@ -214,9 +214,20 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-
 input,textarea,select,[contenteditable],.money,.sel,pre,code{-webkit-user-select:text;user-select:text}
 button,.btn,.big,.pick,.ib,.room,.chip{transition:transform .09s ease,filter .09s ease}
 button:active,.btn:active,.big:active,.pick:active,.ib:active,.room:active,.chip:active{transform:scale(.96);filter:brightness(.94)}
-@keyframes vkIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
-@keyframes vkBack{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
-#app.vk-in{animation:vkIn .2s ease-out}#app.vk-back{animation:vkBack .2s ease-out}
+@keyframes vkIn{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:none}}
+@keyframes vkBack{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
+#app.vk-in{animation:vkIn .26s cubic-bezier(.2,.8,.2,1)}#app.vk-back{animation:vkBack .26s cubic-bezier(.2,.8,.2,1)}
+/* bottom tab bar, like WhatsApp / Instagram */
+body.has-tabs #app{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.vk-tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;background:var(--card,#fff);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.vk-tabs>div{display:flex;width:100%;max-width:520px}
+.vk-tab{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:6px 2px;border-radius:14px;color:var(--muted,#777);font-size:11.5px;font-weight:800;position:relative}
+.vk-tab svg{width:24px;height:24px}
+.vk-tab[aria-current="page"]{color:var(--accent,#8A4A14)}
+.vk-tab[aria-current="page"]::before{content:"";position:absolute;top:2px;width:44px;height:30px;border-radius:15px;background:currentColor;opacity:.13}
+.vk-tab b{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--alert,#C0281B);color:#fff;font-size:11px;line-height:18px;padding:0 4px}
+body.has-tabs .cartbar{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+body.has-tabs #verTag{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 .vk-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg)}
 .vk-splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
 .vk-splash i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand,#8A4A14);animation:vkSpin .8s linear infinite}
@@ -857,6 +868,19 @@ function vkAsk(o){return new Promise(function(res){
 });}
 function flash(msg,wa){S.toast={msg:msg,wa:wa||[]};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){S.toast=null;render();},wa&&wa.length?20000:3500);}
 function waFor(uids,text,label){return uids.map(function(u){return{label:(label||'ابعت واتساب لـ')+' '+wname(u),phone:S.staff[u]&&S.staff[u].phone,text:text};});}
+var VK_HOME_I='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
+var VK_TAB={rec:['الاستقبال','desk'],hk:['التنظيف','broom'],work:['شغلي','broom'],rest:['المطعم','food'],kit:['المطبخ','pot'],mnt:['الصيانة','wrench'],lnd:['المغسلة','wash'],exp:['الحسابات','cash'],rep:['التقارير','report'],drv:['السواقة','key']};
+function vkTabIcon(k){var i=ICON[k]||'';return i.replace(/width="\d+"/,'width="24"').replace(/height="\d+"/,'height="24"');}
+function vkTabs(){
+  if(GQ||!S.uid||!S.staffLoaded||!meDoc())return '';
+  var t=[],hv=homeOf();
+  if(hv==='home')t.push(['home','الرئيسية',VK_HOME_I]);
+  areas().forEach(function(a){if(t.length>=4||!VK_TAB[a]||a==='users')return;if(a==='lnd'&&areas().indexOf('hk')>=0)return;t.push([a,VK_TAB[a][0],vkTabIcon(VK_TAB[a][1])]);});
+  t.push(['pin','حسابي',vkTabIcon('user')]);
+  if(t.length<2)return '';
+  var v=S.view||hv,cur=function(k){if(k==='pin')return v==='pin'||v==='adv';if(k==='home')return v==='home';return v===k||v.indexOf(k+'-')===0;};
+  return '<nav class="vk-tabs" aria-label="الأقسام"><div>'+t.map(function(x){var n=x[0]==='home'||x[0]==='pin'?0:(typeof urg==='function'?urg(x[0]):0)||0;
+    return '<button class="vk-tab" data-a="go" data-v="'+x[0]+'"'+(cur(x[0])?' aria-current="page"':'')+'>'+x[2]+'<span>'+x[1]+'</span>'+(n?'<b>'+n+'</b>':'')+'</button>';}).join('')+'</div></nav>';}
 var vkHist=[];
 function go(view,p){var back=vkHist.length>1&&vkHist[vkHist.length-2]===view;if(back)vkHist.pop();else if(vkHist[vkHist.length-1]!==view)vkHist.push(view);if(vkHist.length>30)vkHist.shift();
   var changed=S.view!==view;S.view=view;S.p=p||{};S.err='';render();window.scrollTo(0,0);
@@ -3550,9 +3574,9 @@ var NEED={'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
-  if(!S.ready)return function(){return '<p class="hint" style="padding-top:40px">بيحمّل…</p>';};
+  if(!S.ready)return function(){return '<div class="vk-splash"><img src="icon-192.png" alt="Villa Khufu"><i></i></div>';};
   if(!S.uid)return S.setup===false?vSetup:vLogin;
-  if(!S.staffLoaded)return function(){return '<p class="hint" style="padding-top:40px">بيحمّل…</p>';};
+  if(!S.staffLoaded)return function(){return '<div class="vk-splash"><img src="icon-192.png" alt="Villa Khufu"><i></i></div>';};
   if(!meDoc())return vBlocked;
   var a=areas();
   if(S.openReq){var ot=openTarget(S.openReq);S.openReq=null;if(ot){S.view=ot.v;S.p=ot.p||{};if(ot.chat)setTimeout(function(){openChat(ot.chat);},0);window.scrollTo(0,0);}}
@@ -3561,9 +3585,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.13.2';
+var APP_VER='2026.12.13.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v114';
+var APP_LABEL='v115';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3609,6 +3633,7 @@ function render(){
   var keep={},fid=document.activeElement&&document.activeElement.id;
   var html=current()();
   if(S.picBig&&!GQ)html+='<div data-a="picClose" role="dialog" aria-label="صورة العطل" style="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:10px"><img src="'+S.picBig+'" alt="صورة العطل" style="max-width:100%;max-height:100%;border-radius:8px"><button class="btn b-line" data-a="picClose" style="position:fixed;top:14px;left:14px;width:auto;padding:0 16px;background:#fff;color:#000">✕ اقفل</button></div>';
+  var tb=vkTabs();try{document.body.classList.toggle('has-tabs',!!tb);var tw=document.getElementById('vkTabsW');if(!tw){tw=document.createElement('div');tw.id='vkTabsW';document.body.appendChild(tw);tw.addEventListener('click',function(e){var x=e.target.closest('[data-v]');if(x){try{if(navigator.vibrate)navigator.vibrate(8);}catch(q){}go(x.dataset.v);}});}if(tw.innerHTML!==tb)tw.innerHTML=tb;}catch(e){}
   if(html===lastHtml&&app.firstChild)return;
   lastHtml=html;
   app.querySelectorAll('input,textarea,select').forEach(function(el){if(el.id&&el.type!=='file')keep[el.id]=el.type==='checkbox'?el.checked:el.value;});
