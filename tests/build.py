@@ -10,6 +10,7 @@ pages = {
   'rec.html': ('r1', ''),
   'driver.html': ('d9', "__DB.staff.d9={name:'ياسر',username:'yasser',role:'drv',drv:'ياسر',active:true};var _t=new Date();_t.setDate(_t.getDate()+1);var _T=_t.getFullYear()+'-'+String(_t.getMonth()+1).padStart(2,'0')+'-'+String(_t.getDate()).padStart(2,'0');__DB.orders=Object.assign(__DB.orders||{},{td1:{d:_T,at:Date.now(),by:'r1',kind:'tour',room:'102',preArr:true,stayIn:_T,items:[],total:25,st:'served',paid:false,tour:{tr:1,car:'sedan',driver:'ياسر',date:_T,time:'03:30',pax:2,from:'Airport',to:'Hotel',phone:'+44 7700 900123',flight:'MS 778'}},td2:{d:_T,at:Date.now(),by:'r1',kind:'tour',room:'104',items:[],total:25,st:'served',paid:false,tour:{tr:1,car:'sedan',driver:'سعيد عزت',date:_T,time:'05:00',pax:2}}});"),
   'guest.html': ('', ''),
+  'restm.html': ('m7', "__DB.staff.m7={name:'المتر',username:'maitre',role:'restm',active:true};"),
   'kitchen.html': ('u1', "__DB.geo=Object.assign(__DB.geo||{},{printer:{kit:'192.168.1.100'}});__DB.orders=Object.assign(__DB.orders||{},{ko1:{d:new Date().toISOString().slice(0,10),at:Date.now()-60000,by:'r1',dest:'table',table:'5',items:[{n:'Koshari',p:5,q:2}],total:12.77,st:'new',no:3,pay:'cash',paid:true}});__DB.prt={ko1:{st:'fail',at:Date.now()-50000,by:'r1',no:3,err:'x'}};"),
 }
 for f, (uid, extra) in pages.items():

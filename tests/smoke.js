@@ -164,6 +164,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mvtbl2.png' }); }
   ok(p.errs.length === 0, 'move table to room: no script errors ' + p.errs.join(' | '));
 
+  // 6a2b. restaurant manager (maître) finds the advance request on his home
+  p = await page('restm.html');
+  ok(await p.locator('.big[data-v="adv"]').count() === 1, 'restaurant manager home shows the advance tile');
+  await p.click('.big[data-v="adv"]'); await p.waitForTimeout(400);
+  ok(await p.locator('#advamt').count() === 1, 'restaurant manager can request an advance for himself');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/restm-adv.png' });
+  ok(p.errs.length === 0, 'restm advance: no script errors ' + p.errs.join(' | '));
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');
   t = await txt(p);
