@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* guest page (?guest) is English, left-to-right, from the very first paint */try{if(/(^|[?&])guest(=|&|$)/.test(location.search)){document.documentElement.lang='en';document.documentElement.dir='ltr';document.title='Villa Khufu · Guest services';}}catch(e){}</script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Villa Khufu Operations</title>
 <meta name="theme-color" content="#8A4A14">
 <link rel="manifest" href="manifest.webmanifest">
@@ -208,7 +208,20 @@ textarea.inp{padding:12px 14px;min-height:84px;resize:none}
 @keyframes flash{0%,100%{background:var(--alert);color:#FFFFFF}50%{background:var(--warn-bg);color:var(--warn)}}
 .pulse{animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
-@media (prefers-reduced-motion:reduce){.pulse{animation:none}.flash{animation-duration:2s}}
+/* app feel: no browser bounce, no blue tap flash, no text selection on buttons, press feedback, page slide */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+input,textarea,select,[contenteditable],.money,.sel,pre,code{-webkit-user-select:text;user-select:text}
+button,.btn,.big,.pick,.ib,.room,.chip{transition:transform .09s ease,filter .09s ease}
+button:active,.btn:active,.big:active,.pick:active,.ib:active,.room:active,.chip:active{transform:scale(.96);filter:brightness(.94)}
+@keyframes vkIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes vkBack{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+#app.vk-in{animation:vkIn .2s ease-out}#app.vk-back{animation:vkBack .2s ease-out}
+.vk-splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg)}
+.vk-splash img{width:96px;height:96px;border-radius:24px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.vk-splash i{width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand,#8A4A14);animation:vkSpin .8s linear infinite}
+@keyframes vkSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}.flash{animation-duration:2s}#app.vk-in,#app.vk-back{animation:none}button:active,.btn:active,.big:active,.pick:active,.ib:active,.room:active,.chip:active{transform:none}}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .hint{font-size:12px;color:var(--muted);text-align:center;margin:0}
 .top h1{white-space:nowrap}
@@ -239,7 +252,7 @@ textarea.inp{padding:12px 14px;min-height:84px;resize:none}
 </head>
 <body>
 <div id="verTag" aria-hidden="true"></div><button id="verNew" type="button"></button><div id="netBar" role="status"></div>
-<div id="app" dir="rtl"><p class="hint" style="padding-top:40px">بيحمّل…</p></div>
+<div id="app" dir="rtl"><div class="vk-splash"><img src="icon-192.png" alt="Villa Khufu"><i></i></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -844,7 +857,12 @@ function vkAsk(o){return new Promise(function(res){
 });}
 function flash(msg,wa){S.toast={msg:msg,wa:wa||[]};render();clearTimeout(toastTimer);toastTimer=setTimeout(function(){S.toast=null;render();},wa&&wa.length?20000:3500);}
 function waFor(uids,text,label){return uids.map(function(u){return{label:(label||'ابعت واتساب لـ')+' '+wname(u),phone:S.staff[u]&&S.staff[u].phone,text:text};});}
-function go(view,p){S.view=view;S.p=p||{};S.err='';render();window.scrollTo(0,0);}
+var vkHist=[];
+function go(view,p){var back=vkHist.length>1&&vkHist[vkHist.length-2]===view;if(back)vkHist.pop();else if(vkHist[vkHist.length-1]!==view)vkHist.push(view);if(vkHist.length>30)vkHist.shift();
+  var changed=S.view!==view;S.view=view;S.p=p||{};S.err='';render();window.scrollTo(0,0);
+  if(changed&&app){app.classList.remove('vk-in','vk-back');void app.offsetWidth;app.classList.add(back?'vk-back':'vk-in');}}
+// a tiny buzz on Android when a button is pressed, like a real app
+document.addEventListener('click',function(e){try{if(navigator.vibrate&&e.target.closest&&e.target.closest('button,.big,.pick'))navigator.vibrate(8);}catch(x){}},true);
 
 // ---------- screens ----------
 function top(title,sub,backTo,extra){
@@ -3543,9 +3561,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.13.1';
+var APP_VER='2026.12.13.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v113';
+var APP_LABEL='v114';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
