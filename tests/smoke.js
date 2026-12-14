@@ -171,6 +171,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.locator('#advamt').count() === 1, 'restaurant manager can request an advance for himself');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/restm-adv.png' });
   ok(p.errs.length === 0, 'restm advance: no script errors ' + p.errs.join(' | '));
+  // 6a2c. housekeeping manager: tabs at the bottom, tools under the list, lost & found, team attendance
+  p = await page('hkm.html');
+  ok(await p.locator('#vkTabsW [data-t="review"]').count() === 1 && await p.locator('#vkTabsW [data-v="lnd"]').count() === 1, 'housekeeping manager has assign/review/arrivals/laundry tabs at the bottom');
+  await p.click('#vkTabsW [data-t="review"]'); await p.waitForTimeout(300);
+  ok(await p.locator('[role="tab"][data-t="review"][aria-selected="true"]').count() === 1, 'bottom tab opens the review list');
+  await p.click('#vkTabsW [data-t="assign"]'); await p.waitForTimeout(300);
+  ok((await txt(p)).includes('أدوات التنظيف'), 'housekeeping tools sit under the assign list');
+  await p.click('[data-v="rec-lost"]'); await p.waitForTimeout(400);
+  await p.fill('#lostDesc', 'شاحن أبيض'); await p.click('[data-a="lostNew"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => Object.values(__DB.lost || {}).some(x => x.desc === 'شاحن أبيض' && x.by === 'm8')), 'housekeeping manager records a found item');
+  await p.click('[aria-label="رجوع"]'); await p.waitForTimeout(300);
+  await p.click('[data-v="att-all"]'); await p.waitForTimeout(600);
+  ok((await txt(p)).includes('حضور فريق التنظيف'), 'housekeeping manager sees her team attendance for the month');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/hkm.png' });
+  ok(p.errs.length === 0, 'housekeeping manager: no script errors ' + p.errs.join(' | '));
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');
   t = await txt(p);
