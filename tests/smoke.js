@@ -395,7 +395,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // 6w. tours sold report
   p = await page('admin.html');
-  await p.evaluate(() => { const d = new Date().toISOString().slice(0, 10); firebase.firestore().collection('orders').doc('to1').set({ kind: 'tour', d: d, at: Date.now(), by: 'u1', room: '104', tour: { id: 1, n: 'Pyramids', ar: 'الأهرامات', pax: 3, date: d, time: '08:00', pkg: 'Full' }, items: [], total: 90, st: 'served', paid: false }); });
+  await p.evaluate(() => { const n0 = new Date(), d = n0.getFullYear() + '-' + String(n0.getMonth() + 1).padStart(2, '0') + '-' + String(n0.getDate()).padStart(2, '0'); firebase.firestore().collection('orders').doc('to1').set({ kind: 'tour', d: d, at: Date.now(), by: 'u1', room: '104', tour: { id: 1, n: 'Pyramids', ar: 'الأهرامات', pax: 3, date: d, time: '08:00', pkg: 'Full' }, items: [], total: 90, st: 'served', paid: false }); });
   await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'tours-rep'; x.id = 'gtr2'; document.getElementById('app').appendChild(x); });
   await p.evaluate(() => document.getElementById('gtr2').click()); await p.waitForTimeout(800);
   t = await txt(p); ok(t.includes('تقرير الرحلات') && t.includes('$90') && t.includes('3 فرد') && !t.includes('مشوار'), 'tours report lists today\'s sold tours (not transfers)');
