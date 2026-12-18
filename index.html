@@ -2505,7 +2505,8 @@ function vEod(){
 // ---------- guest statement (English, printable) ----------
 function loadInv(no){
   var r=room(no);S.inv={no:no,loading:true};render();
-  Promise.all([db.collection('orders').where('room','==',no).get(),db.collection('laundry').where('room','==',no).get(),db.collection('rpay').where('room','==',no).get().catch(function(){return {forEach:function(){}};})]).then(function(R){
+  var qO=db.collection('orders').where('room','==',no),qL=db.collection('laundry').where('room','==',no);if(r.in){qO=qO.where('stayIn','==',r.in);qL=qL.where('stayIn','==',r.in);}
+  Promise.all([qO.get(),qL.get(),db.collection('rpay').where('room','==',no).get().catch(function(){return {forEach:function(){}};})]).then(function(R){
     var it=[],stay=r.in||null;
     R[0].forEach(function(d){var o=d.data();if(o.st==='cancel'||o.void||(o.stayIn||null)!==stay)return;
       var desc=o.kind==='plan'?((o.items&&o.items[0]&&o.items[0].n)||'Meal plan upgrade'):o.kind==='tour'?((o.tour&&o.tour.n)||'Tour')+' · '+((o.tour&&o.tour.pax)||1)+' pax'+(o.tour&&o.tour.date?' · '+fmtEn(o.tour.date):''):(o.items||[]).map(function(i){return i.q+'× '+i.n+(i.inc?' (incl.)':'');}).join(', ');
@@ -3345,7 +3346,7 @@ function loadShift(){
   if(!db)return;S.shift={loading:true};render();
   db.collection('shift').orderBy('at','desc').limit(1).get().then(function(sn){var last=null;sn.forEach(function(d){last=d.data();});
     var since=last?last.at:Date.now()-8*3600000;
-    return db.collection('log').where('type','==','paid').get().then(function(ls){var paid=[];ls.forEach(function(d){var e=d.data();if(e.at>=since)paid.push(e);});
+    return db.collection('log').where('d','>=',iso(new Date(since))).get().then(function(ls){var paid=[];ls.forEach(function(d){var e=d.data();if(e.type==='paid'&&e.at>=since)paid.push(e);});
       S.shift={loading:false,last:last,since:since,paid:paid};render();});
   }).catch(function(e){S.shift={loading:false,err:e&&e.code==='permission-denied'?'تسليم الوردية محتاج تحديث في السيستم · بلّغ المدير':'ما قدرتش أحمّل، جرّب تاني'};render();});
 }
@@ -3609,9 +3610,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.18.1';
+var APP_VER='2026.12.18.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v117';
+var APP_LABEL='v118';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3634,7 +3635,9 @@ window.addEventListener('online',function(){NET.off=false;netShow();});
   function verNewer(a,b){a=a.split('.').map(Number);b=b.split('.').map(Number);for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y;}return false;}
   function check(){
     if(guest||Date.now()-last<60000||!window.fetch)return;last=Date.now();
-    fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+    // a tiny version file (a few bytes) instead of the whole 700 KB page every few minutes: saves the staff's mobile data
+    fetch('version.json?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){return j&&j.v?"APP_VER='"+j.v+"' APP_LABEL='"+(j.label||'')+"' APP_NAME='"+String(j.name||'').replace(/'/g,'')+"'":fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});})
+     .catch(function(){return fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});}).then(function(t){
       var m=/APP_VER='([0-9.]+)'/.exec(t||''),n=/APP_NAME='([^']*)'/.exec(t||''),lb=/APP_LABEL='([^']*)'/.exec(t||'');
       // the reception laptop's print program has no one to press the button: it reloads by itself
       if(m&&verNewer(m[1],APP_VER)&&(function(){try{return window.VKApp&&VKApp.version&&VKApp.version()==='laptop';}catch(e){return false;}})()){location.replace(location.pathname+'?u='+Date.now());return;}
@@ -4357,34 +4360,45 @@ function listenPrep(){
   prepUnsubs.forEach(function(u){try{u();}catch(e){}});prepUnsubs=[];S.prep={};S.prepDay=today();
   [today(),tomorrow()].forEach(function(d){prepUnsubs.push(db.collection('prep').doc(d).onSnapshot(function(sn){S.prep[d]=sn.exists?sn.data():{};render();applyPre();},function(){}));});
 }
-function stopListening(){prepUnsubs.forEach(function(u){try{u();}catch(e){}});prepUnsubs=[];unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];S.staff={};S.rooms={};S.maint=[];S.orders=[];S.bills=[];S.laundry=[];S.lbills=[];S.aio=[];S.lost=[];S.greq=[];S.chats=[];S.staffLoaded=false;}
+function stopListening(){S.lr=null;roleUnsubs.forEach(function(u){try{u();}catch(e){}});roleUnsubs=[];prepUnsubs.forEach(function(u){try{u();}catch(e){}});prepUnsubs=[];unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];S.staff={};S.rooms={};S.maint=[];S.orders=[];S.bills=[];S.laundry=[];S.lbills=[];S.aio=[];S.lost=[];S.greq=[];S.chats=[];S.staffLoaded=false;}
+// light jobs (housekeeping worker, maintenance, driver, laundry, steward) never look at restaurant orders, bills, guest chats or print tickets:
+// not listening to those saves thousands of free-plan reads a day
+function needData(k){var r=myRole()||'';var light=['hk','mnt','drv','lnd','stew'].indexOf(r)>=0;
+  if(k==='laundry')return r!=='mnt'&&r!=='drv'&&r!=='stew';
+  if(k==='prt')return ['admin','shiftm','rec','rest','restm','kit'].indexOf(r)>=0;
+  if(k==='clean')return ['admin','shiftm','rec','hkm','hks'].indexOf(r)>=0;
+  return !light;}
+var roleUnsubs=[];
+// listeners that depend on the job: (re)started once we know who is signed in, and again if the job changes
+function listenRole(){roleUnsubs.forEach(function(u){try{u();}catch(e){}});roleUnsubs=[];
+  S.prt={};if(needData('prt'))roleUnsubs.push(db.collection('prt').where('at','>=',Date.now()-36*3600000).onSnapshot(function(sn){var m={};sn.forEach(function(d){m[d.id]=d.data();});S.prt=m;render();},function(){}));
+  if(needData('orders'))roleUnsubs.push(db.collection('orders').where('at','>=',Date.now()-36*3600000).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.orders=l;render();if(urgentForMe()>before)ring();},function(){}));
+  if(needData('orders'))roleUnsubs.push(db.collection('orders').where('paid','==',false).onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.bills=l;render();},function(){}));
+  if(needData('chats'))roleUnsubs.push(db.collection('chats').where('open','==',true).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.chats=l;render();if(urgentForMe()>before)ring();},function(){}));
+  if(needData('greq'))roleUnsubs.push(db.collection('greq').where('st','==','new').onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cleanApply(l.filter(function(g){return g.type==='clean';}));S.greq=l.filter(function(g){return g.type!=='clean'&&g.type!=='survey';});render();if(urgentForMe()>before)ring();},function(){}));
+  if(needData('clean'))roleUnsubs.push(db.collection('greq').where('type','==','clean').where('st','==','new').onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cleanApply(l);},function(){}));
+  if(needData('laundry'))roleUnsubs.push(db.collection('laundry').where('st','in',['new','wash','ready']).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.laundry=l;render();if(urgentForMe()>before)ring();},function(){}));
+  if(needData('orders'))roleUnsubs.push(db.collection('laundry').where('paid','==',false).onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.lbills=l;render();},function(){}));
+}
 function listen(){
   stopListening();
   attTodayUn=null;S.attToday=null;expUn=null;S.exp=null;
   S.availOn=false;availListen();
   unsubs.push(db.collection('geo').doc('companies').onSnapshot(function(sn){S.cos=sn.exists?(sn.data().list||[]):DEFAULT_COS.slice();render();},function(){}));
   unsubs.push(db.collection('geo').doc('printer').onSnapshot(function(sn){S.printer=sn.exists?sn.data():null;},function(){}));
-  S.prt={};unsubs.push(db.collection('prt').where('at','>=',Date.now()-36*3600000).onSnapshot(function(sn){var m={};sn.forEach(function(d){m[d.id]=d.data();});S.prt=m;render();},function(){}));
   unsubs.push(db.collection('geo').doc('hotel').onSnapshot(function(sn){var had=S.geo&&S.geo.lat!=null;S.geo=sn.exists?sn.data():null;render();if(!had)autoAtt(true);},function(){}));
   attMineListen();
-  unsubs.push(db.collection('staff').onSnapshot(function(snap){var o={};snap.forEach(function(d){o[d.id]=d.data();});S.staff=o;S.staffLoaded=true;render();},function(){S.staffLoaded=true;render();}));
+  unsubs.push(db.collection('staff').onSnapshot(function(snap){var o={};snap.forEach(function(d){o[d.id]=d.data();});S.staff=o;S.staffLoaded=true;var lr=myRole();if(lr&&lr!==S.lr){S.lr=lr;listenRole();}render();},function(){S.staffLoaded=true;render();}));
   unsubs.push(db.collection('rooms').onSnapshot({includeMetadataChanges:true},function(snap){netPend(snap.metadata.hasPendingWrites);if(snap.metadata.hasPendingWrites===S.lastPend&&S.roomsOnce&&!snap.docChanges().length)return;S.lastPend=snap.metadata.hasPendingWrites;S.roomsOnce=true;var o={},before=urgentForMe();snap.forEach(function(d){o[d.id]=d.data();});S.rooms=o;render();if(urgentForMe()>before)ring();applyPre();},function(){}));
   unsubs.push(db.collection('maint').where('open','==',true).onSnapshot(function(snap){var before=urgentForMe(),l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.maint=l.sort(function(a,b){return b.at-a.at;});render();if(urgentForMe()>before)ring();},function(){}));
   // restaurant orders of the last 36 hours, and every room bill that isn't paid yet
-  unsubs.push(db.collection('orders').where('at','>=',Date.now()-36*3600000).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.orders=l;render();if(urgentForMe()>before)ring();},function(){}));
-  unsubs.push(db.collection('orders').where('paid','==',false).onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.bills=l;render();},function(){}));
   rpUn=null;S.rpays=[];
   listenPrep();
   // open guest chats
-  unsubs.push(db.collection('chats').where('open','==',true).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.chats=l;render();if(urgentForMe()>before)ring();},function(){}));
   // guest requests from the QR page (reception and the manager can read them)
-  unsubs.push(db.collection('greq').where('st','==','new').onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cleanApply(l.filter(function(g){return g.type==='clean';}));S.greq=l.filter(function(g){return g.type!=='clean'&&g.type!=='survey';});render();if(urgentForMe()>before)ring();},function(){}));
   // guest cleaning requests: housekeeping managers can read these too
-  unsubs.push(db.collection('greq').where('type','==','clean').where('st','==','new').onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cleanApply(l);},function(){}));
   unsubs.push(db.collection('lost').where('st','==','held').onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.lost=l;render();},function(){}));
   // laundry still in the laundry room, and every laundry bill that isn't paid yet
-  unsubs.push(db.collection('laundry').where('st','in',['new','wash','ready']).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.laundry=l;render();if(urgentForMe()>before)ring();},function(){}));
-  unsubs.push(db.collection('laundry').where('paid','==',false).onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.lbills=l;render();},function(){}));
 }
 if(!configured){render();return;}
 fb=firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();

@@ -579,6 +579,42 @@ async function writeStatus(ctx, data) {
   } catch (_) {} finally { if (page) await page.close().catch(() => {}); }
 }
 
+// once a night (after 23:00 Cairo): if any staff phone hit an app error in the last 24 hours, send Fawzy one message in the app with the list
+async function nightlyErrors(ctx) {
+  if (DRY) return;
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).format(new Date()));
+  if (h < 23) return;
+  let page;
+  try {
+    page = await ctx.newPage();
+    await page.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await appSignIn(page);
+    const r = await page.evaluate(async ({ TODAY }) => {
+      const db = firebase.firestore(); const me = firebase.auth().currentUser.uid;
+      const pref = db.collection('prep').doc(TODAY);
+      const pd = await pref.get();
+      if (pd.exists && pd.data().errRepD === TODAY) return { skip: 1 };
+      const since = Date.now() - 24 * 3600000;
+      const L = []; (await db.collection('errs').where('at', '>=', since).get()).forEach((d) => L.push(d.data()));
+      await pref.set({ errRepD: TODAY, errRepN: L.length }, { merge: true });
+      if (!L.length) return { n: 0 };
+      const staff = {}; (await db.collection('staff').get()).forEach((d) => { staff[d.id] = d.data(); });
+      const boss = Object.keys(staff).find((u) => staff[u].username === 'fawzy') || Object.keys(staff).find((u) => staff[u].role === 'admin') || me;
+      const G = {};
+      L.forEach((e) => { const k = String(e.msg || '?').slice(0, 90); const g = G[k] = G[k] || { n: 0, who: new Set(), views: new Set(), v: e.v || '' }; g.n++; if (staff[e.uid]) g.who.add(staff[e.uid].name); if (e.view) g.views.add(e.view); });
+      const lines = Object.keys(G).sort((a, b) => G[b].n - G[a].n).slice(0, 8).map((k) => { const g = G[k]; return '• ' + g.n + ' مرة · ' + [...g.who].slice(0, 3).join('، ') + (g.views.size ? ' · شاشة ' + [...g.views].slice(0, 2).join('، ') : '') + '\n  ' + k; });
+      const text = ('🛠️ تقرير أخطاء الأبلكيشن · آخر 24 ساعة\n' + L.length + ' خطأ عند الموظفين:\n\n' + lines.join('\n') + '\n\nابعت الرسالة دي لـ Claude يصلّحها.').slice(0, 1990);
+      const ref = await db.collection('msgs').add({ to: boss, from: me, by: me, text, d: TODAY, at: Date.now(), read: false });
+      return { n: L.length, id: ref.id };
+    }, { TODAY: todayCairo() });
+    if (r && r.id) {
+      log('تقرير الأخطاء الليلي اتبعت (' + r.n + ' خطأ)');
+      try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'msg', id: r.id }) }); } catch (_) {}
+    } else if (r && r.n === 0) log('تقرير الأخطاء الليلي: مفيش أخطاء النهارده');
+  } catch (e) { log('تنبيه: تقرير الأخطاء الليلي ما اتبعتش (' + String((e && e.message) || e).split('\n')[0] + ')'); }
+  finally { if (page) await page.close().catch(() => {}); }
+}
+
 async function runOnce() {
   let ctx;
   try {
@@ -609,6 +645,7 @@ async function runOnce() {
         try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'co', id: String(no) }) }); } catch (_) {}
       }
     }
+    await nightlyErrors(ctx);
     await saveState(ctx);
   } finally {
     if (ctx) await ctx.close().catch(() => {});

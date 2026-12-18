@@ -1,6 +1,7 @@
 // Villa Khufu service worker: makes the app installable and opens fast.
-// Network first for the page, so every upload on GitHub reaches staff right away.
-const CACHE = 'vk-shell-v10';
+// Opening the app shows the saved page at once and fetches the newest one in the background;
+// the app checks version.json and reloads itself with ?u=… (always from the network) when a new version is out.
+const CACHE = 'vk-shell-v11';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'vk-lib-v1').map(k => caches.delete(k))))); self.clients.claim(); });
@@ -12,6 +13,12 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase data and other sites go straight to the network
+  // opening the app (no ?u=): the saved page right away, and the newest one saved for next time
+  if (e.request.mode === 'navigate' && !u.searchParams.has('u') && /\/(index\.html)?$/.test(u.pathname)) {
+    const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put('index.html', c)); } return r; });
+    e.respondWith(caches.match('index.html').then(hit => { if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net.catch(() => Response.error()); }));
+    return;
+  }
   // always ask GitHub if the page changed (no 10-minute browser cache), so a new version shows up right away
   // always the newest page from GitHub; the saved copy only when there is no internet at all
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r && r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); } return r; })

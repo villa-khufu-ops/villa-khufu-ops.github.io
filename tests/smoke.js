@@ -6,6 +6,9 @@ const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComp
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }); r.end(d); }); });
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
+  { const fs = require('fs'), path = require('path'); const root = path.join(__dirname, '..');
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); const vj = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
+    ok(vj.v === /APP_VER='([^']+)'/.exec(html)[1] && vj.label === /APP_LABEL='([^']+)'/.exec(html)[1], 'version.json matches the app version (phones use it to find updates)'); }
   await new Promise(r => srv.listen(8799, r));
   const b = await chromium.launch();
   const page = async (f, q = '') => { const p = await b.newPage({ viewport: { width: 420, height: 1200 } }); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
@@ -188,6 +191,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(p.errs.length === 0, 'housekeeping manager: no script errors ' + p.errs.join(' | '));
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');
+  await p.waitForTimeout(500);
+  { const ls = await p.evaluate(() => (window.__L || []).map(l => l.name + ':' + JSON.stringify(l.filt || [])));
+    ok(!ls.some(x => x.startsWith('chats:') || x.startsWith('prt:') || (x.startsWith('orders:') && x.includes('paid'))), 'a driver phone does not listen to bills, guest chats or print tickets (saves free reads)'); }
   t = await txt(p);
   ok(t.includes('انتقالاتي') && t.includes('MS 778') && t.includes('7700 900123') && t.includes('بكرة'), 'driver page shows his transfer with phone and flight');
   ok(/الأحد|الاتنين|التلات|الأربع|الخميس|الجمعة|السبت/.test(t), 'driver page shows the weekday');
