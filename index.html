@@ -2279,7 +2279,11 @@ function advDueListen(){
   unsubs.push(function(){if(advDueUn){try{advDueUn();}catch(e){}advDueUn=null;}});
 }
 function advDueList(){if(advMgr()){advListen();return S.adv?S.adv.filter(function(x){return x.st==='ok'&&x.cash==='due';}):null;}advDueListen();return S.advDue;}
-function advCashTxt(x){return x.st!=='ok'?'':x.cash==='paid'?'💵 اتصرفت'+(x.paidBy?' · '+h(wname(x.paidBy)):'')+(x.paidAt?' · '+fmt(iso(new Date(x.paidAt)))+' '+hm(x.paidAt):''):x.cash==='due'?'⏳ مستنية الصرف من الاستقبال':'';}
+function advWhen(t){return t?' · '+fmt(iso(new Date(t)))+' '+hm(t):'';}
+function advCashTxt(x){if(x.st==='cancel')return '🚫 اتلغت'+(x.cancelBy?' · لغاها '+h(wname(x.cancelBy)):'')+advWhen(x.cancelAt)+(x.cash==='paid'?' · كانت اتصرفت':'');
+  if(x.st==='rej')return x.rejBy?'رفضها '+h(wname(x.rejBy))+advWhen(x.rejAt):'';
+  var ok=x.okBy?'✓ وافق '+h(wname(x.okBy))+advWhen(x.okAt)+'<br>':'';
+  return x.st!=='ok'?'':ok+x.cash==='paid'?'💵 اتصرفت'+(x.paidBy?' · '+h(wname(x.paidBy)):'')+(x.paidAt?' · '+fmt(iso(new Date(x.paidAt)))+' '+hm(x.paidAt):''):x.cash==='due'?'⏳ مستنية الصرف من الاستقبال':'';}
 function vAdvPay(){
   var head=top('💵 سلف للصرف','السلف اللي اتوافق عليها · اصرفها من الخزنة','home')+'<div class="stack">'+toastHtml();
   if(!advCash())return head+'<p class="empty">الصفحة دي للاستقبال</p></div>';
@@ -2351,7 +2355,7 @@ function vAdv(){
 }
 function advXls(){var F=advF(),L=advRange(F),E=advByEmp(L),month=F.from+' - '+F.to+(F.uid?' - '+wname(F.uid):'');loadXLSX().then(function(X){var wb=X.utils.book_new();
   var s1=[['تقرير السلف',month],[],['الموظف','عدد السلف','المبلغ (جنيه)']].concat(E.map(function(r){return [wname(r.uid),r.n,r.amt];})).concat([[],['الإجمالي',L.length,L.reduce(function(s,x){return s+x.amt;},0)]]);
-  var s2=[['التاريخ','الموظف','المبلغ (جنيه)','السبب','النوع','وافق','الصرف']].concat(L.map(function(x){return [x.d,wname(x.uid),x.amt,x.why,x.src,wname(x.by)||'',x.cash==='paid'?'اتصرفت':x.cash==='due'?'لسه':''];}));
+  var s2=[['التاريخ','الموظف','المبلغ (جنيه)','السبب','النوع','وافق','الصرف','اتلغت؟ مين لغاها']].concat(L.map(function(x){return [x.d,wname(x.uid),x.amt,x.why,x.src,wname(x.by)||'',x.cash==='paid'?'اتصرفت':x.cash==='due'?'لسه':'',x.st==='cancel'?'اتلغت · '+(wname(x.cancelBy)||'')+(x.cancelAt?' · '+fmt(iso(new Date(x.cancelAt)))+' '+hm(x.cancelAt):''):''];}));
   [[s1,'الملخص'],[s2,'التفاصيل']].forEach(function(z){var ws=X.utils.aoa_to_sheet(z[0]);ws['!cols']=[{wch:20},{wch:18},{wch:16},{wch:30},{wch:12},{wch:16}];X.utils.book_append_sheet(wb,ws,z[1]);});
   X.writeFile(wb,'السلف-'+F.from+'-'+F.to+(F.uid?'-'+wname(F.uid):'')+'.xlsx');}).catch(function(){flash('ما قدرتش أعمل ملف الإكسل، اتأكد من النت');});}
 function loadPay(uid,month){
@@ -3605,9 +3609,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.14.1';
+var APP_VER='2026.12.18.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v116';
+var APP_LABEL='v117';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------

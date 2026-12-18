@@ -306,6 +306,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-a="advCx"]'); await p.waitForTimeout(400);
   av = await p.evaluate(() => __DB.advreq.av1);
   ok(av.st === 'cancel' && av.cash === 'void' && av.cancelBy === 'u1', 'manager cancels an approved advance (reception no longer sees it)');
+  t = await txt(p); ok(t.includes('🚫 اتلغت') && t.includes('لغاها'), 'a cancelled advance shows who cancelled it and when');
   await p.click('[data-a="go"][data-v="adv"][data-tab="rep"]'); await p.waitForTimeout(400);
   t = await txt(p); ok(t.includes('كل الموظفين') && t.includes('من') && t.includes('لحد') && t.includes('مفيش سلف في الفترة دي'), 'advance report has employee + from/to filters and skips cancelled');
   ok(p.errs.length === 0, 'advances (manager): no script errors ' + p.errs.join(' | '));
