@@ -472,7 +472,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.evaluate(() => { const n = Date.now(); __DB.orders.hb1 = { no: 79, d: '', at: n - 900000, by: 't1', kind: 'food', room: '104', items: [{ n: 'Chicken Tagine', p: 0, q: 2, inc: true, board: true, list: 12, plan: 'HB' }, { n: 'Cola', p: 2, q: 1 }], total: 2, st: 'new' };
     __DB.orders.up1 = { no: 80, at: n - 800000, by: 'r1', kind: 'plan', room: '104', items: [{ n: 'Meal plan', p: 40, q: 1 }], plan: { from: 'BB', to: 'HB' }, total: 40, st: 'new' }; });
   await go2('meals'); await p.waitForTimeout(600); t = await txt(p);
-  ok(t.includes('قيمة الوجبات اللي خرجت') && t.includes('$24') && t.includes('Chicken Tagine') && t.includes('$40') && t.includes('فطار ×') && t.includes('إجمالي قيمة الوجبات'), 'meals report shows the half/full board meals at menu price + upgrades paid in the hotel');
+  ok(t.includes('وجبات الهاف بورد والفول بورد') && t.includes('عدد الوجبات') && t.includes('$24') && t.includes('الوجبات اللي طلعت بالفعل') && t.includes('Chicken Tagine') && t.includes('غرفة 104'), 'meals report: half/full board meal count + menu price + list of meals that went out');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/mealsmoney.png', fullPage: true });
   await go2('reports'); t = await txt(p);
   ok(t.includes('مقارنة الشهور') && t.includes('حاجات غريبة حصلت'), 'both new reports are in the reports hub for the owner');
