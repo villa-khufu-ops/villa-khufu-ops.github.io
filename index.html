@@ -970,6 +970,8 @@ var REPORTS=[
   ['tax','sales','🧾 الخدمة 12% والضريبة 14%','كل يوم في الشهر · المبيعات · الخدمة · الضريبة · إكسل',function(){return canSales();},'tax'],
   ['sales','sales','مبيعات المطعم','يومي أو شهري · الأوردرات · الأصناف · الخدمة والضريبة',function(){return canSales();}],
   ['meals','meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',function(){return _ar('users')||_ar('rep')||['restm','kit','rec','shiftm'].indexOf(myRole())>=0;}],
+  ['cmp','cmp','📈 مقارنة الشهور','الشهر ده مقارنة بالشهر اللي فات ونفس الشهر السنة اللي فاتت',function(){return dashMine();}],
+  ['alerts','alerts','🚨 حاجات غريبة حصلت','الإلغاءات · المجاني · الخصومات · السلف الملغية · يوم بيوم',function(){return dashMine();}],
   ['tours','tours-rep','🗺️ تقرير الرحلات','الرحلات اللي اتباعت · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
   ['tr','tr-rep','تقرير الانتقالات','العربيات · السواقين · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
   ['drv','drv-rep','تقرير السواقين','كل سواق · مشاويره وفلوسه',function(){return dashMine();}],
@@ -1236,6 +1238,7 @@ function vRecRoom(){
     '<button class="btn b-line" style="background:transparent;color:#fff;border-color:#fff" data-a="go" data-v="rec-room" data-n="'+no+'">رجوع</button></div>':
    S.p.confirm?
    '<div class="card" style="border:2px solid var(--warn)"><span class="ttl">متأكد إن غرفة '+no+' خرجت؟</span>'+(due?'<span class="chip c-warn" style="align-self:flex-start;font-size:13px;white-space:normal">عليه '+parts.join(' + ')+(parts.length>1?' = <span class="money">'+money(due)+'</span>':'')+' · اتأكد إنه اتدفع</span>':'')+(lb.some(function(o){return o.st!=='done';})?'<span class="sub" style="color:var(--warn);font-weight:700">فيه غسيل للغرفة دي لسه في المغسلة</span>':'')+'<span class="sub">الغرفة هتتبعت للتنظيف عشان تتنضف</span><div class="row"><button class="btn b-main" data-a="doOut" data-n="'+no+'">أيوه، خرجت</button><button class="btn b-line" data-a="go" data-v="rec-room" data-n="'+no+'">لأ</button></div></div>':
+   '<button class="btn '+(r.in===today()?'b-wa':'b-line')+'" data-a="go" data-v="rec-wel" data-n="'+no+'">'+ICON.wa+' رسالة ترحيب للنزيل (الواي فاي · الفطار · المنيو)</button>'+
    '<button class="btn b-line" data-a="go" data-v="rec-inv" data-n="'+no+'">'+ICON.report+' فاتورة للنزيل (إنجليزي) · اطبع</button><button class="btn b-main" data-a="go" data-v="rec-room" data-n="'+no+'" data-c="1">'+ICON.out+' الغرفة خرجت · تسجيل خروج</button>';
   return top('غرفة '+no,'مشغولة','rec-occ')+'<div class="stack">'+toastHtml()+(r.coHold&&due?'<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>الغرفة خرجت على السيستم وعليها فواتير مفتوحة</b><span>حصّل '+money(due)+' من النزيل وسجّل الخروج من هنا</span></span></div>':'')+checksBtn+
   '<div class="hero"><span class="cat">'+h(META[no].cat)+'</span><div class="cols"><span><small>الدخول</small><strong>'+fmt(r.in)+'</strong></span><span><small>الخروج المتوقع</small><strong>'+rel(r.out)+'</strong></span><span><small>لحد النهارده</small><strong>'+nights(so)+'</strong></span></div></div>'+
@@ -1378,7 +1381,7 @@ function mPic(m){return m.photo&&/^data:image\/jpeg;base64,/.test(m.photo)?'<img
 // photo of the problem: shrunk on the phone to about 100 KB, saved with the report
 function mPhotoRead(f){if(!f)return;var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   var q=0.7,u=c.toDataURL('image/jpeg',q);while(u.length>350000&&q>0.3){q-=0.1;u=c.toDataURL('image/jpeg',q);}S.mPhoto=u;render();};im.onerror=function(){flash('الصورة دي مش راضية تفتح');};im.src=fr.result;};fr.readAsDataURL(f);}
-document.addEventListener('change',function(e){if(e.target&&e.target.id==='mphoto'&&e.target.files&&e.target.files[0])mPhotoRead(e.target.files[0]);});
+document.addEventListener('change',function(e){if(e.target&&e.target.id==='cmpm'&&e.target.value){S.p.m=e.target.value;render();return;}if(e.target&&e.target.id==='ald'&&e.target.value){S.p.d=e.target.value;render();return;}if(e.target&&e.target.id==='mphoto'&&e.target.files&&e.target.files[0])mPhotoRead(e.target.files[0]);});
 function vReport(){
   var no=S.p.no,iss=S.p.issue||'';
   return top('بلاغ صيانة · غرفة '+no,'بيوصل للاستقبال ومدير التنظيف',S.p.back||homeOf())+
@@ -1465,6 +1468,21 @@ function salesLoad(){var R=S.sales;if(!R||!db)return;R.loading=true;R.err='';ren
   db.collection('orders').where('d','>=',R.from).get().then(function(sn){var l=[];sn.forEach(function(d){var o=Object.assign({id:d.id},d.data());if(o.d<=R.to&&isFood(o)&&o.st!=='cancel'&&!o.void)l.push(o);});
     l.sort(function(a,b){return a.at-b.at;});R.rows=l.map(salesOrder);R.loading=false;render();})
   .catch(function(e){R.loading=false;R.err=e&&e.code==='permission-denied'?'مش مسموح تشوف التقرير ده':'ما قدرتش أحمّل التقرير، جرّب تاني';render();});}
+function itPct(a,IT){var t=IT.reduce(function(s,x){return s+x.amt;},0);return t>0&&a>0?Math.round(a*100/t)+'%':'';}
+// "what sells / what doesn't" summary on top of the sales items tab
+function itemsInsight(IT){var sold=IT.filter(function(x){return x.q>0;}),tot=sold.reduce(function(s,x){return s+x.amt;},0);
+  if(!sold.length)return '';
+  var byQ=sold.slice().sort(function(a,b){return b.q-a.q||b.amt-a.amt;}),slow=sold.slice().sort(function(a,b){return a.q-b.q||a.amt-b.amt;}).slice(0,5);
+  var has={};IT.forEach(function(x){has[x.n]=1;});
+  var never=[];MENU.forEach(function(m){if(m[3]==='staff')return;(m[2]||[]).forEach(function(it){if(!has[it[0]]&&never.indexOf(it[0])<0)never.push(it[0]);});});
+  var top3=sold.slice(0,3).reduce(function(s,x){return s+x.amt;},0);
+  function li(x,v){return '<div class="row" style="padding:4px 0;border-top:1px solid var(--line)"><span class="grow ltr" style="text-align:right">'+h(x.n)+'</span><b>'+v+'</b></div>';}
+  return '<div class="card" style="gap:8px"><span class="ttl">🏆 الأكتر بيع (بالفلوس)</span>'+sold.slice(0,5).map(function(x){return li(x,money(x.amt)+' · '+itPct(x.amt,IT));}).join('')+
+   (sold.length>3&&tot>0?'<span class="sub">أول 3 أصناف = '+Math.round(top3*100/tot)+'% من مبيعات الأصناف</span>':'')+'</div>'+
+   '<div class="card" style="gap:8px"><span class="ttl">🔥 الأكتر طلب (بالعدد)</span>'+byQ.slice(0,5).map(function(x){return li(x,x.q+' مرة');}).join('')+'</div>'+
+   (sold.length>5?'<div class="card" style="gap:8px"><span class="ttl">🐢 الأقل بيع</span>'+slow.map(function(x){return li(x,x.q+' مرة · '+money(x.amt));}).join('')+'</div>':'')+
+   (never.length?'<details class="card" style="gap:8px"><summary class="ttl" style="cursor:pointer">😴 أصناف في المنيو ما اتباعتش خالص في الفترة دي ('+never.length+')</summary><div class="sub ltr" style="text-align:right;line-height:1.9">'+never.map(h).join(' · ')+'</div><span class="sub">لو الفترة قصيرة (يوم أو اتنين) طبيعي تبقى كتير. شوفها على شهر.</span></details>':'')+
+   '<p class="sub" style="margin:0">💡 الربح لكل صنف محتاج نكتب تكلفة كل صنف الأول. ده حاليًا البيع بس.</p>';}
 function salesItems(rows){var M={};rows.forEach(function(x){(x.o.items||[]).forEach(function(i){var k=i.n,m=M[k]=M[k]||{n:k,q:0,free:0,amt:0};if(+i.p>0){m.q+=+i.q||0;m.amt=r2(m.amt+(+i.p)*(+i.q||0));}else m.free+=+i.q||0;});});
   return Object.keys(M).map(function(k){return M[k];}).sort(function(a,b){return b.amt-a.amt||b.q-a.q;});}
 // service 12% and VAT 14% per day (only orders that carry service and VAT)
@@ -1640,8 +1658,8 @@ function vSales(){
      (TD.length?'<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;min-width:480px;font-size:14px"><thead><tr><th style="'+ce+'">اليوم</th><th style="'+c+'">أوردرات</th><th style="'+c+'">المبيعات</th><th style="'+c+'">الخدمة 12%</th><th style="'+c+'">الضريبة 14%</th><th style="'+c+'">الإجمالي</th></tr></thead><tbody>'+
        TD.map(function(m){return '<tr><td style="'+ce+'">'+fmt(m.d)+'</td><td style="'+c+'">'+m.n+'</td><td style="'+c+'">'+money(m.sub)+'</td><td style="'+c+';font-weight:800">'+money(m.svc)+'</td><td style="'+c+';font-weight:800">'+money(m.vat)+'</td><td style="'+c+'">'+money(m.total)+'</td></tr>';}).join('')+
        '<tr style="font-weight:800"><td style="'+ce+'">الإجمالي</td><td style="'+c+'">'+tt.n+'</td><td style="'+c+'">'+money(tt.sub)+'</td><td style="'+c+'">'+money(tt.svc)+'</td><td style="'+c+'">'+money(tt.vat)+'</td><td style="'+c+'">'+money(tt.total)+'</td></tr></tbody></table></div>':'<p class="empty">مفيش أوردرات عليها خدمة وضريبة</p>')+'</div>';}
-  else if(R.tab==='items')body='<div class="card" style="gap:0">'+'<div class="row sub" style="font-weight:700;padding-bottom:6px"><span class="grow">الصنف</span><span style="width:60px;text-align:center">الكمية</span><span style="width:60px;text-align:center">مجاني</span><span style="width:80px;text-align:left">المبيعات</span></div>'+
-    IT.map(function(x){return '<div class="row" style="border-top:1px solid var(--line);padding:7px 0"><span class="grow ltr" style="text-align:right">'+h(x.n)+'</span><b style="width:60px;text-align:center">'+x.q+'</b><span style="width:60px;text-align:center" class="sub">'+(x.free||'')+'</span><b class="money" style="width:80px;text-align:left">'+money(x.amt)+'</b></div>';}).join('')+'</div>';
+  else if(R.tab==='items')body=itemsInsight(IT)+'<div class="card" style="gap:0">'+'<div class="row sub" style="font-weight:700;padding-bottom:6px"><span class="grow">الصنف</span><span style="width:60px;text-align:center">الكمية</span><span style="width:60px;text-align:center">مجاني</span><span style="width:44px;text-align:center">%</span><span style="width:80px;text-align:left">المبيعات</span></div>'+
+    IT.map(function(x){return '<div class="row" style="border-top:1px solid var(--line);padding:7px 0"><span class="grow ltr" style="text-align:right">'+h(x.n)+'</span><b style="width:60px;text-align:center">'+x.q+'</b><span style="width:60px;text-align:center" class="sub">'+(x.free||'')+'</span><span style="width:44px;text-align:center" class="sub">'+itPct(x.amt,IT)+'</span><b class="money" style="width:80px;text-align:left">'+money(x.amt)+'</b></div>';}).join('')+'</div>';
   else if(R.tab==='orders')body=rows.slice().reverse().map(function(x){var o=x.o;return '<div class="card" style="gap:4px"><div class="row"><b class="grow">#'+(o.no||'')+' · '+h(x.where)+'</b><span class="sub">'+(R.from!==R.to?fmt(o.d)+' ':'')+hm(o.at)+'</span></div>'+
     '<span class="sub ltr" style="text-align:right">'+(o.items||[]).map(function(i){return i.q+'× '+h(i.n)+(+i.p>0?'':' (مجاني)');}).join('، ')+'</span>'+
     '<div class="row sub" style="gap:10px;flex-wrap:wrap"><span>الأصناف '+money(x.sub)+'</span><span>خدمة '+money(x.svc)+'</span><span>ضريبة '+money(x.vat)+'</span><b class="grow" style="text-align:left">'+money(x.total)+'</b></div><span class="sub">'+h(x.pay)+' · '+h(ordBy(o))+'</span></div>';}).join('')||'<p class="empty">مفيش أوردرات</p>';
@@ -1955,6 +1973,84 @@ function toLoad(force){
 function toF(){var t=today();return S.toF=S.toF||{from:t,to:t};}
 function toList(){var F=toF();return ((S.toR||{}).list||[]).filter(function(o){return (o.d||'')>=F.from&&(o.d||'')<=F.to;}).sort(function(a,b){return (b.at||0)-(a.at||0);});}
 function toName(o){var t=o.tour||{},tt=tourById(t.id);return (tt&&tt[2])||t.ar||t.n||'رحلة';}
+// ===== month comparison: this month vs last month vs the same month last year (same days) =====
+function cmpRange(ym,lim){var y=+ym.slice(0,4),m=+ym.slice(5,7),last=new Date(y,m,0).getDate(),d=Math.min(lim||last,last);
+  return {from:ym+'-01',to:ym+'-'+('0'+d).slice(-2),label:MONTHS[m-1]+' '+y,days:d};}
+function cmpShift(ym,dm){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+dm;var D=new Date(y,m,1);return D.getFullYear()+'-'+('0'+(D.getMonth()+1)).slice(-2);}
+function cmpAgg(F){var m1=Date.parse(F.from+'T00:00:00'),mE=Date.parse(dAdd(F.to,1)+'T00:00:00'),days=[];for(var d=F.from;d<=F.to;d=dAdd(d,1))days.push(d);
+  return Promise.all([db.collection('orders').where('at','>=',m1).where('at','<',mE).get(),db.collection('laundry').where('at','>=',m1).where('at','<',mE).get(),
+    Promise.all(days.map(function(d){return db.collection('prep').doc(d).get().then(function(x){return x.exists?(x.data().nights||null):null;}).catch(function(){return null;});})),
+    db.collection('exp').where('d','>=',F.from).where('d','<=',F.to).get().catch(function(){return null;})]).then(function(r){
+    var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0,nTour:0,pax:0,cancel:0,exp:null};
+    r[0].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel'){T.cancel++;return;}var v=o.total||0;
+      if(o.kind==='plan')T.plan+=v;else if(o.kind==='mini')T.mini+=v;else if(o.kind==='tour'&&o.tour&&o.tour.tr)T.trn+=v;else if(o.kind==='tour'){T.tour+=v;T.nTour++;T.pax+=+(o.tour&&o.tour.pax)||1;}else{T.food+=v;T.n++;}});
+    r[1].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel')return;T.wash+=o.price||0;});
+    var rn=0,dd=0;r[2].forEach(function(m){if(!m)return;dd++;rn+=Object.keys(m).length;});T.rn=rn;T.occ=dd?Math.round(rn*100/(allNos().length*dd)):null;
+    if(r[3]){T.exp=0;r[3].forEach(function(x){var e=x.data();if(e.st==='ok'&&e.cat!=='adv'&&(e.cur||'EGP')==='EGP')T.exp+=+e.amt||0;});}
+    ['food','mini','tour','trn','wash','plan'].forEach(function(k){T[k]=r2(T[k]);});
+    T.total=r2(T.food+T.mini+T.tour+T.trn+T.wash+T.plan);T.empty=!T.total&&!T.n&&!rn;return T;});}
+function cmpLoad(){var ym=S.p.m||today().slice(0,7),t=today(),cur=ym===t.slice(0,7),lim=cur?+t.slice(8,10):0,key=ym;
+  var C=S.cmp;if(C&&C.key===key&&(C.loading||Date.now()-C.at<10*60000))return;
+  var P=[cmpRange(ym,lim),cmpRange(cmpShift(ym,-1),lim),cmpRange(cmpShift(ym,-12),lim)];
+  S.cmp={loading:true,key:key,at:Date.now(),P:P,cur:cur};
+  Promise.all(P.map(cmpAgg)).then(function(R){if(S.cmp&&S.cmp.key===key){S.cmp={key:key,at:Date.now(),P:P,R:R,cur:cur};render();}})
+   .catch(function(e){if(S.cmp&&S.cmp.key===key){S.cmp={key:key,at:Date.now(),P:P,err:String(e&&e.code||e)};render();}});}
+function cmpDelta(a,b){if(b==null||a==null)return '';if(!b)return a?'<span class="sub">جديد</span>':'';var p=Math.round((a-b)*100/b);
+  return '<span style="font-size:12px;font-weight:800;color:'+(p>=0?'var(--ok)':'var(--bad,#b3261e)')+'">'+(p>=0?'▲ ':'▼ ')+Math.abs(p)+'%</span>';}
+function vCmp(){setTimeout(cmpLoad,0);var ym=S.p.m||today().slice(0,7),t=today(),C=S.cmp;
+  var head=top('📈 مقارنة الشهور','الشهر ده · الشهر اللي فات · نفس الشهر السنة اللي فاتت','reports')+'<div class="stack">'+toastHtml()+
+   '<div class="card noprint" style="gap:8px"><div class="row" style="gap:8px;align-items:flex-end"><button class="btn b-line" style="width:auto" data-a="cmpM" data-v="'+cmpShift(ym,-1)+'">‹ قبله</button>'+
+   '<label class="f grow" for="cmpm">الشهر<input class="inp" id="cmpm" type="month" max="'+t.slice(0,7)+'" value="'+ym+'" data-cmpm="1"></label>'+
+   (ym<t.slice(0,7)?'<button class="btn b-line" style="width:auto" data-a="cmpM" data-v="'+cmpShift(ym,1)+'">بعده ›</button>':'')+'</div></div>';
+  if(!C||C.loading||C.key!==ym)return head+'<p class="hint">بيحمّل… (بيجمع 3 شهور)</p></div>';
+  if(C.err)return head+'<p class="empty">حصلت مشكلة في التحميل ('+h(C.err)+')</p></div>';
+  var P=C.P,R=C.R,A=R[0];
+  var rows=[['💰 الإجمالي','total',1],['🍽️ المطعم','food',1],['🥤 الميني بار','mini',1],['🗺️ الرحلات','tour',1],['🚐 الانتقالات','trn',1],['🧺 المغسلة','wash',1],['🛏️ فرق الوجبات (بلان)','plan',1],
+    ['🧾 عدد أوردرات المطعم','n',0],['👥 أفراد الرحلات','pax',0],['🏨 ليالي الغرف المشغولة','rn',0],['📊 الإشغال %','occ',2],['💸 المصروفات (المعتمدة)','exp',1],['🚫 أوردرات اتلغت','cancel',0]];
+  function cell(T,k,mo){if(T.empty)return '<span class="sub">—</span>';var v=T[k];if(v==null)return '<span class="sub">—</span>';return mo===1?money(v):mo===2?v+'%':String(v);}
+  var tbl='<div class="card" style="gap:0;overflow-x:auto"><div class="row sub" style="font-weight:800;padding-bottom:6px;gap:6px"><span class="grow"></span>'+
+    P.map(function(p,i){return '<span style="width:78px;text-align:center;font-size:12px">'+h(p.label)+(i===0&&C.cur?'<br><span style="font-weight:600">لحد '+p.days+'</span>':'')+'</span>';}).join('')+'</div>'+
+    rows.map(function(r){return '<div class="row" style="border-top:1px solid var(--line);padding:8px 0;gap:6px;align-items:flex-start"><span class="grow" style="font-weight:700">'+r[0]+'</span>'+
+      R.map(function(T,i){return '<span style="width:78px;text-align:center;font-size:12px"><b class="'+(r[2]===1?'money':'')+'">'+cell(T,r[1],r[2])+'</b>'+(i>0&&!T.empty&&!A.empty?'<br>'+cmpDelta(A[r[1]],T[r[1]]):'')+'</span>';}).join('')+'</div>';}).join('')+'</div>';
+  var notes=[];if(C.cur)notes.push('الشهر ده لسه ماخلصش، فبنقارنه بنفس الأيام (من 1 لحد '+P[0].days+') في الشهور التانية عشان المقارنة تبقى عادلة.');
+  if(R[2].empty)notes.push('نفس الشهر السنة اللي فاتت: مفيش بيانات، الأبلكيشن بدأ يتسجل فيه من نوفمبر 2026.');
+  if(R[1].empty)notes.push('الشهر اللي فات: مفيش بيانات مسجلة.');
+  notes.push('▲ / ▼ = الشهر المختار زاد أو قل كام % عن العمود ده. المصروفات بالجنيه بس ومن غير السلف.');
+  var sum='';if(!A.empty&&!R[1].empty&&R[1].total){var p=Math.round((A.total-R[1].total)*100/R[1].total);sum='<div class="card" style="background:'+(p>=0?'var(--ok-bg)':'var(--warn-bg)')+';color:'+(p>=0?'var(--ok)':'var(--warn)')+'"><b>'+(p>=0?'📈 الإيراد زاد ':'📉 الإيراد قل ')+Math.abs(p)+'% عن '+h(P[1].label)+'</b></div>';}
+  return head+sum+tbl+'<div class="card" style="gap:6px">'+notes.map(function(n){return '<span class="sub">• '+h(n)+'</span>';}).join('')+'</div></div>';}
+// ===== unusual activity of one day: cancels, removed charges, free items, meal-plan discounts, cancelled advances & transfers =====
+function dayAlerts(day){var a=Date.parse(day+'T00:00:00'),b=Date.parse(dAdd(day,1)+'T00:00:00'),nm=function(u){return u?wname(u)||'؟':'؟';};
+  return Promise.all([db.collection('orders').where('cancelAt','>=',a).where('cancelAt','<',b).get().catch(function(){return null;}),
+    db.collection('orders').where('at','>=',a).where('at','<',b).get().catch(function(){return null;}),
+    db.collection('log').where('d','==',day).get().catch(function(){return null;}),
+    db.collection('advreq').where('cancelAt','>=',a).where('cancelAt','<',b).get().catch(function(){return null;})]).then(function(r){
+    var L=[];
+    if(r[0])r[0].forEach(function(x){var o=x.data();if(o.kind==='tour'&&o.tour&&o.tour.tr)return;var w=o.table?'ترابيزة '+o.table:o.room?'غرفة '+o.room:'';
+      L.push({k:'cancel',ic:'🚫',t:'أوردر اتلغى #'+(o.no||'')+(w?' · '+w:'')+(o.kind==='tour'?' (رحلة)':''),amt:+o.total||0,by:nm(o.cancelBy),at:o.cancelAt});});
+    if(r[1])r[1].forEach(function(x){var o=x.data();if(o.st==='cancel'||o.void)return;var fr=(o.items||[]).filter(function(i){return !(+i.p>0)&&!i.inc&&!i.board;});
+      if(fr.length)L.push({k:'free',ic:'🎁',t:'أصناف مجانية #'+(o.no||'')+(o.room?' · غرفة '+o.room:o.table?' · ترابيزة '+o.table:'')+': '+fr.map(function(i){return (i.q>1?i.q+'× ':'')+i.n;}).join('، '),amt:0,by:nm(o.by),at:o.at});});
+    if(r[2])r[2].forEach(function(x){var e=x.data();
+      if(e.type==='void')L.push({k:'void',ic:'✂️',t:'اتشال من حساب غرفة '+(e.room||'')+(e.what?' · '+e.what:''),amt:+e.amount||0,by:nm(e.by),at:e.at});
+      else if(e.type==='plan'&&+e.disc>0)L.push({k:'disc',ic:'🏷️',t:'خصم على تغيير الوجبات · غرفة '+(e.room||'')+(e.from?' · '+e.from+' ← '+(e.to||''):''),amt:+e.disc,by:nm(e.by),at:e.at});
+      else if(e.type==='trCancel')L.push({k:'tr',ic:'🚐',t:'انتقال اتلغى'+(e.room?' · غرفة '+e.room:'')+(e.reason?' · '+String(e.reason).replace('إلغاء انتقال ',''):''),amt:0,by:nm(e.by),at:e.at});});
+    if(r[3])r[3].forEach(function(x){var q=x.data();if(q.st!=='cancel')return;L.push({k:'adv',ic:'💵',t:'سلفة اتلغت · '+nm(q.uid),amt:+q.amt||0,by:nm(q.cancelBy),at:q.cancelAt});});
+    L.sort(function(x,y){return (x.at||0)-(y.at||0);});
+    var B={};L.forEach(function(x){var g=B[x.by]=B[x.by]||{n:0,amt:0};g.n++;g.amt=r2(g.amt+(x.amt||0));});
+    return {day:day,L:L,by:B,partial:r.some(function(x){return !x;})};});}
+window.vkDayAlerts=function(day){return dayAlerts(day||today());};
+function alLoad(){var d=S.p.d||today(),A=S.al;if(A&&A.d===d&&(A.loading||Date.now()-A.at<5*60000))return;S.al={loading:true,d:d,at:Date.now()};
+  dayAlerts(d).then(function(R){if(S.al&&S.al.d===d){S.al={d:d,at:Date.now(),R:R};render();}}).catch(function(e){if(S.al&&S.al.d===d){S.al={d:d,at:Date.now(),err:String(e&&e.code||e)};render();}});}
+function vAlerts(){setTimeout(alLoad,0);var d=S.p.d||today(),t=today(),A=S.al;
+  var head=top('🚨 حاجات غريبة حصلت','الإلغاءات · المجاني · الخصومات · السلف الملغية','reports')+'<div class="stack">'+toastHtml()+
+   '<div class="card noprint" style="gap:8px"><div class="row" style="gap:8px;align-items:flex-end"><button class="btn b-line" style="width:auto" data-a="alD" data-v="'+dAdd(d,-1)+'">‹ امبارح</button>'+
+   '<label class="f grow" for="ald">اليوم<input class="inp" id="ald" type="date" max="'+t+'" value="'+d+'" data-ald="1"></label>'+(d<t?'<button class="btn b-line" style="width:auto" data-a="alD" data-v="'+dAdd(d,1)+'">بعده ›</button>':'')+'</div></div>';
+  if(!A||A.loading||A.d!==d)return head+'<p class="hint">بيحمّل…</p></div>';
+  if(A.err)return head+'<p class="empty">حصلت مشكلة ('+h(A.err)+')</p></div>';
+  var R=A.R,L=R.L;if(!L.length)return head+'<div class="card" style="background:var(--ok-bg);color:var(--ok)"><b>✓ مفيش حاجة غريبة يوم '+fmt(d)+'</b></div></div>';
+  var who=Object.keys(R.by).sort(function(x,y){return R.by[y].n-R.by[x].n;});
+  return head+'<div class="card" style="gap:6px"><span class="ttl">مين عمل إيه ('+L.length+')</span>'+who.map(function(u){var g=R.by[u];return '<div class="row" style="border-top:1px solid var(--line);padding:5px 0"><b class="grow">'+h(u)+'</b><span>'+g.n+' حاجة'+(g.amt?' · '+money(g.amt):'')+'</span></div>';}).join('')+'</div>'+
+   L.map(function(x){return '<div class="card" style="gap:4px"><div class="row"><b class="grow">'+x.ic+' '+h(x.t)+'</b>'+(x.amt?'<b class="money">'+money(x.amt)+'</b>':'')+'</div><span class="sub">'+h(x.by)+(x.at?' · '+hm(x.at):'')+'</span></div>';}).join('')+
+   (R.partial?'<p class="sub">⚠️ في جزء ما اتحمّلش (صلاحيات)، الأرقام ممكن تكون ناقصة.</p>':'')+'</div>';}
 function vToursRep(){
   setTimeout(toLoad,0);var F=toF(),t=today(),R=S.toR,m1=t.slice(0,8)+'01',pm=new Date(Date.parse(m1)-86400000),pm1=iso(pm).slice(0,8)+'01';
   var q=function(f,tt,l){return '<button class="pick" data-a="toRng" data-f="'+f+'" data-t="'+tt+'" aria-pressed="'+(F.from===f&&F.to===tt)+'">'+l+'</button>';};
@@ -2646,6 +2742,24 @@ function guestUrl(){return location.origin+location.pathname+'?guest';}
 var REVIEW_URL='https://g.page/r/CWkMGuzbD0knEAE/review';
 var REVIEW_MSG='Thank you for staying with us at Villa Khufu Pyramids! 🌴\nWe hope you enjoyed your stay. It would mean a lot to us if you could share your experience on Google, it only takes a minute:\n'+REVIEW_URL+'\n\nHave a safe trip, and we hope to see you again!';
 function preUrl(){return 'https://villa-khufu-ops.github.io/?guest&pre';}
+// welcome message the reception sends on WhatsApp right after check-in (one tap), in the guest's language
+var WEL={net:'Villa Khufu 1 … Villa Khufu 8',pass:['VKA1','VKA2','VKA3'],bf:'7:00 – 11:30',co:'12:00',wa:'+20 109 412 8452'};
+var WEL_L=[['en','English'],['it','Italiano'],['fr','Français'],['es','Español'],['de','Deutsch'],['ar','العربية']];
+var WEL_T={en:['Welcome to Villa Khufu Pyramids! 🌴','Your room: ','📶 Wi-Fi (choose the strongest signal):','password (any of them works)','🍳 Breakfast: ','🕛 Check-out: ','🍽️ Order food, book tours or chat with reception from your phone:','💬 WhatsApp reception any time: ','Enjoy your stay!'],
+ it:['Benvenuti a Villa Khufu Pyramids! 🌴','La vostra camera: ','📶 Wi-Fi (scegliete il segnale più forte):','password (va bene una qualsiasi)','🍳 Colazione: ','🕛 Check-out: ','🍽️ Ordinate cibo, prenotate escursioni o scriveteci dal telefono:','💬 Reception su WhatsApp a qualsiasi ora: ','Buon soggiorno!'],
+ fr:['Bienvenue à la Villa Khufu Pyramids ! 🌴','Votre chambre : ','📶 Wi-Fi (choisissez le signal le plus fort) :','mot de passe (n’importe lequel)','🍳 Petit-déjeuner : ','🕛 Départ : ','🍽️ Commandez à manger, réservez des excursions ou écrivez-nous depuis votre téléphone :','💬 Réception sur WhatsApp à toute heure : ','Bon séjour !'],
+ es:['¡Bienvenidos a Villa Khufu Pyramids! 🌴','Su habitación: ','📶 Wi-Fi (elijan la señal más fuerte):','contraseña (cualquiera sirve)','🍳 Desayuno: ','🕛 Check-out: ','🍽️ Pidan comida, reserven excursiones o escríbannos desde el móvil:','💬 Recepción por WhatsApp a cualquier hora: ','¡Disfruten su estancia!'],
+ de:['Willkommen in der Villa Khufu Pyramids! 🌴','Ihr Zimmer: ','📶 WLAN (das stärkste Signal wählen):','Passwort (jedes funktioniert)','🍳 Frühstück: ','🕛 Check-out: ','🍽️ Essen bestellen, Ausflüge buchen oder uns schreiben – direkt vom Handy:','💬 Rezeption per WhatsApp rund um die Uhr: ','Einen schönen Aufenthalt!'],
+ ar:['أهلاً بيكم في فيلا خوفو بيراميدز! 🌴','غرفتكم: ','📶 الواي فاي (اختاروا الأقوى):','الباسورد (أي واحد ينفع)','🍳 الفطار: ','🕛 الخروج: ','🍽️ اطلبوا أكل أو احجزوا رحلة أو كلّمونا من الموبايل:','💬 الاستقبال على الواتساب في أي وقت: ','نتمنالكم إقامة سعيدة!']};
+function welMsg(no,lg){var T=WEL_T[lg]||WEL_T.en,w=WEL,L=[T[0],'',T[1]+no,'',T[2]];
+  L.push('• '+w.net,'• '+T[3]+': '+w.pass[0]+(w.pass.length>1?'  ('+w.pass.slice(1).join(' / ')+')':''));
+  L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],guestUrl(),'',T[7]+w.wa,'',T[8]);return L.join('\n');}
+function vRecWel(){var no=S.p.no,lg=S.p.lg||'en',t=welMsg(no,lg);
+  return top('رسالة ترحيب · غرفة '+no,'ابعتها للنزيل على الواتساب أول ما يدخل','rec-room')+'<div class="stack">'+toastHtml()+
+   '<div class="card"><span class="ttl">لغة النزيل</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+WEL_L.map(function(x){return '<button class="pick" data-a="welLg" data-v="'+x[0]+'" aria-pressed="'+(lg===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
+   '<div class="card"><span class="ttl">الرسالة</span><pre id="welTxt" style="white-space:pre-wrap;margin:0;font:inherit;direction:'+(lg==='ar'?'rtl':'ltr')+';text-align:'+(lg==='ar'?'right':'left')+'">'+h(t)+'</pre></div>'+
+   '<a class="btn b-wa" target="_blank" rel="noopener" href="'+h('https://wa.me/?text='+encodeURIComponent(t))+'">'+ICON.wa+' ابعتها على الواتساب</a>'+
+   '<button class="btn b-line" data-a="welCopy">📋 انسخ الرسالة</button></div>';}
 var PRE_MSG=function(){return 'Welcome to Villa Khufu Pyramids! 🌴\nWe look forward to welcoming you.\n\nBefore you arrive, you can see our restaurant menu and book your tours or a massage here:\n'+preUrl()+'\n\nFor any help, message us on WhatsApp: +20 109 412 8452';};
 var qrLib=null;
 function qrSvg(text){
@@ -3594,8 +3708,8 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,'mv-tbl':vMvTbl,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],'mv-tbl':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep','hk'],eod:['rec','rep'],'rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':['rec','hk'],party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,cmp:vCmp,alerts:vAlerts,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,'mv-tbl':vMvTbl,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-wel':vRecWel,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var NEED={cmp:['rep','users'],alerts:['rep','users'],'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],'mv-tbl':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep','hk'],eod:['rec','rep'],'rec-wel':'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':['rec','hk'],party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3610,9 +3724,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.18.2';
+var APP_VER='2026.12.20.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v118';
+var APP_LABEL='v119';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3883,6 +3997,10 @@ app.addEventListener('click',function(ev){
   if(a==='mvQ'){var mo=(S.bills.concat(S.orders)).filter(function(x){return x.id===S.p.id;})[0];if(!mo)return;var k=+b.dataset.k,mx=(mo.items[k]||{}).q||0;S.p.q=S.p.q||{};S.p.q[k]=Math.max(0,Math.min(mx,(S.p.q[k]||0)+(+b.dataset.d)));S.err='';render();return;}
   if(a==='mvAll'){var mo2=(S.bills.concat(S.orders)).filter(function(x){return x.id===S.p.id;})[0];if(!mo2)return;var all=(mo2.items||[]).every(function(i,k){return ((S.p.q||{})[k]||0)===i.q;});S.p.q={};if(!all)(mo2.items||[]).forEach(function(i,k){S.p.q[k]=i.q;});render();return;}
   if(a==='mvTo'){S.p.to=b.dataset.n;S.err='';render();return;}
+  if(a==='alD'){S.p.d=b.dataset.v;render();return;}
+  if(a==='cmpM'){S.p.m=b.dataset.v;render();return;}
+  if(a==='welLg'){S.p.lg=b.dataset.v;render();return;}
+  if(a==='welCopy'){var wt=welMsg(S.p.no,S.p.lg||'en');try{navigator.clipboard.writeText(wt).then(function(){flash('✓ اتنسخت · الصقها في الواتساب أو بوكينج');},function(){flash('ما اتنسختش، استخدم زرار الواتساب');});}catch(e){flash('ما اتنسختش، استخدم زرار الواتساب');}return;}
   if(a==='mtTo'){S.p.to=b.dataset.n;S.err='';render();return;}
   if(a==='mtDo'){mtDo();return;}
   if(a==='mvDo'){mvDo();return;}

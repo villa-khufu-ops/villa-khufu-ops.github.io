@@ -596,21 +596,32 @@ async function nightlyErrors(ctx) {
       if (pd.exists && pd.data().errRepD === TODAY) return { skip: 1 };
       const since = Date.now() - 24 * 3600000;
       const L = []; (await db.collection('errs').where('at', '>=', since).get()).forEach((d) => L.push(d.data()));
-      await pref.set({ errRepD: TODAY, errRepN: L.length }, { merge: true });
-      if (!L.length) return { n: 0 };
+      let AL = null;
+      try { if (window.vkDayAlerts) AL = await window.vkDayAlerts(TODAY); } catch (_) { AL = null; }
+      const nA = AL && AL.L ? AL.L.length : 0;
+      await pref.set({ errRepD: TODAY, errRepN: L.length, alN: nA }, { merge: true });
+      if (!L.length && !nA) return { n: 0 };
       const staff = {}; (await db.collection('staff').get()).forEach((d) => { staff[d.id] = d.data(); });
       const boss = Object.keys(staff).find((u) => staff[u].username === 'fawzy') || Object.keys(staff).find((u) => staff[u].role === 'admin') || me;
       const G = {};
       L.forEach((e) => { const k = String(e.msg || '?').slice(0, 90); const g = G[k] = G[k] || { n: 0, who: new Set(), views: new Set(), v: e.v || '' }; g.n++; if (staff[e.uid]) g.who.add(staff[e.uid].name); if (e.view) g.views.add(e.view); });
       const lines = Object.keys(G).sort((a, b) => G[b].n - G[a].n).slice(0, 8).map((k) => { const g = G[k]; return '• ' + g.n + ' مرة · ' + [...g.who].slice(0, 3).join('، ') + (g.views.size ? ' · شاشة ' + [...g.views].slice(0, 2).join('، ') : '') + '\n  ' + k; });
-      const text = ('🛠️ تقرير أخطاء الأبلكيشن · آخر 24 ساعة\n' + L.length + ' خطأ عند الموظفين:\n\n' + lines.join('\n') + '\n\nابعت الرسالة دي لـ Claude يصلّحها.').slice(0, 1990);
+      let al = '';
+      if (nA) {
+        const money = (v) => '$' + (Math.round(v * 100) / 100);
+        const who = Object.keys(AL.by).sort((a, b) => AL.by[b].n - AL.by[a].n).map((u) => '• ' + u + ': ' + AL.by[u].n + (AL.by[u].amt ? ' · ' + money(AL.by[u].amt) : '')).join('\n');
+        const top = AL.L.slice(0, 10).map((x) => x.ic + ' ' + x.t + (x.amt ? ' · ' + money(x.amt) : '') + ' (' + x.by + ')').join('\n');
+        al = '🚨 حاجات غريبة النهارده (' + nA + ')\n' + who + '\n\n' + top + (nA > 10 ? '\n… والباقي في التقارير ← حاجات غريبة حصلت' : '');
+      }
+      const er = L.length ? '🛠️ أخطاء الأبلكيشن · آخر 24 ساعة\n' + L.length + ' خطأ عند الموظفين:\n\n' + lines.join('\n') + '\n\nابعت الجزء ده لـ Claude يصلّحه.' : '';
+      const text = ('📋 تقرير آخر اليوم\n\n' + [al, er].filter(Boolean).join('\n\n──────\n\n')).slice(0, 1990);
       const ref = await db.collection('msgs').add({ to: boss, from: me, by: me, text, d: TODAY, at: Date.now(), read: false });
-      return { n: L.length, id: ref.id };
+      return { n: L.length, a: nA, id: ref.id };
     }, { TODAY: todayCairo() });
     if (r && r.id) {
-      log('تقرير الأخطاء الليلي اتبعت (' + r.n + ' خطأ)');
+      log('تقرير آخر اليوم اتبعت (' + r.n + ' خطأ · ' + (r.a || 0) + ' حاجة غريبة)');
       try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'msg', id: r.id }) }); } catch (_) {}
-    } else if (r && r.n === 0) log('تقرير الأخطاء الليلي: مفيش أخطاء النهارده');
+    } else if (r && r.n === 0) log('تقرير آخر اليوم: مفيش أخطاء ولا حاجات غريبة النهارده');
   } catch (e) { log('تنبيه: تقرير الأخطاء الليلي ما اتبعتش (' + String((e && e.message) || e).split('\n')[0] + ')'); }
   finally { if (page) await page.close().catch(() => {}); }
 }

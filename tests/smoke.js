@@ -454,6 +454,32 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/recin.png', fullPage: true });
   ok(p.errs.length === 0, 'room status (reception): no script errors ' + p.errs.join(' | '));
 
+  // v119: welcome message, best/slow items, month comparison, unusual-activity alerts
+  p = await page('admin.html');
+  await p.evaluate(() => { const n = Date.now(), d = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+    Object.assign(__DB.orders, { cx1: { no: 77, d, at: n - 7200000, by: 't1', kind: 'food', table: '3', items: [{ n: 'Koshary', p: 5, q: 1 }], total: 250, st: 'cancel', cancelBy: 't1', cancelAt: n - 3600000 },
+      fr1: { no: 78, d, at: n - 1800000, by: 't1', kind: 'food', room: '110', items: [{ n: 'Koshary', p: 5, q: 2 }, { n: 'Mint Tea', p: 0, q: 1 }], total: 500, st: 'new' } });
+    __DB.log = __DB.log || {}; __DB.log.v1 = { d, at: n - 600000, type: 'void', room: '110', by: 'r1', amount: 120, what: 'مطعم' }; });
+  const go2 = async (v, extra) => { await p.evaluate(([v, extra]) => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = v; Object.assign(x.dataset, extra || {}); document.getElementById('app').appendChild(x); x.click(); }, [v, extra]); await p.waitForTimeout(900); };
+  await go2('alerts'); t = await txt(p);
+  ok(t.includes('حاجات غريبة') && t.includes('أوردر اتلغى') && t.includes('Mint Tea') && t.includes('اتشال من حساب غرفة 110') && t.includes('ويتر'), 'unusual-activity page lists cancels, free items and removed charges with who did them');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/alerts.png', fullPage: true });
+  const al = await p.evaluate(async () => { const r = await window.vkDayAlerts(); return r.L.length; });
+  ok(al >= 3, 'window.vkDayAlerts gives the nightly report the same list (' + al + ')');
+  await go2('cmp'); t = await txt(p);
+  ok(t.includes('مقارنة الشهور') && t.includes('الإجمالي') && t.includes('مفيش بيانات'), 'month comparison report opens with 3 columns and says last year has no data');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/cmp.png', fullPage: true });
+  await go2('reports'); t = await txt(p);
+  ok(t.includes('مقارنة الشهور') && t.includes('حاجات غريبة حصلت'), 'both new reports are in the reports hub for the owner');
+  ok(p.errs.length === 0, 'v119 admin: no script errors ' + p.errs.join(' | '));
+  p = await page('rec.html');
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-wel'; x.dataset.n = '110'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(500);
+  t = await txt(p); ok(t.includes('Villa Khufu 1') && t.includes('VKA1') && t.includes('12:00') && t.includes('Breakfast') && (await p.locator('a.b-wa[href*="wa.me"]').count()) >= 1, 'welcome message has Wi-Fi, password, check-out and a WhatsApp button');
+  await p.click('[data-a="welLg"][data-v="it"]'); await p.waitForTimeout(300); t = await txt(p);
+  ok(t.includes('Benvenuti') && t.includes('Colazione'), 'welcome message switches to the guest language');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/welcome.png', fullPage: true });
+  ok(p.errs.length === 0, 'v119 reception: no script errors ' + p.errs.join(' | '));
+
   // 7. attendance page
   p = await page('rec.html');
   const att = p.locator('[data-v="att"]');
