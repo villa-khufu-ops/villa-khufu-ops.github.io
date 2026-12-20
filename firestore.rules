@@ -242,6 +242,13 @@ service cloud.firestore {
         && request.resource.data.inAt > request.time.toMillis() - 43200000
         && request.resource.data.inAt < request.time.toMillis() + 300000
         && (!('srvAt' in request.resource.data) || request.resource.data.srvAt == request.time);
+      // the manager adds a shift an employee forgot to record (v124)
+      allow create: if isAdmin() && request.resource.data.manual == true && request.resource.data.st == 'closed'
+        && request.resource.data.keys().hasOnly(['uid', 'd', 'inAt', 'outAt', 'st', 'manual', 'editBy', 'editAt', 'editWhy', 'ok', 'okBy', 'okAt'])
+        && request.resource.data.editBy == request.auth.uid
+        && request.resource.data.inAt is number && request.resource.data.outAt is number
+        && request.resource.data.outAt > request.resource.data.inAt
+        && request.resource.data.outAt < request.time.toMillis() + 300000;
       allow update: if isAdmin()
         || (isStaff() && resource.data.uid == request.auth.uid && resource.data.st == 'open'
             && onlyKeys(['lastAt', 'lastLat', 'lastLng', 'lastAcc', 'outAt', 'outLat', 'outLng', 'outAcc', 'st', 'auto'])

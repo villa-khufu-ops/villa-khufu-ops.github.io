@@ -477,6 +477,24 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await go2('reports'); t = await txt(p);
   ok(t.includes('مقارنة الشهور') && t.includes('حاجات غريبة حصلت'), 'both new reports are in the reports hub for the owner');
   ok(p.errs.length === 0, 'v119 admin: no script errors ' + p.errs.join(' | '));
+  // v124: the manager fixes attendance
+  await p.evaluate(() => { const n = Date.now(), d = (() => { const x = new Date(n - 20 * 3600000); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+    __DB.att = __DB.att || {}; __DB.att.a1 = { uid: 'w1', d, inAt: n - 20 * 3600000, lastAt: n - 19 * 3600000, outAt: n - 19 * 3600000, st: 'closed', auto: true }; });
+  await go2('att-all'); t = await txt(p);
+  ok(t.includes('ورديات محتاجة مراجعة') && t.includes('راجعها'), 'attendance: shifts the app closed on its own are listed for the manager to check');
+  await p.locator('[data-a="attEd"][data-id="a1"]').first().click(); await p.waitForTimeout(300);
+  await p.evaluate(() => { const n = Date.now(), f = (ms) => { const d = new Date(ms), z = (v) => String(v).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+    document.getElementById('ae_out').value = f(__DB.att.a1.inAt + 8 * 3600000); document.getElementById('ae_why').value = 'نسي يسجل انصرافه'; });
+  await p.click('[data-a="attEdSave"]'); await p.waitForTimeout(500);
+  { const a = await p.evaluate(() => __DB.att.a1); ok(a.outAt - a.inAt === 8 * 3600000 && a.editBy === 'u1' && a.origOut && a.ok === true && a.editWhy === 'نسي يسجل انصرافه', 'attendance: manager edits a shift (8 hours), the old time is kept and the shift is approved'); }
+  t = await txt(p); ok(t.includes('اتعدلت') && !t.includes('ورديات محتاجة مراجعة'), 'attendance: edited shift shows who edited it and leaves the review list');
+  await p.click('[data-a="attAdd"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const n = Date.now() - 3 * 86400000, f = (ms) => { const d = new Date(ms), z = (v) => String(v).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+    document.getElementById('aa_u').value = 'w1'; document.getElementById('aa_in').value = f(n); document.getElementById('aa_out').value = f(n + 6 * 3600000); });
+  await p.click('[data-a="attAddSave"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => Object.values(__DB.att).some(x => x.manual && x.uid === 'w1' && x.outAt - x.inAt === 6 * 3600000 && x.ok)), 'attendance: manager adds a shift the employee forgot');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/attfix.png', fullPage: true });
+  ok(p.errs.length === 0, 'v124 attendance: no script errors ' + p.errs.join(' | '));
   p = await page('rec.html');
   await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-wel'; x.dataset.n = '110'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(500);
   t = await txt(p); ok(t.includes('Villa Khufu 1') && t.includes('VKA1') && t.includes('12:00') && t.includes('Breakfast') && (await p.locator('a.b-wa[href*="wa.me"]').count()) >= 1, 'welcome message has Wi-Fi, password, check-out and a WhatsApp button');

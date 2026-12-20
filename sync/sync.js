@@ -595,7 +595,8 @@ async function nightlyErrors(ctx) {
       const pd = await pref.get();
       if (pd.exists && pd.data().errRepD === TODAY) return { skip: 1 };
       const since = Date.now() - 24 * 3600000;
-      const L = []; (await db.collection('errs').where('at', '>=', since).get()).forEach((d) => L.push(d.data()));
+      const NOISE = /ServiceWorker|sw\.js|in-progress transaction|app-offline|^push: net$|token-subscribe-failed|Failed to fetch|NetworkError|Load failed|network-request-failed|unavailable$/i;
+      const L = []; (await db.collection('errs').where('at', '>=', since).get()).forEach((d) => { const e = d.data(); if (!NOISE.test(String(e.msg || ''))) L.push(e); });
       let AL = null;
       try { if (window.vkDayAlerts) AL = await window.vkDayAlerts(TODAY); } catch (_) { AL = null; }
       const nA = AL && AL.L ? AL.L.length : 0;
