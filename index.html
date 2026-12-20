@@ -252,6 +252,21 @@ body.has-tabs #verTag{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
 .money{font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
 @media print{body *{visibility:hidden}.qrcard,.qrcard *,.printme,.printme *{visibility:visible}.qrcard,.printme{position:absolute;left:0;top:0;width:100%;border:none;box-shadow:none}.noprint{display:none!important}}
 #verTag{position:fixed;bottom:6px;left:8px;z-index:50;font:700 12px/1.2 system-ui,sans-serif;background:var(--surface);color:var(--accent,#7a4b12);border:1.5px solid currentColor;border-radius:999px;padding:4px 10px;opacity:.92;pointer-events:none;direction:rtl}
+.vk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vk-tiles .big{flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:128px;padding:16px 10px;gap:10px}
+.vk-tiles .big .grow{display:flex;flex-direction:column;align-items:center}
+.vk-tiles .big .d{display:none}.vk-tiles .big .l{font-size:16px;line-height:1.35}
+.vk-tiles>.vk-wide{grid-column:span 2}.vk-tiles{grid-auto-flow:row dense}.vk-tiles>.tipw>.big{width:100%;height:100%}
+.vk-tiles .big.main,.vk-tiles .big.pulse{flex-direction:row;min-height:96px;text-align:start}
+.vk-tiles .big.main .grow,.vk-tiles .big.pulse .grow{align-items:flex-start}
+.vk-tiles .big.main .d,.vk-tiles .big.pulse .d{display:block}
+:root[data-theme="gold"]{--bg:#F6F6F4;--surface:#FFFFFF;--ink:#1F1B16;--muted:#6E6A64;--line:#E6E3DE;--accent:#A87B1E;--on-accent:#FFFFFF;--soft:#F7EFDC;--soft-ink:#7A5610;--tab:#F1EEE8;
+  --ok:#2E6B3A;--ok-bg:#E5F2E7;--warn:#9A3412;--warn-bg:#FBE6DA;--alert:#D9480F;--info:#3B4A6B;--info-bg:#EEF0F4;--grey:#4A443D;--grey-bg:#ECEAE6;color-scheme:light}
+:root[data-theme="gold"] .big{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06);border:0}
+:root[data-theme="gold"] .big .ic{background:#F7EFDC;color:#A87B1E}
+:root[data-theme="gold"] .big.main{background:linear-gradient(135deg,#C9A24A,#A87B1E);color:#fff}
+:root[data-theme="gold"] .big.main .ic{background:rgba(255,255,255,.22);color:#fff}
+:root[data-theme="gold"] .card{box-shadow:0 2px 10px rgba(0,0,0,.05)}
 #verTag:empty{display:none} body:not(.vk-ver-on) #verTag{display:none}
 #netBar{position:fixed;left:0;right:0;bottom:0;z-index:55;display:none;background:#b3261e;color:#fff;font:800 15px/1.4 system-ui,sans-serif;padding:12px 16px;text-align:center;direction:rtl}
 #verNew{position:fixed;top:0;left:0;right:0;z-index:60;display:none;background:#1d7a3a;color:#fff;border:0;font:800 16px/1.4 system-ui,sans-serif;padding:14px 16px;text-align:center;cursor:pointer;direction:rtl}
@@ -3716,7 +3731,7 @@ function vPin(){
    '<label class="f" for="upw">الرقم السري الجديد<input class="inp ltr" id="upw" type="password" inputmode="numeric" autocomplete="new-password"></label>'+
    '<button class="btn b-main" type="button" data-a="setPw" data-u="'+h(S.uid)+'">حفظ الرقم السري الجديد</button></div>':'')+
   '<div class="card"><span class="ttl">صوت الجرس</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+RINGS.map(function(x){return '<button class="pick" data-a="ringPick" data-t="'+x[0]+'" aria-pressed="'+(ringGet()===x[0])+'">'+x[1]+'</button>';}).join('')+'</div><span class="sub">دوس على أي صوت تسمعه · اللي تختاره هو اللي هيرن على الموبايل ده</span></div>'+
-  '<div class="card"><span class="ttl">شكل الأبلكيشن</span><div class="picks" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+[['night','ليل الصحرا 🌙'],['bright','ألوان واضحة 🎨']].map(function(x){return '<button class="pick" data-a="theme" data-t="'+x[0]+'" aria-pressed="'+(themeGet()===x[0])+'">'+x[1]+'</button>';}).join('')+'</div><span class="sub">ليل الصحرا: غامق ودهبي ومريح بالليل · ألوان واضحة: كل قسم بلونه</span></div>'+
+  '<div class="card"><span class="ttl">شكل الأبلكيشن</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+[['night','ليل الصحرا 🌙'],['gold','أبيض ودهبي ✨'],['bright','ألوان واضحة 🎨']].map(function(x){return '<button class="pick" data-a="theme" data-t="'+x[0]+'" aria-pressed="'+(themeGet()===x[0])+'">'+x[1]+'</button>';}).join('')+'</div><span class="sub">ليل الصحرا: غامق ودهبي ومريح بالليل · أبيض ودهبي: فاتح ونضيف · ألوان واضحة: كل قسم بلونه</span></div>'+
   '<p class="hint">اسم المستخدم (@'+h(m.username||'')+') مبيتغيّرش. لو محتاج اسم مستخدم تاني، المدير يعملك حساب جديد.</p>'+
   '<p class="hint" style="text-align:center">'+verTxt(APP_LABEL)+'</p></div>';
 }
@@ -3728,8 +3743,8 @@ function vErrs(){
    '<span class="sub">ابعت صورة الشاشة دي لـ Claude لو فيه أخطاء متكررة.</span></div>';
 }
 // only two looks now: night and bright · an old choice (auto / light / dark) moves to the nearest one
-function themeGet(){var t='';try{t=localStorage.getItem('vkTheme')||'';}catch(e){}if(t==='night'||t==='bright')return t;if(t==='dark')return 'night';if(!t){try{if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)return 'night';}catch(e){}}return 'bright';}
-function themeApply(){if(/(^|[?&])guest(=|&|$)/.test(location.search))return;var t=themeGet();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='night'?'#121010':t==='bright'?'#1747B8':'#8A4A14');}catch(e){}
+function themeGet(){var t='';try{t=localStorage.getItem('vkTheme')||'';}catch(e){}if(t==='night'||t==='bright'||t==='gold')return t;if(t==='dark')return 'night';if(!t){try{if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)return 'night';}catch(e){}}return 'bright';}
+function themeApply(){if(/(^|[?&])guest(=|&|$)/.test(location.search))return;var t=themeGet();if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);try{var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='night'?'#121010':t==='bright'?'#1747B8':t==='gold'?'#A87B1E':'#8A4A14');}catch(e){}
   try{if(window.VKApp&&VKApp.setBar){var dk=t==='night'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);VKApp.setBar(dk?'#121010':'#FAF7F0',!dk);}}catch(e){}}
 themeApply();
 
@@ -3777,9 +3792,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.20.7';
+var APP_VER='2026.12.20.8';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v125';
+var APP_LABEL='v126';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3825,15 +3840,21 @@ function logErr(msg,src,line){
 }
 window.addEventListener('error',function(e){logErr(e.message,e.filename,e.lineno);});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;logErr('promise'+(r!=null&&typeof r!=='object'?' ('+typeof r+')':'')+': '+((r&&(r.code||r.message))||r)+(r&&r.stack?' @ '+String(r.stack).split('\n').slice(1,3).join(' ').replace(/\s+/g,' ').slice(0,140):''));});
+// home screens: the big buttons sit two by two (squares); the main / urgent one stays full width with its details
+function vkGrid(){try{app.querySelectorAll('.stack').forEach(function(st){var run=[],flush=function(){if(run.length>=2){var w=document.createElement('div');w.className='vk-tiles';run[0].before(w);run.forEach(function(x){w.appendChild(x);});}run=[];};
+  [].slice.call(st.children).forEach(function(c){var bg=c.classList.contains('big')?c:(c.classList.contains('tipw')&&c.firstElementChild&&c.firstElementChild.classList.contains('big')?c.firstElementChild:null);
+    if(!bg){flush();return;}if(bg.classList.contains('main')||bg.classList.contains('pulse'))c.classList.add('vk-wide');run.push(c);});flush();});}catch(e){}}
 function render(){
   var keep={},fid=document.activeElement&&document.activeElement.id;
   var html=current()();
+  // home screens: the big buttons sit two by two (squares); the main / urgent one stays full width with its details
   if(S.picBig&&!GQ)html+='<div data-a="picClose" role="dialog" aria-label="صورة العطل" style="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:10px"><img src="'+S.picBig+'" alt="صورة العطل" style="max-width:100%;max-height:100%;border-radius:8px"><button class="btn b-line" data-a="picClose" style="position:fixed;top:14px;left:14px;width:auto;padding:0 16px;background:#fff;color:#000">✕ اقفل</button></div>';
   var tb=vkTabs();try{document.body.classList.toggle('vk-ver-on',S.view==='home'||S.view===homeOf()||S.view==='pin');document.body.classList.toggle('has-tabs',!!tb);var tw=document.getElementById('vkTabsW');if(!tw){tw=document.createElement('div');tw.id='vkTabsW';document.body.appendChild(tw);tw.addEventListener('click',function(e){var x=e.target.closest('[data-v]');if(x){try{if(navigator.vibrate)navigator.vibrate(8);}catch(q){}go(x.dataset.v,x.dataset.t?{tab:x.dataset.t}:null);}});}if(tw.innerHTML!==tb)tw.innerHTML=tb;}catch(e){}
   if(html===lastHtml&&app.firstChild)return;
   lastHtml=html;
   app.querySelectorAll('input,textarea,select').forEach(function(el){if(el.id&&el.type!=='file')keep[el.id]=el.type==='checkbox'?el.checked:el.value;});
   app.innerHTML=html;
+  if(!GQ&&(S.view==='home'||S.view===homeOf()||S.view==='rec'||S.view==='rec-g'))vkGrid();
   Object.keys(keep).forEach(function(id){var el=document.getElementById(id);if(!el)return;if(el.type==='checkbox')el.checked=keep[id];else el.value=keep[id];});
   if(fid){var f=document.getElementById(fid);if(f)try{f.focus({preventScroll:true});}catch(e){}}
 }
