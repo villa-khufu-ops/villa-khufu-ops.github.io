@@ -1904,6 +1904,35 @@ function mealsCalc(){var R=S.mlR,t=today();if(!R||!R.days)return null;
       row.rooms++;row.pax+=x;row.by[p][0]++;row.by[p][1]+=x;row.bf+=x*MEALS[p][0];
       if(p==='HB')row.main+=x;if(p==='FB')row.fbx+=x;row.list.push([no,p,x]);});
     return row;});}
+// value of the included meals that actually went out (breakfast / half board / full board), at menu price, + upgrades paid in the hotel
+function mlMoneyOK(){return dashMine()||['admin','restm'].indexOf(myRole())>=0;}
+function mlMoneyLoad(from,to){var key=from+'|'+to,M=S.mlM;if(M&&M.key===key&&(M.loading||Date.now()-M.at<10*60000))return;
+  S.mlM={loading:true,key:key,at:Date.now()};var a=Date.parse(from+'T00:00:00'),b=Date.parse(dAdd(to,1)+'T00:00:00');
+  db.collection('orders').where('at','>=',a).where('at','<',b).get().then(function(q){
+    var G={bf:{o:0,q:0,v:0,pl:{}},HB:{o:0,q:0,v:0,it:{}},FB:{o:0,q:0,v:0,it:{}}},up={n:0,v:0,by:{}};
+    q.forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel')return;
+      if(o.kind==='plan'){up.n++;up.v=r2(up.v+(+o.total||0));var k=(o.plan&&o.plan.to)||o.to||'?';up.by[k]=r2((up.by[k]||0)+(+o.total||0));return;}
+      var seen={};(o.items||[]).forEach(function(i){if(!i.inc)return;var qq=+i.q||0,v=r2(qq*(+i.list||0));
+        var g=i.board?(i.plan==='FB'?G.FB:G.HB):G.bf,gk=i.board?(i.plan==='FB'?'FB':'HB'):'bf';
+        g.q+=qq;g.v=r2(g.v+v);if(!seen[gk]){seen[gk]=1;g.o++;}if(g.it){var m=g.it[i.n]=g.it[i.n]||{q:0,v:0};m.q+=qq;m.v=r2(m.v+v);}});});
+    if(S.mlM&&S.mlM.key===key){S.mlM={key:key,at:Date.now(),G:G,up:up};render();}
+  }).catch(function(e){if(S.mlM&&S.mlM.key===key){S.mlM={key:key,at:Date.now(),err:String(e&&e.code||e)};render();}});}
+function mlMoneyCard(from,to){setTimeout(function(){mlMoneyLoad(from,to);},0);var M=S.mlM;
+  var hd='<div class="card printme" style="gap:8px"><span class="ttl">💰 قيمة الوجبات اللي خرجت فعلاً (بسعر المنيو)</span><span class="sub">لو الأكل ده كان اتباع بسعر المنيو، كان هيبقى بكام</span>';
+  if(!M||M.loading||M.key!==from+'|'+to)return hd+'<p class="hint">بيحسب…</p></div>';
+  if(M.err)return hd+'<p class="empty">حصلت مشكلة ('+h(M.err)+')</p></div>';
+  var G=M.G,up=M.up,tot=r2(G.HB.v+G.FB.v),avg=function(g){return g.o?money(r2(g.v/g.o)):'—';};
+  var row=function(l,g){return '<tr style="border-top:1px solid var(--line,#ddd)"><td><b>'+l+'</b></td><td>'+g.o+'</td><td>'+g.q+'</td><td><b class="money">'+money(g.v)+'</b></td><td>'+avg(g)+'</td></tr>';};
+  var top=function(g){var L=Object.keys(g.it).map(function(n){return {n:n,q:g.it[n].q,v:g.it[n].v};}).sort(function(x,y){return y.q-x.q;}).slice(0,5);
+    return L.length?'<div class="sub ltr" style="text-align:right">'+L.map(function(x){return h(x.n)+' ×'+x.q;}).join(' · ')+'</div>':'';};
+  return hd+'<div class="row" style="gap:8px;flex-wrap:wrap">'+
+    '<div style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:12px;background:var(--ok-bg);color:var(--ok)"><b style="font-size:24px;display:block" class="money">'+money(tot)+'</b><span style="font-weight:700">هاف بورد + فول بورد</span></div>'+
+    '<div style="flex:1;min-width:140px;text-align:center;padding:10px;border-radius:12px;background:var(--bg2,rgba(0,0,0,.04))"><b style="font-size:24px;display:block" class="money">'+money(G.bf.v)+'</b><span class="sub">الفطار المشمول</span></div></div>'+
+    '<table class="mt" style="width:100%;border-collapse:collapse;font-size:14px"><tr style="text-align:right"><th>النوع</th><th>أوردرات</th><th>أصناف</th><th>قيمتها</th><th>متوسط الأوردر</th></tr>'+
+    row('هاف بورد (غدا أو عشا)',G.HB)+row('فول بورد (غدا وعشا)',G.FB)+row('فطار مشمول',G.bf)+'</table>'+
+    (G.HB.q?'<span class="sub"><b>الأكتر طلب هاف بورد:</b></span>'+top(G.HB):'')+(G.FB.q?'<span class="sub"><b>الأكتر طلب فول بورد:</b></span>'+top(G.FB):'')+
+    '<div class="row" style="border-top:1px solid var(--line);padding-top:8px"><span class="grow"><b>🛏️ اتدفع في الفندق لتغيير نوع الحجز</b><br><span class="sub">'+up.n+' مرة'+(Object.keys(up.by).length?' · '+Object.keys(up.by).map(function(k){return k+' '+money(up.by[k]);}).join(' · '):'')+'</span></span><b class="money">'+money(up.v)+'</b></div>'+
+    '<span class="sub">• القيمة دي بسعر المنيو من غير خدمة وضريبة، ومحسوبة من الأوردرات اللي اتسجلت في الأبلكيشن على إنها مشمولة في الحجز.<br>• الوجبات اللي ما اتسجلتش كأوردر مش داخلة فيها.</span></div>';}
 function vMeals(){
   var t=today(),from=S.mlFrom||t.slice(0,8)+'01',to=S.mlTo||t;if(to<from)to=from;
   setTimeout(function(){mealsLoad(from,to);},0);
@@ -1926,7 +1955,7 @@ function vMeals(){
   var daily='<div class="card printme"><span class="ttl">يوم بيوم</span><table class="mt" style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:right"><th>الليلة</th><th>غرف</th><th>أفراد</th><th>BB</th><th>HB</th><th>FB</th><th>فطار</th><th>غدا/عشا</th></tr>'+
     rows.map(function(r){return '<tr style="border-top:1px solid var(--line,#ddd)"><td>'+fmt(r.d)+(srcTxt[r.src]?' <span class="chip c-grey" style="font-size:11px">'+srcTxt[r.src]+'</span>':'')+'</td><td>'+r.rooms+'</td><td>'+r.pax+'</td><td>'+r.by.BB[1]+'</td><td>'+r.by.HB[1]+'</td><td>'+r.by.FB[1]+'</td><td>'+r.bf+'</td><td>'+(r.main+2*r.fbx)+'</td></tr>';}).join('')+'</table>'+
     '<span class="sub">BB / HB / FB هنا بعدد الأفراد · الفطار بيتقدّم الصبح بعد الليلة</span></div>';
-  return head+sum+plan+daily+
+  return head+sum+(mlMoneyOK()?mlMoneyCard(from,to):'')+plan+daily+
     (est?'<p class="hint">«تقديري» و«متوقع»: محسوبة من النزلا اللي في الفندق والحجوزات الجاية، مش من سجل الليلة نفسها. الأبلكيشن بدأ يسجّل كل ليلة من 14 نوفمبر، فالأيام اللي بعد كده بتبقى مضبوطة.</p>':'')+
     '<div class="row noprint" style="gap:8px"><button class="btn b-main" data-a="mlXls">⬇️ إكسل</button><button class="btn b-line" data-a="eodPrint">اطبع</button></div></div>';
 }
@@ -3724,9 +3753,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.20.1';
+var APP_VER='2026.12.20.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v119';
+var APP_LABEL='v120';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
