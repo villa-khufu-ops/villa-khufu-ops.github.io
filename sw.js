@@ -1,15 +1,16 @@
 // Villa Khufu service worker: makes the app installable and opens fast.
 // Opening the app shows the saved page at once and fetches the newest one in the background;
 // the app checks version.json and reloads itself with ?u=… (always from the network) when a new version is out.
-const CACHE = 'vk-shell-v11';
+const CACHE = 'vk-shell-v12';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'vk-lib-v1').map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   // the Firebase program files never change for one version number: keep them, so the app opens fast and also with no internet
-  if (e.request.method === 'GET' && u.host === 'www.gstatic.com' && /^\/firebasejs\/[0-9.]+\//.test(u.pathname)) {
-    e.respondWith(caches.open('vk-lib-v1').then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n && n.ok) c.put(e.request, n.clone()); return n; }))));
+  // the Cairo font (Google Fonts) never changes either: keep it too, so a weak connection doesn't hold the screen
+  if (e.request.method === 'GET' && (u.host === 'fonts.gstatic.com' || (u.host === 'fonts.googleapis.com' && u.pathname === '/css2')) || (e.request.method === 'GET' && u.host === 'www.gstatic.com' && /^\/firebasejs\/[0-9.]+\//.test(u.pathname))) {
+    e.respondWith(caches.open('vk-lib-v1').then(c => c.match(e.request).then(r => r || fetch(e.request).then(n => { if (n && (n.ok || n.type === 'opaque')) c.put(e.request, n.clone()); return n; }))));
     return;
   }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return; // Firebase data and other sites go straight to the network
