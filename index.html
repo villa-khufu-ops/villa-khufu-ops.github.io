@@ -2830,15 +2830,15 @@ function preUrl(){return 'https://villa-khufu-ops.github.io/?guest&pre';}
 // welcome message the reception sends on WhatsApp right after check-in (one tap), in the guest's language
 var WEL={net:'Villa Khufu 1 … Villa Khufu 8',pass:['VKA1','VKA2','VKA3'],bf:'7:00 – 11:30',co:'12:00',wa:'+20 109 412 8452'};
 var WEL_L=[['en','English'],['it','Italiano'],['fr','Français'],['es','Español'],['de','Deutsch'],['ar','العربية']];
-var WEL_T={en:['Welcome to Villa Khufu Pyramids! 🌴','Your room: ','📶 Wi-Fi (choose the strongest signal):','password (any of them works)','🍳 Breakfast: ','🕛 Check-out: ','🍽️ Order food, book tours or chat with reception from your phone:','💬 WhatsApp reception any time: ','Enjoy your stay!'],
- it:['Benvenuti a Villa Khufu Pyramids! 🌴','La vostra camera: ','📶 Wi-Fi (scegliete il segnale più forte):','password (va bene una qualsiasi)','🍳 Colazione: ','🕛 Check-out: ','🍽️ Ordinate cibo, prenotate escursioni o scriveteci dal telefono:','💬 Reception su WhatsApp a qualsiasi ora: ','Buon soggiorno!'],
- fr:['Bienvenue à la Villa Khufu Pyramids ! 🌴','Votre chambre : ','📶 Wi-Fi (choisissez le signal le plus fort) :','mot de passe (n’importe lequel)','🍳 Petit-déjeuner : ','🕛 Départ : ','🍽️ Commandez à manger, réservez des excursions ou écrivez-nous depuis votre téléphone :','💬 Réception sur WhatsApp à toute heure : ','Bon séjour !'],
- es:['¡Bienvenidos a Villa Khufu Pyramids! 🌴','Su habitación: ','📶 Wi-Fi (elijan la señal más fuerte):','contraseña (cualquiera sirve)','🍳 Desayuno: ','🕛 Check-out: ','🍽️ Pidan comida, reserven excursiones o escríbannos desde el móvil:','💬 Recepción por WhatsApp a cualquier hora: ','¡Disfruten su estancia!'],
- de:['Willkommen in der Villa Khufu Pyramids! 🌴','Ihr Zimmer: ','📶 WLAN (das stärkste Signal wählen):','Passwort (jedes funktioniert)','🍳 Frühstück: ','🕛 Check-out: ','🍽️ Essen bestellen, Ausflüge buchen oder uns schreiben – direkt vom Handy:','💬 Rezeption per WhatsApp rund um die Uhr: ','Einen schönen Aufenthalt!'],
- ar:['أهلاً بيكم في فيلا خوفو بيراميدز! 🌴','غرفتكم: ','📶 الواي فاي (اختاروا الأقوى):','الباسورد (أي واحد ينفع)','🍳 الفطار: ','🕛 الخروج: ','🍽️ اطلبوا أكل أو احجزوا رحلة أو كلّمونا من الموبايل:','💬 الاستقبال على الواتساب في أي وقت: ','نتمنالكم إقامة سعيدة!']};
+var WEL_T={en:['Welcome to Villa Khufu Pyramids! 🌴','Your room: ','📶 Wi-Fi (choose the strongest signal):','password (any of them works)','🍳 Breakfast: ','🕛 Check-out: ','🍽️ Order food, book tours or chat with reception from your phone:','💬 Need anything? Chat with reception any time from the same page.','Enjoy your stay!'],
+ it:['Benvenuti a Villa Khufu Pyramids! 🌴','La vostra camera: ','📶 Wi-Fi (scegliete il segnale più forte):','password (va bene una qualsiasi)','🍳 Colazione: ','🕛 Check-out: ','🍽️ Ordinate cibo, prenotate escursioni o scriveteci dal telefono:','💬 Serve qualcosa? Scrivi alla reception in qualsiasi momento dalla stessa pagina.','Buon soggiorno!'],
+ fr:['Bienvenue à la Villa Khufu Pyramids ! 🌴','Votre chambre : ','📶 Wi-Fi (choisissez le signal le plus fort) :','mot de passe (n’importe lequel)','🍳 Petit-déjeuner : ','🕛 Départ : ','🍽️ Commandez à manger, réservez des excursions ou écrivez-nous depuis votre téléphone :','💬 Besoin de quelque chose ? Écrivez à la réception à tout moment depuis la même page.','Bon séjour !'],
+ es:['¡Bienvenidos a Villa Khufu Pyramids! 🌴','Su habitación: ','📶 Wi-Fi (elijan la señal más fuerte):','contraseña (cualquiera sirve)','🍳 Desayuno: ','🕛 Check-out: ','🍽️ Pidan comida, reserven excursiones o escríbannos desde el móvil:','💬 ¿Necesitas algo? Escribe a recepción en cualquier momento desde la misma página.','¡Disfruten su estancia!'],
+ de:['Willkommen in der Villa Khufu Pyramids! 🌴','Ihr Zimmer: ','📶 WLAN (das stärkste Signal wählen):','Passwort (jedes funktioniert)','🍳 Frühstück: ','🕛 Check-out: ','🍽️ Essen bestellen, Ausflüge buchen oder uns schreiben – direkt vom Handy:','💬 Brauchen Sie etwas? Schreiben Sie der Rezeption jederzeit über dieselbe Seite.','Einen schönen Aufenthalt!'],
+ ar:['أهلاً بيكم في فيلا خوفو بيراميدز! 🌴','غرفتكم: ','📶 الواي فاي (اختاروا الأقوى):','الباسورد (أي واحد ينفع)','🍳 الفطار: ','🕛 الخروج: ','🍽️ اطلبوا أكل أو احجزوا رحلة أو كلّمونا من الموبايل:','💬 محتاجين أي حاجة؟ كلّموا الاستقبال في أي وقت من نفس الصفحة.','نتمنالكم إقامة سعيدة!']};
 function welMsg(no,lg){var T=WEL_T[lg]||WEL_T.en,w=WEL,L=[T[0],'',T[1]+no,'',T[2]];
   L.push('• '+w.net,'• '+T[3]+': '+w.pass[0]+(w.pass.length>1?'  ('+w.pass.slice(1).join(' / ')+')':''));
-  L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],gLink(no),'',T[7]+w.wa,'',T[8]);return L.join('\n');}
+  L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],gLink(no),'',T[7],'',T[8]);return L.join('\n');}
 function vRecCodes(){var L=allNos().filter(function(no){return room(no).status==='occ';}).sort();
   return top('🔑 أكواد الغرف','كود كل غرفة مشغولة لطلبات النزيل من الـ QR','rec')+'<div class="stack">'+toastHtml()+
    '<p class="hint">النزيل بيحتاج الكود ده بس لو فتح من الـ QR المطبوع في الأوضة. لو فتح من لينك رسالة الترحيب الكود بيبقى جوه اللينك. الكود بيتغير مع كل نزيل جديد.</p>'+
@@ -2849,7 +2849,9 @@ function vRecWel(){var no=S.p.no,lg=S.p.lg||'en',t=welMsg(no,lg);
    '<div class="card"><span class="ttl">لغة النزيل</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+WEL_L.map(function(x){return '<button class="pick" data-a="welLg" data-v="'+x[0]+'" aria-pressed="'+(lg===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
    '<div class="card"><span class="ttl">الرسالة</span><pre id="welTxt" style="white-space:pre-wrap;margin:0;font:inherit;direction:'+(lg==='ar'?'rtl':'ltr')+';text-align:'+(lg==='ar'?'right':'left')+'">'+h(t)+'</pre></div>'+
    '<a class="btn b-wa" target="_blank" rel="noopener" href="'+h('https://wa.me/?text='+encodeURIComponent(t))+'">'+ICON.wa+' ابعتها على الواتساب</a>'+
-   '<button class="btn b-line" data-a="welCopy">📋 انسخ الرسالة</button></div>';}
+   '<button class="btn b-line" data-a="welCopy">📋 انسخ الرسالة</button>'+
+   '<button class="btn b-main" data-a="welQr">📱 اعرض QR للنزيل يصوّره</button>'+
+   (S.p.qr?'<div class="card" style="align-items:center;text-align:center;gap:10px"><span class="ttl">خلّي النزيل يصوّر الكود ده بكاميرا موبايله</span><div style="width:260px;max-width:75vw;background:#fff;padding:10px;border-radius:12px">'+qrSvg(gLink(no))+'</div><span class="sub">بتفتحله صفحة غرفة '+no+' على طول بالكود بتاعه: يطلب أكل، يحجز رحلة، ويكلّم الاستقبال</span></div>':'')+'</div>';}
 var PRE_MSG=function(){return 'Welcome to Villa Khufu Pyramids! 🌴\nWe look forward to welcoming you.\n\nBefore you arrive, you can see our restaurant menu and book your tours or a massage here:\n'+preUrl()+'\n\nFor any help, message us on WhatsApp: +20 109 412 8452';};
 var qrLib=null;
 function qrSvg(text){
@@ -4121,6 +4123,7 @@ app.addEventListener('click',function(ev){
   if(a==='advClr'){var AC=advF();AC.uid='';AC.q='';render();return;}
   if(a==='alD'){S.p.d=b.dataset.v;render();return;}
   if(a==='cmpM'){S.p.m=b.dataset.v;render();return;}
+  if(a==='welQr'){S.p.qr=!S.p.qr;render();return;}
   if(a==='welLg'){S.p.lg=b.dataset.v;render();return;}
   if(a==='welCopy'){var wt=welMsg(S.p.no,S.p.lg||'en');try{navigator.clipboard.writeText(wt).then(function(){flash('✓ اتنسخت · الصقها في الواتساب أو بوكينج');},function(){flash('ما اتنسختش، استخدم زرار الواتساب');});}catch(e){flash('ما اتنسختش، استخدم زرار الواتساب');}return;}
   if(a==='mtTo'){S.p.to=b.dataset.n;S.err='';render();return;}

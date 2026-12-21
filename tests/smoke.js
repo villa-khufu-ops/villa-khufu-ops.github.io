@@ -533,6 +533,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   t = await txt(p); ok(t.includes('أكواد الغرف') && t.includes('654321') && t.includes('من غير كود'), 'reception sees the guest code of every occupied room');
   await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-wel'; x.dataset.n = '104'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
   t = await txt(p); ok(t.includes('&r=104&k=654321'), 'welcome message link carries the room and its code');
+  ok(!t.includes('WhatsApp reception') && t.includes('Chat with reception'), 'welcome message points to the in-app chat, not WhatsApp');
+  await p.click('[data-a="welQr"]'); await p.waitForTimeout(400);
+  t = await txt(p); ok(t.includes('خلّي النزيل يصوّر') && (await p.locator('#app svg').count()) >= 1, 'reception can show the guest a QR of his room page');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/welqr.png', fullPage: true });
 
   // 7. attendance page
   p = await page('rec.html');
