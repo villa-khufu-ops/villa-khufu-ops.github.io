@@ -265,6 +265,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.locator('[data-a="gTab"][data-t="tour"]').first().click(); await p.waitForTimeout(400);
   t = await txt(p); ok(t.includes('Pyramides de Gizeh'), 'tour names are translated (French)');
   ok(p.errs.length === 0, 'guest languages: no script errors ' + p.errs.join(' | '));
+  // v128: guest code per stay
+  p = await page('guest.html', '?guest&r=110&k=123456'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(() => localStorage.getItem('vkK110') === '123456' && sessionStorage.getItem('vkRoom') === '110'), 'guest link with room + code opens the room and keeps the code');
+  await p.locator('[data-t="food"]').first().click(); await p.waitForTimeout(300);
+  await p.click('[data-a="gCat"][data-i="4"]'); await p.waitForTimeout(200);
+  await p.locator('[data-a="gQ"][data-d="1"]').first().click(); await p.waitForTimeout(300);
+  if (await p.locator('[data-a="xtOk"]').count()) { await p.locator('[data-a="xtOk"]').first().click(); await p.waitForTimeout(300); }
+  if (await p.locator('[data-a="gPlace"][data-p="room"]').count()) { await p.click('[data-a="gPlace"][data-p="room"]'); await p.waitForTimeout(200); }
+  await p.click('[data-a="gSendFood"]'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => new Promise((r) => firebase.firestore().collection('greq').get().then((q) => { let k = false; q.forEach((d) => { if (d.data().room === '110' && d.data().k === '123456') k = true; }); r(k); }))), 'guest room-service order carries the room code');
+  ok(p.errs.length === 0, 'guest code: no script errors ' + p.errs.join(' | '));
   p = await page('admin.html', '?open=trbook%3Aabc'); await p.waitForTimeout(800);
   t = await txt(p); ok(/الانتقالات|السواق/.test(t), 'notification link opens the transfers screen');
   await p.evaluate(() => window.vkOpen('order:xyz')); await p.waitForTimeout(500);
@@ -380,7 +391,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // 6x. party payments: payment link -> confirm payment -> ticket -> entry
   p = await page('rec.html');
-  await p.evaluate(() => firebase.firestore().collection('party').doc('pt1').set({ at: Date.now(), pax: 2, people: [{ n: 'Anna Rossi', wa: '+39 333 123 4567', em: 'a@b.it', nat: 'Italian', addr: 'Rome' }, { n: 'Marco Rossi' }], note: '', lang: 'it', st: 'new' }));
+  await p.evaluate(() => firebase.firestore().collection('party').doc('pt1').set({ at: Date.parse('2026-12-10T12:00:00+02:00'), pax: 2, people: [{ n: 'Anna Rossi', wa: '+39 333 123 4567', em: 'a@b.it', nat: 'Italian', addr: 'Rome' }, { n: 'Marco Rossi' }], note: '', lang: 'it', st: 'new' }));
   await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'party'; x.id = 'gp'; document.getElementById('app').appendChild(x); });
   await p.evaluate(() => document.getElementById('gp').click()); await p.waitForTimeout(800);
   t = await txt(p); ok(t.includes('لينك الدفع') && t.includes('أكد الدفع وطلّع التذكرة'), 'party booking shows the payment steps');
@@ -395,7 +406,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-a="partyIn"]'); await p.waitForTimeout(500);
   tk = await p.evaluate(() => __DB.ticket.pt1);
   ok(tk.paid === 160 && tk.inAt > 0, 'rest paid at the door and entry recorded');
-  await p.evaluate(() => firebase.firestore().collection('party').doc('pt2').set({ at: Date.now(), pax: 1, people: [{ n: 'Anna P', wa: '+33 6 12 34 56 78' }], note: '', lang: 'fr', st: 'new', room: '104' }));
+  await p.evaluate(() => firebase.firestore().collection('party').doc('pt2').set({ at: Date.parse('2026-12-10T12:00:00+02:00'), pax: 1, people: [{ n: 'Anna P', wa: '+33 6 12 34 56 78' }], note: '', lang: 'fr', st: 'new', room: '104' }));
   await p.click('[data-a="partyLoad"]'); await p.waitForTimeout(600);
   t = await txt(p); ok(t.includes('نزيل في غرفة 104') && t.includes('يدفع في الفندق'), 'hotel guest booking: pay at the hotel, no payment link');
   await p.click('[data-a="partyRoomTk"][data-id="pt2"]'); await p.waitForTimeout(600);
@@ -468,11 +479,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   p = await page('admin.html');
   await p.evaluate(() => { const n = Date.now(), d = (() => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
     Object.assign(__DB.orders, { cx1: { no: 77, d, at: n - 7200000, by: 't1', kind: 'food', table: '3', items: [{ n: 'Koshary', p: 5, q: 1 }], total: 250, st: 'cancel', cancelBy: 't1', cancelAt: n - 3600000 },
-      fr1: { no: 78, d, at: n - 1800000, by: 't1', kind: 'food', room: '110', items: [{ n: 'Koshary', p: 5, q: 2 }, { n: 'Mint Tea', p: 0, q: 1 }], total: 500, st: 'new' } });
+      fr1: { no: 78, d, at: n - 1800000, by: 't1', kind: 'food', room: '110', items: [{ n: 'Koshary', p: 5, q: 2 }, { n: 'Mint Tea', p: 0, q: 1 }], total: 500, st: 'new' },
+      px1: { no: 81, d, at: n - 1700000, by: 't1', kind: 'food', room: '110', items: [{ n: 'Koshari', p: 2, q: 1 }], total: 2.55, tx: 1, st: 'new' } });
     __DB.log = __DB.log || {}; __DB.log.v1 = { d, at: n - 600000, type: 'void', room: '110', by: 'r1', amount: 120, what: 'مطعم' }; });
   const go2 = async (v, extra) => { await p.evaluate(([v, extra]) => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = v; Object.assign(x.dataset, extra || {}); document.getElementById('app').appendChild(x); x.click(); }, [v, extra]); await p.waitForTimeout(900); };
   await go2('alerts'); t = await txt(p);
   ok(t.includes('حاجات غريبة') && t.includes('أوردر اتلغى') && t.includes('Mint Tea') && t.includes('اتشال من حساب غرفة 110') && t.includes('ويتر'), 'unusual-activity page lists cancels, free items and removed charges with who did them');
+  ok(t.includes('صنف بسعر أقل من المنيو') && t.includes('Koshari') && t.includes('إجمالي أوردر مش مظبوط'), 'unusual activity: item priced under the menu and a wrong total are flagged');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/alerts.png', fullPage: true });
   const al = await p.evaluate(async () => { const r = await window.vkDayAlerts(); return r.L.length; });
   ok(al >= 3, 'window.vkDayAlerts gives the nightly report the same list (' + al + ')');
@@ -515,6 +528,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(t.includes('Benvenuti') && t.includes('Colazione'), 'welcome message switches to the guest language');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/welcome.png', fullPage: true });
   ok(p.errs.length === 0, 'v119 reception: no script errors ' + p.errs.join(' | '));
+  await p.evaluate(() => { __DB.rooms['104'].gk = '654321'; return firebase.firestore().collection('rooms').doc('104').set({ gk: '654321' }, { merge: true }); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-codes'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  t = await txt(p); ok(t.includes('أكواد الغرف') && t.includes('654321') && t.includes('من غير كود'), 'reception sees the guest code of every occupied room');
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-wel'; x.dataset.n = '104'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  t = await txt(p); ok(t.includes('&r=104&k=654321'), 'welcome message link carries the room and its code');
 
   // 7. attendance page
   p = await page('rec.html');

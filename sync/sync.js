@@ -336,13 +336,16 @@ async function applyToApp(ctx, aiosellRows, tmr) {
       const put = (room, data) => { upd[room] = Object.assign(upd[room] || {}, data); };
       const addLog = (room, type, reason) =>
         logs.push({ d: TODAY, at: Date.now(), room, type, by: uid, w: null, reason, src: 'aiosell' });
+      // v128: a 6-digit guest code per stay (room-service orders and chat from the guest page need it)
+      const gkNew = () => String(100000 + crypto.randomInt(900000));
+      const gkMoved = {};
       const checkout = (room, arrival) => {
         if (unpaid.has(room)) {
           rep.skip.push(`${room}: عليها فاتورة مش متدفعة، مخرجتهاش`);
           if (!R[room].coHold) put(room, { coHold: Date.now() }); // reception sees a red alert with the open checks
           return;
         }
-        const data = { status: 'clean', in: null, out: null, plan: null, pax: null, notes: null, sofa: false, cleanReq: null, coHold: null, coAt: Date.now(), cleanAt: null, src: 'aiosell', bk: null };
+        const data = { status: 'clean', in: null, out: null, plan: null, pax: null, notes: null, sofa: false, cleanReq: null, coHold: null, coAt: Date.now(), cleanAt: null, src: 'aiosell', bk: null, gk: null };
         // a stay-cleaning task still open on this room becomes a full departure cleaning for the same worker
         const ot = R[room].task;
         if (ot && ot.w) { data.task = { w: ot.w, st: 'new', at: Date.now(), ackAt: 0, next: 0, doneAt: 0 }; logs.push({ d: TODAY, at: Date.now(), room, type: 'assign', by: uid, w: ot.w, reason: 'خروج · تنظيف كامل', src: 'aiosell' }); }
@@ -390,6 +393,7 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         if (!DRY && moves.length) { const b = db.batch(); for (const [ref, data] of moves) b.update(ref, data); await b.commit(); }
         if (!DRY && pays.length) { const b = db.batch(); for (const [ref, data] of pays) b.update(ref, data); await b.commit().catch(() => {}); }
         unpaid.delete(from);
+        if (r.gk) gkMoved[to] = r.gk; // the guest keeps the same code in the new room
         logs.push({ d: TODAY, at: Date.now(), room: to, type: 'roomMove', by: uid, w: null, reason: `النزيل اتنقل من غرفة ${from} لغرفة ${to} · ${n} فاتورة اتنقلت معاه`, src: 'aiosell' });
         rep.move.push(`${from}←${to} (${n})`);
       }
@@ -427,7 +431,7 @@ async function applyToApp(ctx, aiosellRows, tmr) {
             // don't put the old guest back in the room, or the cleaned room would need cleaning again
             rep.skip.push(`${room}: الأبلكيشن عامل لها تشيك آوت بدري وAiosell لسه بيقول Checked In · سجّل الخروج على Aiosell`);
           } else {
-            put(room, { status: 'occ', in: a.in, out: a.out, plan: a.plan, pax: a.pax, notes: (r.arrival && r.arrival.notes) || r.notes || null, sofa: false, cleanReq: null, task: null, arrival: null, src: 'aiosell', bk: a.bk || null });
+            put(room, { status: 'occ', in: a.in, out: a.out, plan: a.plan, pax: a.pax, notes: (r.arrival && r.arrival.notes) || r.notes || null, sofa: false, cleanReq: null, task: null, arrival: null, src: 'aiosell', bk: a.bk || null, gk: gkMoved[room] || gkNew() });
             addLog(room, 'checkin', 'تشيك إن من Aiosell');
             rep.in.push(room);
           }

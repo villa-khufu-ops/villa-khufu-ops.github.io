@@ -986,7 +986,7 @@ var REPORTS=[
   ['sales','sales','مبيعات المطعم','يومي أو شهري · الأوردرات · الأصناف · الخدمة والضريبة',function(){return canSales();}],
   ['meals','meals','تقرير الوجبات','فطار · هاف بورد · فول بورد · عدد الأفراد والليالي',function(){return _ar('users')||_ar('rep')||['restm','kit','rec','shiftm'].indexOf(myRole())>=0;}],
   ['cmp','cmp','📈 مقارنة الشهور','الشهر ده مقارنة بالشهر اللي فات ونفس الشهر السنة اللي فاتت',function(){return dashMine();}],
-  ['alerts','alerts','🚨 حاجات غريبة حصلت','الإلغاءات · المجاني · الخصومات · السلف الملغية · يوم بيوم',function(){return dashMine();}],
+  ['alerts','alerts','🚨 حاجات غريبة حصلت','الإلغاءات · المجاني · الخصومات · الأسعار المختلفة · السلف الملغية',function(){return dashMine();}],
   ['tours','tours-rep','🗺️ تقرير الرحلات','الرحلات اللي اتباعت · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
   ['tr','tr-rep','تقرير الانتقالات','العربيات · السواقين · يومي أو فترة',function(){return _ar('rep')||_ar('rec');}],
   ['drv','drv-rep','تقرير السواقين','كل سواق · مشاويره وفلوسه',function(){return dashMine();}],
@@ -1078,6 +1078,7 @@ function recGroup(g){var mt=S.maint.filter(function(m){return m.open;});
   if(g==='gst')return [big('rec-chats','شات النزلاء',chatUnread()?chatUnread()+' رسالة جديدة':'الرسايل اللي النزلاء بيبعتوها من الـ QR',ICON.bell,false,chatUnread()),
    big('rec-greq','طلبات النزلاء (QR)',S.greq.length?S.greq.length+' طلب مستني ردّك':'الطلبات اللي النزلاء بيبعتوها من الـ QR',ICON.bell,false,S.greq.length),
    big('qr','QR النزلاء','اطبع الـ QR · النزيل يطلب أكل أو رحلة من موبايله',ICON.report,false),
+   big('rec-codes','🔑 أكواد الغرف','كود كل غرفة مشغولة لطلبات النزيل من الـ QR',ICON.bed,false),
    big('rec-lost','المفقودات',S.lost.length?S.lost.length+' حاجة محفوظة عندنا':'مفيش مفقودات محفوظة',ICON.bed,false)].join('');
   if(g==='lnd')return [big('lnd-new','استلام غسيل','استلم الغسيل من النزيل وابعته للمغسلة',ICON.wash,false),
    big('lnd','المغسلة',S.laundry.length?S.laundry.length+' فاتورة في المغسلة دلوقتي':'مفيش غسيل في المغسلة دلوقتي',ICON.wash,false)].join('');
@@ -1253,6 +1254,7 @@ function vRecRoom(){
     '<button class="btn b-line" style="background:transparent;color:#fff;border-color:#fff" data-a="go" data-v="rec-room" data-n="'+no+'">رجوع</button></div>':
    S.p.confirm?
    '<div class="card" style="border:2px solid var(--warn)"><span class="ttl">متأكد إن غرفة '+no+' خرجت؟</span>'+(due?'<span class="chip c-warn" style="align-self:flex-start;font-size:13px;white-space:normal">عليه '+parts.join(' + ')+(parts.length>1?' = <span class="money">'+money(due)+'</span>':'')+' · اتأكد إنه اتدفع</span>':'')+(lb.some(function(o){return o.st!=='done';})?'<span class="sub" style="color:var(--warn);font-weight:700">فيه غسيل للغرفة دي لسه في المغسلة</span>':'')+'<span class="sub">الغرفة هتتبعت للتنظيف عشان تتنضف</span><div class="row"><button class="btn b-main" data-a="doOut" data-n="'+no+'">أيوه، خرجت</button><button class="btn b-line" data-a="go" data-v="rec-room" data-n="'+no+'">لأ</button></div></div>':
+   (r.gk?'<div class="card" style="flex-direction:row;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:22px">🔑</span><span class="grow"><b>كود النزيل لطلبات الـ QR</b><br><span class="sub">بيتبعت جوه رسالة الترحيب · اديه للنزيل لو سأل</span></span><b class="ltr" style="font-size:24px;letter-spacing:3px">'+h(r.gk)+'</b></div>':'')+
    '<button class="btn '+(r.in===today()?'b-wa':'b-line')+'" data-a="go" data-v="rec-wel" data-n="'+no+'">'+ICON.wa+' رسالة ترحيب للنزيل (الواي فاي · الفطار · المنيو)</button>'+
    '<button class="btn b-line" data-a="go" data-v="rec-inv" data-n="'+no+'">'+ICON.report+' فاتورة للنزيل (إنجليزي) · اطبع</button><button class="btn b-main" data-a="go" data-v="rec-room" data-n="'+no+'" data-c="1">'+ICON.out+' الغرفة خرجت · تسجيل خروج</button>';
   return top('غرفة '+no,'مشغولة','rec-occ')+'<div class="stack">'+toastHtml()+(r.coHold&&due?'<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>الغرفة خرجت على السيستم وعليها فواتير مفتوحة</b><span>حصّل '+money(due)+' من النزيل وسجّل الخروج من هنا</span></span></div>':'')+checksBtn+
@@ -2065,6 +2067,14 @@ function vCmp(){setTimeout(cmpLoad,0);var ym=S.p.m||today().slice(0,7),t=today()
   var sum='';if(!A.empty&&!R[1].empty&&R[1].total){var p=Math.round((A.total-R[1].total)*100/R[1].total);sum='<div class="card" style="background:'+(p>=0?'var(--ok-bg)':'var(--warn-bg)')+';color:'+(p>=0?'var(--ok)':'var(--warn)')+'"><b>'+(p>=0?'📈 الإيراد زاد ':'📉 الإيراد قل ')+Math.abs(p)+'% عن '+h(P[1].label)+'</b></div>';}
   return head+sum+tbl+'<div class="card" style="gap:6px">'+notes.map(function(n){return '<span class="sub">• '+h(n)+'</span>';}).join('')+'</div></div>';}
 // ===== unusual activity of one day: cancels, removed charges, free items, meal-plan discounts, cancelled advances & transfers =====
+// v128: an item recorded at a price different from the menu, or a total that doesn't match its items + service & VAT
+var PX_FROM='2026-12-21',PXM=null;
+function pxMenu(){if(PXM)return PXM;PXM={};var add=function(n,p,skip){(PXM[n]=PXM[n]||{l:[],egp:false});if(skip)PXM[n].egp=true;else if(+p>0)PXM[n].l.push(+p);};MENU.forEach(function(c){(c[2]||[]).forEach(function(it){add(it[0],it[1],!!it[4]);});});MINI.forEach(function(m){add(m[0],m[2]);add(m[1],m[2]);});return PXM;}
+function pxCheck(o){var M=pxMenu(),out=[],sub=0,w=(o.room?'غرفة '+o.room:o.table?'ترابيزة '+o.table:''),by=o.by?(wname(o.by)||'؟'):'؟';
+  (o.items||[]).forEach(function(i){var p=+i.p||0,q=+i.q||0;sub+=p*q;if(p<=0||i.inc||i.board)return;var e=M[i.n];if(!e||e.egp||!e.l.length||e.l.some(function(v){return Math.abs(v-p)<0.005;}))return;var mp=e.l[0];
+    var lo=p<Math.min.apply(null,e.l);if(!lo)mp=Math.max.apply(null,e.l);else mp=Math.min.apply(null,e.l);out.push({k:lo?'pxLow':'pxHigh',ic:lo?'📉':'📈',t:(lo?'صنف بسعر أقل من المنيو':'صنف بسعر أعلى من المنيو')+' #'+(o.no||'')+(w?' · '+w:'')+': '+i.n+' · المنيو '+money(mp)+' · اتسجل '+money(p)+(q>1?' × '+q:''),amt:r2(Math.abs(mp-p)*q),by:by,at:o.at});});
+  var exp=o.tx?taxB(sub).total:r2(sub);if(o.total!=null&&Math.abs((+o.total||0)-exp)>0.05)out.push({k:'pxTot',ic:'🧮',t:'إجمالي أوردر مش مظبوط #'+(o.no||'')+(w?' · '+w:'')+' · المفروض '+money(exp)+' · اتسجل '+money(+o.total||0),amt:r2(Math.abs((+o.total||0)-exp)),by:by,at:o.at});
+  return out;}
 function dayAlerts(day){var a=Date.parse(day+'T00:00:00'),b=Date.parse(dAdd(day,1)+'T00:00:00'),nm=function(u){return u?wname(u)||'؟':'؟';};
   return Promise.all([db.collection('orders').where('cancelAt','>=',a).where('cancelAt','<',b).get().catch(function(){return null;}),
     db.collection('orders').where('at','>=',a).where('at','<',b).get().catch(function(){return null;}),
@@ -2074,6 +2084,7 @@ function dayAlerts(day){var a=Date.parse(day+'T00:00:00'),b=Date.parse(dAdd(day,
     if(r[0])r[0].forEach(function(x){var o=x.data();if(o.kind==='tour'&&o.tour&&o.tour.tr)return;var w=o.table?'ترابيزة '+o.table:o.room?'غرفة '+o.room:'';
       L.push({k:'cancel',ic:'🚫',t:'أوردر اتلغى #'+(o.no||'')+(w?' · '+w:'')+(o.kind==='tour'?' (رحلة)':''),amt:+o.total||0,by:nm(o.cancelBy),at:o.cancelAt});});
     if(r[1])r[1].forEach(function(x){var o=x.data();if(o.st==='cancel'||o.void)return;var fr=(o.items||[]).filter(function(i){return !(+i.p>0)&&!i.inc&&!i.board;});
+      if(o.d>=PX_FROM&&(o.kind==='food'||o.kind==='mini'||!o.kind))pxCheck(o).forEach(function(x){L.push(x);});
       if(fr.length)L.push({k:'free',ic:'🎁',t:'أصناف مجانية #'+(o.no||'')+(o.room?' · غرفة '+o.room:o.table?' · ترابيزة '+o.table:'')+': '+fr.map(function(i){return (i.q>1?i.q+'× ':'')+i.n;}).join('، '),amt:0,by:nm(o.by),at:o.at});});
     if(r[2])r[2].forEach(function(x){var e=x.data();
       if(e.type==='void')L.push({k:'void',ic:'✂️',t:'اتشال من حساب غرفة '+(e.room||'')+(e.what?' · '+e.what:''),amt:+e.amount||0,by:nm(e.by),at:e.at});
@@ -2810,6 +2821,9 @@ function vRecGreq(){
 }
 // ----- printable hotel QR (one code for every room) -----
 function guestUrl(){return location.origin+location.pathname+'?guest';}
+// v128: every stay gets a 6-digit guest code; the guest page sends it with room-service orders and chat, and the database refuses a wrong one
+function gkNew(){var a=new Uint32Array(1);(window.crypto||window.msCrypto).getRandomValues(a);return String(100000+a[0]%900000);}
+function gLink(no){var r=no&&room(no),k=r&&r.status==='occ'&&r.gk;return guestUrl()+(no?'&r='+no+(k?'&k='+k:''):'');}
 var REVIEW_URL='https://g.page/r/CWkMGuzbD0knEAE/review';
 var REVIEW_MSG='Thank you for staying with us at Villa Khufu Pyramids! 🌴\nWe hope you enjoyed your stay. It would mean a lot to us if you could share your experience on Google, it only takes a minute:\n'+REVIEW_URL+'\n\nHave a safe trip, and we hope to see you again!';
 function preUrl(){return 'https://villa-khufu-ops.github.io/?guest&pre';}
@@ -2824,7 +2838,12 @@ var WEL_T={en:['Welcome to Villa Khufu Pyramids! 🌴','Your room: ','📶 Wi-Fi
  ar:['أهلاً بيكم في فيلا خوفو بيراميدز! 🌴','غرفتكم: ','📶 الواي فاي (اختاروا الأقوى):','الباسورد (أي واحد ينفع)','🍳 الفطار: ','🕛 الخروج: ','🍽️ اطلبوا أكل أو احجزوا رحلة أو كلّمونا من الموبايل:','💬 الاستقبال على الواتساب في أي وقت: ','نتمنالكم إقامة سعيدة!']};
 function welMsg(no,lg){var T=WEL_T[lg]||WEL_T.en,w=WEL,L=[T[0],'',T[1]+no,'',T[2]];
   L.push('• '+w.net,'• '+T[3]+': '+w.pass[0]+(w.pass.length>1?'  ('+w.pass.slice(1).join(' / ')+')':''));
-  L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],guestUrl(),'',T[7]+w.wa,'',T[8]);return L.join('\n');}
+  L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],gLink(no),'',T[7]+w.wa,'',T[8]);return L.join('\n');}
+function vRecCodes(){var L=allNos().filter(function(no){return room(no).status==='occ';}).sort();
+  return top('🔑 أكواد الغرف','كود كل غرفة مشغولة لطلبات النزيل من الـ QR','rec')+'<div class="stack">'+toastHtml()+
+   '<p class="hint">النزيل بيحتاج الكود ده بس لو فتح من الـ QR المطبوع في الأوضة. لو فتح من لينك رسالة الترحيب الكود بيبقى جوه اللينك. الكود بيتغير مع كل نزيل جديد.</p>'+
+   (L.length?'<div class="card" style="gap:0">'+L.map(function(no){var r=room(no);return '<div class="row" style="border-top:1px solid var(--line);padding:10px 0;align-items:center"><b style="font-size:20px;min-width:58px">'+no+'</b><span class="grow sub">'+(r.in?fmt(r.in)+' ← '+fmt(r.out):'')+'</span>'+
+     (r.gk?'<b class="ltr" style="font-size:22px;letter-spacing:3px">'+h(r.gk)+'</b>':'<span class="sub" style="max-width:150px;text-align:left">من غير كود (دخل قبل التحديث)</span>')+'</div>';}).join('')+'</div>':'<p class="empty">مفيش غرف مشغولة دلوقتي</p>')+'</div>';}
 function vRecWel(){var no=S.p.no,lg=S.p.lg||'en',t=welMsg(no,lg);
   return top('رسالة ترحيب · غرفة '+no,'ابعتها للنزيل على الواتساب أول ما يدخل','rec-room')+'<div class="stack">'+toastHtml()+
    '<div class="card"><span class="ttl">لغة النزيل</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+WEL_L.map(function(x){return '<button class="pick" data-a="welLg" data-v="'+x[0]+'" aria-pressed="'+(lg===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
@@ -2898,7 +2917,7 @@ function gParty(){if(Date.now()>new Date(2027,0,1,6).getTime())return '';var l=S
   return '<a class="card" href="party.html?lang='+l+'" style="flex-direction:row;align-items:center;gap:14px;padding:16px;text-decoration:none;color:#2A1505;background:linear-gradient(90deg,#C9652A,#EE9C47 30%,#FFD98C 60%,#EE9C47);border:0"><span style="font-size:40px;line-height:1" aria-hidden="true">🎉</span><span class="grow"><b style="font-size:19px">'+h(M[0])+'</b><br><span style="font-weight:600">'+h(M[1])+'</span></span><span aria-hidden="true" style="font-size:22px">›</span></a>';}
 function vGuest(){
   var G=S.g,head='<div class="top" style="direction:'+gDir()+'"><img src="icon-192.png" alt="Villa Khufu" width="76" height="76" style="border-radius:50%;flex:none;width:76px;height:76px"><div class="t" style="text-align:'+(gAr()?'right':'left')+'"><h1>Villa Khufu</h1><p>'+(GP?tr('Welcome · before your arrival'):G.room?''+tr('Room ')+''+h(G.room)+' · <a href="#" data-a="gRoomChange" style="color:inherit">'+tr('change')+'</a>':''+tr('Room service &amp; tours')+'')+'</p></div><span class="grow"></span>'+gLangBtn()+'</div>';
-  var wrap=function(x){return '<div style="direction:'+gDir()+';text-align:'+(gAr()?'right':'left')+'">'+head+'<div class="stack">'+gLangPick()+x+'</div></div>';};
+  var wrap=function(x){return '<div style="direction:'+gDir()+';text-align:'+(gAr()?'right':'left')+'">'+head+'<div class="stack">'+gLangPick()+(G.room?gKeyCard():'')+x+'</div></div>';};
   if(!G.room&&!GP)return wrap('<div class="card" style="gap:12px;align-items:center;text-align:center"><img src="logo.jpg" alt="Villa Khufu Pyramids" width="200" height="252" style="border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18)"><span class="ttl" style="font-size:18px">'+tr('Welcome! What is your room number?')+'</span>'+
     '<input class="inp ltr" id="groom" inputmode="numeric" maxlength="3" placeholder="'+tr('Enter your room number')+'" style="font-size:20px;text-align:center" aria-label="'+tr('Room number')+'">'+
     (G.err?'<p class="err" role="alert">'+h(G.err)+'</p>':'')+'<button class="btn b-main" data-a="gRoom">'+tr('Continue')+'</button></div>'+gParty()+gLinks());
@@ -2999,16 +3018,18 @@ function gTrack(){var G=S.g,l=gMineGet();if(!l.length)return '';gMineListen();
     return '<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px"><span class="sub">'+(gAr()?hm(x.at):new Date(x.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+(g&&g.no?' · #'+g.no:'')+'</span>'+
      (ix<0?'<span>'+tr('Received · waiting for the kitchen')+'</span>':'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+steps.map(function(s,i){return '<span style="text-align:center;font-size:12px;padding:6px 2px;border-radius:10px;'+(i<=ix?'background:var(--ok);color:#fff;font-weight:700':'background:var(--soft);opacity:.7')+'">'+tr(s[1])+'</span>';}).join('')+'</div>')+'</div>';}).join('')+'</div>';}
 function gTidKey(){return 'vkChat'+S.g.room;}
+function gKey(){try{return localStorage.getItem('vkK'+S.g.room)||'';}catch(e){return '';}}
+function gKeyCard(){var G=S.g;if(!G.needK)return '';return '<div class="card" style="gap:10px;border:2px solid var(--accent)"><span class="ttl">🔑 '+tr('Room code')+'</span><span class="sub">'+tr('Please enter the 6-digit room code from your welcome message, or ask reception.')+'</span><input class="inp ltr" id="gkey" inputmode="numeric" maxlength="6" style="font-size:22px;text-align:center;letter-spacing:4px" aria-label="'+tr('Room code')+'"><button class="btn b-main" data-a="gKeySave">'+tr('Save')+'</button></div>';}
 function gChatSend(){
   var G=S.g,el=document.getElementById('gmsg'),t=((el||{}).value||'').trim().slice(0,500);if(!t||!db||G.busy)return;
   G.busy=true;G.err='';var now=Date.now(),first=!G.tid;
   if(first){var a=new Uint8Array(16);(window.crypto||window.msCrypto).getRandomValues(a);G.tid=Array.prototype.map.call(a,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');}
   var ref=db.collection('chats').doc(G.tid),b=db.batch();
-  if(first)b.set(ref,{room:G.room,at:now,last:now,lastFrom:'guest',lastText:t.slice(0,80),open:true,unread:1});
+  if(first)b.set(ref,Object.assign({room:G.room,at:now,last:now,lastFrom:'guest',lastText:t.slice(0,80),open:true,unread:1},gKey()?{k:gKey()}:{}));
   else b.set(ref,{last:now,lastFrom:'guest',lastText:t.slice(0,80),open:true,unread:1},{merge:true});
   b.set(ref.collection('msgs').doc(),{from:'guest',text:t,at:now});
   b.commit().then(function(){pushEvt('chat',G.tid);G.busy=false;if(first){try{localStorage.setItem(gTidKey(),G.tid);}catch(e){}gListen();}var e2=document.getElementById('gmsg');if(e2)e2.value='';render();window.scrollTo(0,document.body.scrollHeight);})
-   .catch(function(e){G.busy=false;if(first)G.tid='';G.err=e&&e.code==='permission-denied'?''+tr('We could not send this for room ')+''+G.room+'. Please check the room number or call reception.':''+tr('Could not send. Check your internet and try again.')+'';render();});
+   .catch(function(e){G.busy=false;if(first)G.tid='';if(e&&e.code==='permission-denied'&&first){G.needK=true;G.err=tr('Please enter your room code, then send again.');render();return;}G.err=e&&e.code==='permission-denied'?''+tr('We could not send this for room ')+''+G.room+'. Please check the room number or call reception.':''+tr('Could not send. Check your internet and try again.')+'';render();});
 }
 // housekeeping works 8 AM – 4 PM (Cairo time)
 function hkOpen(){var hr=+new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hour12:false}).format(new Date());return hr>=8&&hr<16;}
@@ -3017,9 +3038,9 @@ function gSend(doc,kind){
   var G=S.g;if(!db||G.busy)return;
   if(kind==='food'&&restClosed()){G.err=tr('The restaurant is closed now');render();return;}
   if(kind==='food'){var gOff=Object.keys(G.cart).filter(keyOff);if(gOff.length){G.err=tr('Sorry, this dish is not available now:')+' '+gOff.map(function(k){return (itemAt(k)||{}).n;}).join(', ');render();return;}}G.busy=true;G.err='';render();
-  doc.room=G.room;doc.at=Date.now();doc.st='new';doc.type=kind;
+  doc.room=G.room;doc.at=Date.now();doc.st='new';doc.type=kind;if(gKey())doc.k=gKey();
   G.sentMeal=kind==='food'&&gHasMeal();db.collection('greq').add(doc).then(function(ref){pushEvt('greq',ref&&ref.id);if(kind==='food'&&ref)gMineAdd(ref.id);G.busy=false;G.sent=kind;G.cart={};G.tour=null;render();window.scrollTo(0,0);})
-   .catch(function(e){G.busy=false;G.err=e&&e.code==='permission-denied'?''+tr('We could not send this for room ')+''+G.room+'. Please check the room number or call reception.':''+tr('Could not send. Check your internet and try again.')+'';render();});
+   .catch(function(e){G.busy=false;if(e&&e.code==='permission-denied'){G.needK=true;G.err=tr('Please enter your room code, then send again.');render();return;}G.err=e&&e.code==='permission-denied'?''+tr('We could not send this for room ')+''+G.room+'. Please check the room number or call reception.':''+tr('Could not send. Check your internet and try again.')+'';render();});
 }
 function gOpenRoom(){var G=S.g;try{G.tid=localStorage.getItem(gTidKey())||'';}catch(e){G.tid='';}G.msgs=[];G.seen=0;gListen();}
 function guestAct(a,b){
@@ -3027,8 +3048,9 @@ function guestAct(a,b){
   if(a==='gLangSet'){var nl=b.dataset.l;if(!GLANGS.some(function(x){return x[0]===nl;}))return;S.g.lang=nl;S.g.langOpen=false;try{localStorage.setItem('vkLang',nl);}catch(e){}document.documentElement.lang=nl;document.documentElement.dir=gDir();render();return;}
   var G=S.g;
   if(a==='gRoom'){var v=((document.getElementById('groom')||{}).value||'').trim();if(v.length<3)v=('000'+v).slice(-3);if(!META[v]){G.err='Please enter a valid room number.';render();return;}G.room=v;G.err='';try{sessionStorage.setItem('vkRoom',v);}catch(e){}gOpenRoom();render();return;}
-  if(a==='gRoomChange'){G.room='';G.sent=null;if(gChatUnsub){try{gChatUnsub();}catch(e){}gChatUnsub=null;}G.tid='';G.msgs=[];G.seen=0;render();return;}
+  if(a==='gRoomChange'){G.room='';G.sent=null;G.needK=false;if(gChatUnsub){try{gChatUnsub();}catch(e){}gChatUnsub=null;}G.tid='';G.msgs=[];G.seen=0;render();return;}
   if(a==='gChatSend'){gChatSend();return;}
+  if(a==='gKeySave'){var kv=((document.getElementById('gkey')||{}).value||'').replace(/\D/g,'');if(kv.length!==6){G.err=tr('The room code has 6 digits.');render();return;}try{localStorage.setItem('vkK'+G.room,kv);}catch(e){}G.needK=false;G.err='';render();return;}
   if(a==='gAgain'){G.sent=null;G.tab='';G.tour=null;render();return;}
   if(a==='gHome'){G.tab='';G.tour=null;G.err='';render();window.scrollTo(0,0);return;}
   if(a==='gTab'){G.tab=b.dataset.t;G.err='';render();window.scrollTo(0,0);return;}
@@ -3779,8 +3801,8 @@ function vUserForm(){
 }
 
 // ---------- render ----------
-var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,cmp:vCmp,alerts:vAlerts,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,'mv-tbl':vMvTbl,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-wel':vRecWel,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
-var NEED={cmp:['rep','users'],alerts:['rep','users'],'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],'mv-tbl':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep','hk'],eod:['rec','rep'],'rec-wel':'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':['rec','hk'],party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
+var VIEWS={'rooms-st':vRoomsSt,prices:vPrices,reports:vReports,'rec-g':vRecG,'tours-rep':vToursRep,cmp:vCmp,alerts:vAlerts,adv:vAdv,'adv-pay':vAdvPay,'co-acc':vCoAcc,drv:vDrvMe,'avail':vAvail,'drv-rep':vDrvRep,'dash':vDash,sales:vSales,'tr-drv':vTrDrv,'mv-item':vMvItem,'mv-tbl':vMvTbl,gfb:vGfb,meals:vMeals,'msg-new':vMsgNew,'tr-rep':vTrRep,'adj-mgr':vAdjMgr,transfer:vTransfer,pay:vPay,'pay-all':vPayAll,exp:vExp,'exp-new':vExpNew,errs:vErrs,att:vAtt,'att-all':vAttAll,eod:vEod,'rec-wel':vRecWel,'rec-codes':vRecCodes,'rec-inv':vInv,'rec-inq':vRecInq,'rec-chats':vRecChats,'rec-chat':vRecChat,tour:vTour,'rec-greq':vRecGreq,qr:vQr,daily:vDaily,home:vHome,rec:vRec,'rec-arr':vRecArr,'rec-in':vRecIn,'rec-form':vRecForm,'rec-occ':vRecOcc,'rec-room':vRecRoom,'rec-move':vRecMove,hk:vHk,'hk-room':vHkRoom,work:vWork,report:vReport,users:vUsers,'user-form':vUserForm,pin:vPin,rest:vRest,'rec-acc':vRecAcc,'hk-tmr':vHkTmr,mnt:vMnt,'rec-aio':vRecAio,'rec-lost':vRecLost,party:vParty,'rec-shift':vRecShift,help:vHelp,'rec-mpick':vRecMPick,'rec-rep':vRecRep,'rec-acc-room':vRecAccRoom,mini:vMini,lnd:vLnd,'lnd-new':vLndNew,'rest-cart':vRestCart,'rest-orders':vRestOrders,kit:vKit};
+var NEED={cmp:['rep','users'],alerts:['rep','users'],'rooms-st':['rec','hk','work','users'],'rec-g':'rec','tours-rep':['rec','rep'],'co-acc':['rec','users','rep'],drv:'drv','mv-item':['rec','rest'],'mv-tbl':['rec','rest'],gfb:['users','rec','rep'],meals:['users','rest','rec','kit','rep'],'tr-rep':['rec','rep'],transfer:'rec','pay-all':['users','rep'],errs:'users','att-all':['users','rep','hk'],eod:['rec','rep'],'rec-wel':'rec','rec-codes':'rec','rec-inv':'rec','rec-inq':'rec','rec-chats':'rec','rec-chat':'rec',tour:'rec','rec-greq':'rec',qr:'rec','hk-tmr':'hk',mnt:'mnt','rec-aio':'rec','rec-lost':['rec','hk'],party:['rec','rep'],'rec-shift':'rec','rec-mpick':'rec','rec-rep':['rec','rep'],'rec-acc':['rec','rep'],'rec-acc-room':['rec','rep'],mini:['rec','hk','work'],lnd:['lnd','rec','hk','work'],'lnd-new':['lnd','rec','hk','work'],rest:['rest','rec'],'rest-cart':['rest','rec'],'rest-orders':['rest','rec','kit'],kit:'kit',daily:['hk','rep'],rec:'rec','rec-arr':'rec','rec-in':'rec','rec-form':'rec','rec-occ':'rec','rec-room':'rec','rec-move':'rec',hk:'hk','hk-room':'hk',work:'work',users:'users','user-form':'users'};
 function current(){
   if(!configured)return vNoConfig;
   if(GQ)return vGuest;
@@ -3795,9 +3817,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.20.9';
+var APP_VER='2026.12.21.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v127';
+var APP_LABEL='v128';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3959,7 +3981,7 @@ app.addEventListener('click',function(ev){
   if(a==='dirtyRoom'){flash('غرفة '+no+' لسه ما اتنضفتش · استنى التنظيف يخلّصها ويراجعها');return;}
   if(a==='tab'){S.p.tab=b.dataset.t;if(S.view==='hk')S.lastTab=b.dataset.t;render();return;}
   if(a==='arrIn'){var ar=room(no).arrival;if(!ar||room(no).status!=='free')return;logEv('checkin',no,{ready:!!ar.ready});aioTodo(no,'دخول النزيل ('+fmt(ar.in)+' ← '+fmt(ar.out)+')');
-    upd(no,{status:'occ',in:ar.in,out:ar.out,sofa:false,cleanReq:null,task:null,arrival:null,plan:ar.plan||null});
+    upd(no,{status:'occ',in:ar.in,out:ar.out,sofa:false,cleanReq:null,task:null,arrival:null,plan:ar.plan||null,gk:gkNew()});
     flash('تم دخول النزيل · غرفة '+no+' لحد '+fmt(ar.out));return;}
   if(a==='arrDrop'){var rd=room(no),pd={arrival:null};if(rd.status==='free'&&rd.task)pd.task=null;upd(no,pd);flash('اتشال وصول غرفة '+no+' من القايمة');return;}
   if(a==='pickIn'){go('rec-form',{no:no});return;}
@@ -4356,7 +4378,7 @@ app.addEventListener('click',function(ev){
     aioTodo(no,'خروج النزيل');rpDone(no);
     var foodO=billSum(roomBill(no));
     logEv('checkout',no,{reason:'خروج · تنظيف كامل',food:billSum(bl),laundry:lbl.reduce(function(s,o){return s+(o.price||0);},0),method:pmO,boardFood:pmO==='cash'?0:foodO});
-    var oT=room(no).task,pOut={status:'clean',in:null,out:null,sofa:false,cleanReq:null,plan:null,coHold:null,coAt:now,cleanAt:null};
+    var oT=room(no).task,pOut={status:'clean',in:null,out:null,sofa:false,cleanReq:null,plan:null,coHold:null,coAt:now,cleanAt:null,gk:null};
     if(oT&&oT.w){pOut.task={w:oT.w,st:'new',at:now,ackAt:0,next:0,doneAt:0};logEv('assign',no,{w:oT.w,reason:'خروج · تنظيف كامل'});}else if(oT)pOut.task=null;
     upd(no,pOut);setTimeout(function(){pushEvt('co',no);},1500);go('rec-occ');flash('غرفة '+no+' خرجت واتبعتت للتنظيف'+aioNote(),waFor(hkManagers(),'غرفة '+no+' خرجت · محتاجة تنظيف كامل').concat([{label:'⭐ ابعت رابط تقييم جوجل للنزيل',phone:'',text:REVIEW_MSG}]));return;}
   if(a==='doMove'){
@@ -4364,8 +4386,8 @@ app.addEventListener('click',function(ev){
     if(!to||room(to).status!=='free'){S.err='الغرفة دي مبقتش فاضية، اختار غيرها';S.p.target=null;render();return;}
     roomOrdersAll(from).forEach(function(o){ordUpd(o.id,{room:to});});
     roomLBill(from).forEach(function(o){lUpd(o.id,{room:to});});
-    upd(to,{status:'occ',in:r.in,out:r.out,sofa:false,cleanReq:null,task:null,plan:r.plan||null});
-    upd(from,{status:'clean',in:null,out:null,sofa:false,cleanReq:null,task:null,plan:null,coAt:now});setTimeout(function(){pushEvt('co',from);},1500);
+    upd(to,{status:'occ',in:r.in,out:r.out,sofa:false,cleanReq:null,task:null,plan:r.plan||null,gk:r.gk||gkNew()});
+    upd(from,{status:'clean',in:null,out:null,sofa:false,cleanReq:null,task:null,plan:null,coAt:now,gk:null});setTimeout(function(){pushEvt('co',from);},1500);
     logEv('move',from,{to:to,reason:'خروج · تنظيف كامل'});aioTodo(from,'نقل النزيل لغرفة '+to);go('rec-room',{no:to});flash('النزيل اتنقل من '+from+' لـ '+to+' · غرفة '+from+' اتبعتت للتنظيف',waFor(hkManagers(),'نقل نزيل من غرفة '+from+' لغرفة '+to+' · غرفة '+from+' محتاجة تنظيف'));return;
   }
   if(a==='assign'){var u=b.dataset.u;logEv('assign',no,{w:u});upd(no,{task:{w:u,st:'new',at:now,ackAt:0,next:0,doneAt:0}});
@@ -4526,7 +4548,7 @@ app.addEventListener('submit',function(ev){
     if(dayDiff(din,dout)<1){S.err='تاريخ الخروج لازم يكون بعد تاريخ الدخول';render();return;}
     var dpl=(document.getElementById('dplan')||{}).value||'';if(!PLANS[dpl]){S.err='اختار نوع الوجبات (فطار · هاف بورد · فول بورد) زي ما هو على الحجز';render();return;}
     if(room(no).status!=='free'){S.err='الغرفة دي مبقتش فاضية';render();return;}
-    upd(no,{status:'occ',in:din,out:dout,sofa:!!(sofa&&sofa.checked),cleanReq:null,task:null,arrival:null,src:'walkin',plan:dpl});
+    upd(no,{status:'occ',in:din,out:dout,sofa:!!(sofa&&sofa.checked),cleanReq:null,task:null,arrival:null,src:'walkin',plan:dpl,gk:gkNew()});
     logEv('checkin',no,{src:'walkin'});aioTodo(no,'حجز جديد + دخول من '+fmt(din)+' لـ '+fmt(dout));go('rec');flash('تم دخول النزيل · غرفة '+no+' من '+fmt(din)+' لـ '+fmt(dout)+aioNote());return;
   }
 });
@@ -4620,7 +4642,7 @@ function listen(){
 }
 if(!configured){render();return;}
 fb=firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();
-if(GQ){ctxLoad();try{if(db)db.collection('menu').doc('board').get().then(function(d){S.g.board=d.exists?(d.data().rooms||[]):[];}).catch(function(){});}catch(e){}document.documentElement.lang=S.g.lang;document.documentElement.dir=gDir();document.title='Villa Khufu · Guest services';try{S.g.room=sessionStorage.getItem('vkRoom')||'';}catch(e){}if(S.g.room)gOpenRoom();try{availListen();}catch(e){}S.ready=true;render();return;}
+if(GQ){ctxLoad();try{if(db)db.collection('menu').doc('board').get().then(function(d){S.g.board=d.exists?(d.data().rooms||[]):[];}).catch(function(){});}catch(e){}document.documentElement.lang=S.g.lang;document.documentElement.dir=gDir();document.title='Villa Khufu · Guest services';try{S.g.room=sessionStorage.getItem('vkRoom')||'';}catch(e){}try{var gq=new URLSearchParams(location.search),gr=(gq.get('r')||'').replace(/\D/g,''),gk=(gq.get('k')||'').replace(/\D/g,'');if(gr.length===3&&META[gr]){S.g.room=gr;sessionStorage.setItem('vkRoom',gr);}if(gr.length===3&&gk.length===6)localStorage.setItem('vkK'+gr,gk);}catch(e){}if(S.g.room)gOpenRoom();try{availListen();}catch(e){}S.ready=true;render();return;}
 try{db.enablePersistence({synchronizeTabs:true}).catch(function(){});}catch(e){}
 db.collection('meta').doc('setup').onSnapshot(function(d){S.setup=d.exists;render();},function(){S.setup=true;render();});
 auth.onAuthStateChanged(function(user){

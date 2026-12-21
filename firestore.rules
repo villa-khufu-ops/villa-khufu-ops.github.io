@@ -165,8 +165,13 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['st', 'at', 'no'])
         && request.resource.data.st in ['new', 'prep', 'ready', 'served'];
     }
+    // v128: a room checked in after the update has a guest code (gk); the guest page must send the same code (k)
+    function guestOk(no) {
+      let r = get(/databases/$(database)/documents/rooms/$(no)).data;
+      return r.status == 'occ' && (r.get('gk', null) == null || request.resource.data.get('k', '') == r.gk);
+    }
     match /greq/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['room', 'type', 'items', 'tour', 'note', 'at', 'st', 'place', 'rate'])
+      allow create: if request.resource.data.keys().hasOnly(['room', 'type', 'items', 'tour', 'note', 'at', 'st', 'place', 'rate', 'k'])
         && request.resource.data.room is string && request.resource.data.room.size() == 3
         && request.resource.data.type in ['food', 'tour', 'clean', 'complaint', 'survey']
         && request.resource.data.st == 'new'
@@ -175,7 +180,7 @@ service cloud.firestore {
         && request.resource.data.note is string && request.resource.data.note.size() <= 1000
         && (!('rate' in request.resource.data) || (request.resource.data.rate is map && request.resource.data.rate.size() <= 8))
         && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room))
-        && get(/databases/$(database)/documents/rooms/$(request.resource.data.room)).data.status == 'occ';
+        && guestOk(request.resource.data.room);
       // طلبات التنظيف من النزيل: مدير ومشرف التنظيف كمان يشوفوها ويحوّلوها لطلب نظافة على الغرفة
       allow read: if hasRole(['admin', 'rec', 'shiftm', 'acc'])
         || (hasRole(['hkm', 'hks']) && resource.data.type == 'clean');
@@ -190,12 +195,12 @@ service cloud.firestore {
       allow get: if true;
       allow list: if hasRole(['admin', 'rec', 'shiftm']);
       allow create: if tid.size() >= 20
-        && request.resource.data.keys().hasOnly(['room', 'at', 'last', 'lastFrom', 'lastText', 'open', 'unread'])
+        && request.resource.data.keys().hasOnly(['room', 'at', 'last', 'lastFrom', 'lastText', 'open', 'unread', 'k'])
         && request.resource.data.room is string && request.resource.data.room.size() == 3
         && request.resource.data.lastFrom == 'guest' && request.resource.data.open == true
         && request.resource.data.lastText is string && request.resource.data.lastText.size() <= 80
         && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room))
-        && get(/databases/$(database)/documents/rooms/$(request.resource.data.room)).data.status == 'occ';
+        && guestOk(request.resource.data.room);
       allow update: if hasRole(['admin', 'rec', 'shiftm'])
         || (onlyKeys(['last', 'lastFrom', 'lastText', 'open', 'unread'])
             && request.resource.data.lastFrom == 'guest' && request.resource.data.open == true
