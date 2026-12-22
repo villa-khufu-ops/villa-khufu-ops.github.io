@@ -337,7 +337,9 @@ async function applyToApp(ctx, aiosellRows, tmr) {
       const addLog = (room, type, reason) =>
         logs.push({ d: TODAY, at: Date.now(), room, type, by: uid, w: null, reason, src: 'aiosell' });
       // v128: a 6-digit guest code per stay (room-service orders and chat from the guest page need it)
-      const gkNew = () => String(100000 + crypto.randomInt(900000));
+      // codes must be unique among occupied rooms (two rooms with one code would let a guest order on the other room)
+      const gkUsed = new Set(Object.values(R).filter((x) => x.status === 'occ' && x.gk).map((x) => x.gk));
+      const gkNew = () => { let c; do { c = String(100000 + crypto.randomInt(900000)); } while (gkUsed.has(c)); gkUsed.add(c); return c; };
       const gkMoved = {};
       const checkout = (room, arrival) => {
         if (unpaid.has(room)) {
@@ -393,9 +395,18 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         if (!DRY && moves.length) { const b = db.batch(); for (const [ref, data] of moves) b.update(ref, data); await b.commit(); }
         if (!DRY && pays.length) { const b = db.batch(); for (const [ref, data] of pays) b.update(ref, data); await b.commit().catch(() => {}); }
         unpaid.delete(from);
-        if (r.gk) gkMoved[to] = r.gk; // the guest keeps the same code in the new room
+        if (r.gk) { gkMoved[to] = r.gk; put(from, { gk: null }); r.gk = null; } // the guest keeps the same code in the new room; the old room loses it
         logs.push({ d: TODAY, at: Date.now(), room: to, type: 'roomMove', by: uid, w: null, reason: `النزيل اتنقل من غرفة ${from} لغرفة ${to} · ${n} فاتورة اتنقلت معاه`, src: 'aiosell' });
         rep.move.push(`${from}←${to} (${n})`);
+      }
+
+      // fix rooms that share one guest code (e.g. an old room kept the code after a move): the room that holds the booking now keeps it
+      const gkGroups = {};
+      for (const [room, x] of Object.entries(R)) if (x.status === 'occ' && x.gk && !(gkMoved[room])) (gkGroups[x.gk] = gkGroups[x.gk] || []).push(room);
+      for (const [code, rooms] of Object.entries(gkGroups)) {
+        if (rooms.length < 2) continue;
+        const keep = rooms.find((rm) => R[rm].bk && bkNow[R[rm].bk] === rm) || rooms.sort()[0];
+        for (const rm of rooms) if (rm !== keep) { put(rm, { gk: gkNew() }); rep.skip.push(`${rm}: كان ليه نفس كود غرفة ${keep} · اتعمله كود جديد`); }
       }
 
       for (const room of Object.keys(byRoom).sort()) {

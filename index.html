@@ -2822,7 +2822,7 @@ function vRecGreq(){
 // ----- printable hotel QR (one code for every room) -----
 function guestUrl(){return location.origin+location.pathname+'?guest';}
 // v128: every stay gets a 6-digit guest code; the guest page sends it with room-service orders and chat, and the database refuses a wrong one
-function gkNew(){var a=new Uint32Array(1);(window.crypto||window.msCrypto).getRandomValues(a);return String(100000+a[0]%900000);}
+function gkNew(){var used={};allNos().forEach(function(n){var r=room(n);if(r&&r.status==='occ'&&r.gk)used[r.gk]=1;});var a=new Uint32Array(1),c;do{(window.crypto||window.msCrypto).getRandomValues(a);c=String(100000+a[0]%900000);}while(used[c]);return c;}
 function gLink(no){var r=no&&room(no),k=r&&r.status==='occ'&&r.gk;return guestUrl()+(no?'&r='+no+(k?'&k='+k:''):'');}
 var REVIEW_URL='https://g.page/r/CWkMGuzbD0knEAE/review';
 var REVIEW_MSG='Thank you for staying with us at Villa Khufu Pyramids! 🌴\nWe hope you enjoyed your stay. It would mean a lot to us if you could share your experience on Google, it only takes a minute:\n'+REVIEW_URL+'\n\nHave a safe trip, and we hope to see you again!';
@@ -2839,11 +2839,13 @@ var WEL_T={en:['Welcome to Villa Khufu Pyramids! 🌴','Your room: ','📶 Wi-Fi
 function welMsg(no,lg){var T=WEL_T[lg]||WEL_T.en,w=WEL,L=[T[0],'',T[1]+no,'',T[2]];
   L.push('• '+w.net,'• '+T[3]+': '+w.pass[0]+(w.pass.length>1?'  ('+w.pass.slice(1).join(' / ')+')':''));
   L.push('',T[4]+w.bf);if(w.co)L.push(T[5]+w.co);L.push('',T[6],gLink(no),'',T[7],'',T[8]);return L.join('\n');}
-function vRecCodes(){var L=allNos().filter(function(no){return room(no).status==='occ';}).sort();
+function vRecCodes(){var L=allNos().filter(function(no){return room(no).status==='occ';}).sort(),cnt={};L.forEach(function(no){var k=room(no).gk;if(k)cnt[k]=(cnt[k]||[]).concat(no);});
   return top('🔑 أكواد الغرف','كود كل غرفة مشغولة لطلبات النزيل من الـ QR','rec')+'<div class="stack">'+toastHtml()+
    '<p class="hint">النزيل بيحتاج الكود ده بس لو فتح من الـ QR المطبوع في الأوضة. لو فتح من لينك رسالة الترحيب الكود بيبقى جوه اللينك. الكود بيتغير مع كل نزيل جديد.</p>'+
    (L.length?'<div class="card" style="gap:0">'+L.map(function(no){var r=room(no);return '<div class="row" style="border-top:1px solid var(--line);padding:10px 0;align-items:center"><b style="font-size:20px;min-width:58px">'+no+'</b><span class="grow sub">'+(r.in?fmt(r.in)+' ← '+fmt(r.out):'')+'</span>'+
-     (r.gk?'<b class="ltr" style="font-size:22px;letter-spacing:3px">'+h(r.gk)+'</b>':'<span class="sub" style="max-width:150px;text-align:left">من غير كود (دخل قبل التحديث)</span>')+'</div>';}).join('')+'</div>':'<p class="empty">مفيش غرف مشغولة دلوقتي</p>')+'</div>';}
+     (r.gk?'<b class="ltr" style="font-size:22px;letter-spacing:3px">'+h(r.gk)+'</b>':'<span class="sub" style="max-width:150px;text-align:left">من غير كود (دخل قبل التحديث)</span>')+
+     '<button class="btn b-line" style="width:auto;min-height:38px;padding:0 10px;margin-inline-start:8px" data-a="gkRenew" data-n="'+no+'" title="كود جديد">🔄</button></div>'+
+     (r.gk&&cnt[r.gk].length>1?'<p class="err" style="margin:0 0 8px">⚠️ نفس كود غرفة '+cnt[r.gk].filter(function(x){return x!==no;}).join('، ')+' · دوس 🔄 عشان تعمل كود جديد للغرفة اللي النزيل مش فيها</p>':'');}).join('')+'</div>':'<p class="empty">مفيش غرف مشغولة دلوقتي</p>')+'</div>';}
 function vRecWel(){var no=S.p.no,lg=S.p.lg||'en',t=welMsg(no,lg);
   return top('رسالة ترحيب · غرفة '+no,'ابعتها للنزيل على الواتساب أول ما يدخل','rec-room')+'<div class="stack">'+toastHtml()+
    '<div class="card"><span class="ttl">لغة النزيل</span><div class="picks" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+WEL_L.map(function(x){return '<button class="pick" data-a="welLg" data-v="'+x[0]+'" aria-pressed="'+(lg===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
@@ -3819,9 +3821,9 @@ function current(){
   if(nd&&[].concat(nd).every(function(x){return a.indexOf(x)<0;})&&!repView(S.view))S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.21.1';
+var APP_VER='2026.12.22.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v128';
+var APP_LABEL='v129';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -4123,6 +4125,7 @@ app.addEventListener('click',function(ev){
   if(a==='advClr'){var AC=advF();AC.uid='';AC.q='';render();return;}
   if(a==='alD'){S.p.d=b.dataset.v;render();return;}
   if(a==='cmpM'){S.p.m=b.dataset.v;render();return;}
+  if(a==='gkRenew'){var gn=b.dataset.n;vkAsk({title:'كود جديد لغرفة '+gn+'؟',sub:'الكود القديم هيبطل، والنزيل هيحتاج الكود الجديد (من رسالة الترحيب أو الـ QR على الشاشة). اكتب السبب لو حابب.',ph:'مثلاً: نفس كود غرفة تانية',ok:'اعمل كود جديد'}).then(function(v){if(v===null)return;upd(gn,{gk:gkNew()});flash('✓ اتعمل كود جديد لغرفة '+gn);});return;}
   if(a==='welQr'){S.p.qr=!S.p.qr;render();return;}
   if(a==='welLg'){S.p.lg=b.dataset.v;render();return;}
   if(a==='welCopy'){var wt=welMsg(S.p.no,S.p.lg||'en');try{navigator.clipboard.writeText(wt).then(function(){flash('✓ اتنسخت · الصقها في الواتساب أو بوكينج');},function(){flash('ما اتنسختش، استخدم زرار الواتساب');});}catch(e){flash('ما اتنسختش، استخدم زرار الواتساب');}return;}
