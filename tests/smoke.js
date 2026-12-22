@@ -174,6 +174,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await p.locator('#advamt').count() === 1, 'restaurant manager can request an advance for himself');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/restm-adv.png' });
   ok(p.errs.length === 0, 'restm advance: no script errors ' + p.errs.join(' | '));
+  // v130: restaurant manager sees the room codes (no renew button) and can reprint an order in the kitchen
+  await p.evaluate(() => { __DB.rooms['104'].gk = '777123'; return firebase.firestore().collection('rooms').doc('104').set({ gk: '777123', status: 'occ' }, { merge: true }); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rest'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  ok(await p.locator('[data-a="go"][data-v="rec-codes"]').count() >= 1, 'restaurant manager has the room codes button');
+  await p.click('[data-a="go"][data-v="rec-codes"]'); await p.waitForTimeout(400);
+  t = await txt(p); ok(t.includes('أكواد الغرف') && t.includes('777123') && (await p.locator('[data-a="gkRenew"]').count()) === 0, 'restaurant manager sees the codes, without the renew button');
+  await p.evaluate(() => { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); firebase.firestore().collection('geo').doc('printer').set({ kit: '192.168.1.100' }); firebase.firestore().collection('orders').doc('rp1').set({ no: 901, d: d, at: Date.now(), st: 'prep', dest: 'table', table: '7', pay: 'cash', paid: false, items: [{ n: 'Margherita', q: 1, p: 8 }], total: 8, by: 'x' }); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rest-orders'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(500);
+  { const nR = await p.locator('[data-a="reprint"]').count(); ok(nR >= 1, 'restaurant orders have a reprint button (' + nR + ')');
+    if (nR) { await p.locator('[data-a="reprint"]').first().click(); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => Object.values(__DB.prt || {}).some(x => x.st === 'none')), 'reprint sends the order to the print station'); } }
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/restm-reprint.png', fullPage: true });
+  ok(p.errs.length === 0, 'v130 restm: no script errors ' + p.errs.join(' | '));
   // 6a2c. housekeeping manager: tabs at the bottom, tools under the list, lost & found, team attendance
   p = await page('hkm.html');
   ok(await p.locator('#vkTabsW [data-t="review"]').count() === 1 && await p.locator('#vkTabsW [data-v="lnd"]').count() === 1, 'housekeeping manager has assign/review/arrivals/laundry tabs at the bottom');
