@@ -339,7 +339,7 @@ async function applyToApp(ctx, aiosellRows, tmr) {
       // v128: a 6-digit guest code per stay (room-service orders and chat from the guest page need it)
       // codes must be unique among occupied rooms (two rooms with one code would let a guest order on the other room)
       const gkUsed = new Set(Object.values(R).filter((x) => x.status === 'occ' && x.gk).map((x) => x.gk));
-      const gkNew = () => { let c; do { c = String(100000 + crypto.randomInt(900000)); } while (gkUsed.has(c)); gkUsed.add(c); return c; };
+      const gkNew = () => { let c; do { c = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); } while (gkUsed.has(c)); gkUsed.add(c); return c; };
       const gkMoved = {};
       const checkout = (room, arrival) => {
         if (unpaid.has(room)) {
