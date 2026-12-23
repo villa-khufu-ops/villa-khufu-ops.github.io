@@ -642,6 +642,31 @@ async function nightlyErrors(ctx) {
   finally { if (page) await page.close().catch(() => {}); }
 }
 
+// watchdog: failed rounds in a row (file kept with the saved session). After 3 (~30 min) Fawzy gets one message + push; one more when it works again
+const FAILS = path.join(DIR, '.state', 'fails.json');
+function readFails() { try { return JSON.parse(fs.readFileSync(FAILS, 'utf8')); } catch (_) { return { n: 0, since: 0, sent: false }; } }
+function writeFails(x) { try { fs.mkdirSync(path.dirname(FAILS), { recursive: true }); fs.writeFileSync(FAILS, JSON.stringify(x)); } catch (_) {} }
+async function tellBoss(text) {
+  if (DRY) return false;
+  let ctx, page;
+  try {
+    ctx = await openContext(); page = await ctx.newPage();
+    await page.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await appSignIn(page);
+    const id = await page.evaluate(async ({ text, TODAY }) => {
+      const db = firebase.firestore(); const me = firebase.auth().currentUser.uid;
+      const staff = {}; (await db.collection('staff').get()).forEach((d) => { staff[d.id] = d.data(); });
+      const boss = Object.keys(staff).find((u) => staff[u].username === 'fawzy') || Object.keys(staff).find((u) => staff[u].role === 'admin') || me;
+      const ref = await db.collection('msgs').add({ to: boss, from: me, by: me, text: String(text).slice(0, 1990), d: TODAY, at: Date.now(), read: false });
+      return ref.id;
+    }, { text, TODAY: todayCairo() });
+    try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'msg', id }) }); } catch (_) {}
+    log('إنذار اتبعت لفوزي');
+    return true;
+  } catch (e) { log('تنبيه: ماقدرتش أبعت الإنذار (' + String((e && e.message) || e).split('\n')[0] + ')'); return false; }
+  finally { if (page) await page.close().catch(() => {}); if (ctx) await ctx.close().catch(() => {}); }
+}
+
 async function runOnce() {
   let ctx;
   try {
@@ -684,12 +709,23 @@ async function runOnce() {
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       await runOnce();
+      const f = readFails();
+      if (f.sent) await tellBoss('✅ التحديث من السيستم رجع شغال\nكان واقف من ' + new Date(f.since).toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }) + ' · الغرف والوصول والمغادرة اتحدّثوا دلوقتي.');
+      if (f.n) writeFails({ n: 0, since: 0, sent: false });
       process.exit(0);
     } catch (e) {
       const msg = e && e.message ? e.message : String(e);
       const needsLogin = /تسجيل الدخول|Secrets/.test(msg);
       log((attempt === 1 && !needsLogin ? 'خطأ (هعيد المحاولة بعد دقيقة): ' : 'خطأ: ') + msg.split('\n')[0]);
-      if (needsLogin || attempt === 2) process.exit(1);
+      if (needsLogin || attempt === 2) {
+        const f = readFails(); f.n = (f.n || 0) + 1; if (!f.since) f.since = Date.now();
+        if (f.n >= 3 && !f.sent) {
+          const min = Math.round((Date.now() - f.since) / 60000) + 10;
+          f.sent = await tellBoss('⚠️ التحديث من السيستم واقف من حوالي ' + min + ' دقيقة\nالغرف والوصول والمغادرة في الأبلكيشن مش بتتحدّث دلوقتي، الريسبشن يراجع على السيستم بنفسه.\nالسبب: ' + msg.split('\n')[0].slice(0, 160) + '\n\nابعت الرسالة دي لـ Claude يصلّحه.');
+        }
+        writeFails(f);
+        process.exit(1);
+      }
       await new Promise((r) => setTimeout(r, 60000));
     }
   }

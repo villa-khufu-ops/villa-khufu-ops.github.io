@@ -526,7 +526,7 @@ function fmt(d){if(!d)return'—';var p=d.split('-');return(+p[2])+' '+MONTHS[+p
 function syncLine(){var a=Math.max((S.prep[today()]||{}).syncAt||0,(S.prep[tomorrow()]||{}).syncAt||0);
   if(!a)return '<p class="sub" style="margin:0;text-align:center">آخر تحديث للبرنامج: مستني أول تحديث</p>';
   var old=S.now-a>SYNC_LATE,d=new Date(a),ds=iso(d)===today()?'النهارده':fmt(iso(d));
-  if(old)return '<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>التحديث من السيستم واقف من '+ago(S.now-a)+'</b><span>آخر تحديث '+ds+' الساعة '+hm(a)+' · اتأكد إن اللابتوب صاحي والغطا مفتوح والنت شغال · الدخول والخروج ممكن يكونوا مش محدّثين</span></span></div>';
+  if(old)return '<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>التحديث من السيستم واقف من '+ago(S.now-a)+'</b><span>آخر تحديث '+ds+' الساعة '+hm(a)+' · الدخول والخروج والوصول ممكن يكونوا مش محدّثين · راجعهم على السيستم بنفسك لحد ما يرجع</span></span></div>';
   return '<p class="sub" style="margin:0;text-align:center">آخر تحديث للبرنامج: '+ds+' الساعة '+hm(a)+' · من '+ago(S.now-a)+'</p>';}
 var SYNC_LATE=20*60000;
 function syncAlert(){var a=Math.max((S.prep[today()]||{}).syncAt||0,(S.prep[tomorrow()]||{}).syncAt||0);return a&&S.now-a>SYNC_LATE?syncLine():'';}
@@ -1038,7 +1038,7 @@ function vHome(){
   if(a.indexOf('users')>=0)tiles+=big('msg-new','رسالة لموظف','بتظهرله في الأبلكيشن لحد ما يقراها',ICON.bell,false);
   if(a.indexOf('users')>=0)tiles+=big('users','المستخدمين','الحسابات وأرقام الواتساب',ICON.users,false);
   return top('أهلاً، '+m.name,ROLES[m.role].label,null,soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+
-   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0?syncAlert():'')+attCard()+tiles+soundHint()+'</div>';
+   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0?syncAlert():'')+attCard()+tiles+soundHint()+'</div>';
 }
 function tipList(groups){var o=groups.filter(function(g){return g[1].length;}).map(function(g){return '<small>'+g[0]+'</small>'+g[1].map(function(n){return '<b>'+h(n)+'</b>';}).join('');}).join('');return '<div class="tip" role="tooltip">'+(o||'مفيش')+'</div>';}
 function big(v,l,d,ic,main,n){return '<button class="big'+(main?' main':'')+(n?' pulse':'')+'" data-a="go" data-v="'+v+'"><span class="ic">'+ic+'</span><span class="grow"><span class="l">'+l+(n?' <span class="cnt">'+n+'</span>':'')+'</span><span class="d">'+d+'</span></span></button>';}
@@ -1715,7 +1715,7 @@ function vRestOrders(){
     else if((o.st==='prep'||o.st==='ready'||o.st==='served')&&!o.void&&isRestMgr())acts+=(S.p.ocx===o.id?'<div class="row" style="gap:8px"><span class="sub grow" style="color:var(--warn);font-weight:700">الطلب اتحضّر · تلغيه وتشيله من الحساب؟</span><button class="btn b-warn" style="width:auto;min-height:44px" data-a="oCancel" data-id="'+h(o.id)+'">أيوه، إلغاء</button><button class="btn b-line" style="width:auto;min-height:44px" data-a="ocxOff">لأ</button></div>':'<button class="btn b-line" style="min-height:40px;color:var(--warn)" data-a="ocxOn" data-id="'+h(o.id)+'">إلغاء (مدير)</button>');
     else if(o.st==='prep'&&canServe)acts+='<span class="sub" style="text-align:center">المطبخ بدأ يحضّر · الإلغاء من المدير بس</span>';
     return '<div class="card'+(o.st==='ready'?' pulse':'')+'" style="'+(o.st==='ready'?'border:2px solid var(--ok)':'')+(o.st==='cancel'?'opacity:.6':'')+'"><div class="row"><span class="badge'+(o.dest==='room'?' occ':'')+'"><small>#'+(o.no||'')+'</small><b style="font-size:14px">'+h(destAb(o))+'</b></span><span class="grow"><span class="ttl">'+h(destTxt(o))+'</span><br><span class="sub">'+hm(o.at)+' · '+(o.pay==='room'?'على الغرفة':'نقدي')+'</span><br><span style="font-size:13px;font-weight:800">'+h(ordBy(o))+'</span></span><span class="chip '+st[1]+'">'+st[0]+'</span></div>'+
-     '<div class="items" style="font-size:14px">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note">'+h(o.note)+'</span>':'')+
+     (S.oPend&&S.oPend[o.id]?'<span class="chip c-warn" style="align-self:flex-start">⏳ لسه ما وصلش للمطبخ · مستني النت</span>':'')+'<div class="items" style="font-size:14px">'+(o.items||[]).map(function(i){return '<span>'+i.q+'× '+h(i.n)+'</span>';}).join('')+'</div>'+dueChip(o)+(o.note?'<span class="note">'+h(o.note)+'</span>':'')+
      '<div class="row" style="justify-content:space-between"><span class="sub">الإجمالي</span><b class="money">'+oMoney(o)+'</b></div>'+acts+((mvB||rpBtn(o))?'<div class="row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap">'+rpBtn(o)+mvB+'</div>':'')+(o.st!=='cancel'&&o.dest!=='room'&&canServe?chkBox(o):'')+'</div>';}).join('')+(hid?'<button class="btn b-line" data-a="roAll">اعرض باقي الطلبات اللي خلصت ('+hid+')</button>':''):'<p class="empty">مفيش طلبات النهارده</p>';
   var back=(has('rest')||has('rec'))?'rest':homeOf();
   return top('طلبات المطعم',fmt(t),back,canServe?'<button class="ib on" data-a="go" data-v="rest" aria-label="طلب جديد"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>':'')+
@@ -3823,9 +3823,9 @@ function current(){
   if(S.view==='rec-codes'&&a.indexOf('rec')<0&&!isRestMgr())S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.22.2';
+var APP_VER='2026.12.23.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v130';
+var APP_LABEL='v131';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3835,7 +3835,8 @@ function netShow(){var el=document.getElementById('netBar');if(!el)return;
   if(NET.off)msg='📵 مفيش نت · اللي بتعمله متسجّل على الموبايل بس ولسه ما وصلش لحد · هيتبعت لوحده أول ما النت يرجع';
   else if(late)msg='⏳ لسه ما اتبعتش · النت ضعيف · سيب الأبلكيشن مفتوح لحد ما الشريط ده يختفي';
   el.textContent=msg;el.style.display=msg?'block':'none';}
-function netPend(p){if(p&&!NET.pendSince){NET.pendSince=Date.now();clearTimeout(NET.t);NET.t=setTimeout(netShow,12500);}if(!p)NET.pendSince=0;netShow();}
+NET.src={};
+function netPend(p,k){NET.src[k||'rooms']=!!p;p=Object.keys(NET.src).some(function(x){return NET.src[x];});if(p&&!NET.pendSince){NET.pendSince=Date.now();clearTimeout(NET.t);NET.t=setTimeout(netShow,12500);}if(!p)NET.pendSince=0;netShow();}
 window.addEventListener('offline',function(){NET.off=true;netShow();});
 window.addEventListener('online',function(){NET.off=false;netShow();});
 // ---------- version badge + "new version" banner: anyone can tell at a glance whether an upload reached their phone ----------
@@ -3843,8 +3844,21 @@ window.addEventListener('online',function(){NET.off=false;netShow();});
   var guest=/[?&]guest/.test(location.search);
   try{var t=document.getElementById('verTag');if(t&&!guest)t.textContent=verTxt(APP_LABEL);}catch(e){}
   var nb=document.getElementById('verNew');
-  if(nb)nb.addEventListener('click',function(){nb.textContent='بيحدّث…';try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();});}catch(e){}setTimeout(function(){var q=/[?&]app=1/.test(location.search)?'?app=1&u=':'?u=';location.replace(location.pathname+q+Date.now()+location.hash);},600);});
+  if(nb)nb.addEventListener('click',function(){nb.textContent='بيحدّث…';try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();});}catch(e){}var v=nb.dataset.v;if(v)preUp(v,function(net){reloadTo(net);});else setTimeout(function(){reloadTo(true);},600);});
   var last=0;
+  // weak internet: download the new version quietly first (into the saved copy), then reload from it, so the screen never waits on the network
+  var preBusy=0;
+  function preUp(ver,go){
+    if(preBusy)return;preBusy=1;
+    var slow=function(){preBusy=0;go(true);};
+    try{if(!window.caches||!navigator.serviceWorker||!navigator.serviceWorker.controller)return slow();}catch(e){return slow();}
+    fetch('index.html?v='+encodeURIComponent(ver),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(t){
+      if(t.indexOf("APP_VER='"+ver+"'")<0)throw 0;
+      return caches.keys().then(function(ks){var k=ks.filter(function(x){return /^vk-shell-/.test(x);}).sort().pop();if(!k)throw 0;
+        return caches.open(k).then(function(c){return c.put('index.html',new Response(t,{headers:{'Content-Type':'text/html; charset=utf-8'}}));});});
+    }).then(function(){preBusy=0;go(false);},function(){slow();});
+  }
+  function reloadTo(net){var qs=new URLSearchParams(location.search);qs.delete('u');if(net)qs.set('u',Date.now());var q=qs.toString();location.replace(location.pathname+(q?'?'+q:'')+location.hash);}
   function verNewer(a,b){a=a.split('.').map(Number);b=b.split('.').map(Number);for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y;}return false;}
   function check(){
     if(guest||Date.now()-last<60000||!window.fetch)return;last=Date.now();
@@ -3853,10 +3867,10 @@ window.addEventListener('online',function(){NET.off=false;netShow();});
      .catch(function(){return fetch('index.html?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():'';});}).then(function(t){
       var m=/APP_VER='([0-9.]+)'/.exec(t||''),n=/APP_NAME='([^']*)'/.exec(t||''),lb=/APP_LABEL='([^']*)'/.exec(t||'');
       // the reception laptop's print program has no one to press the button: it reloads by itself
-      if(m&&verNewer(m[1],APP_VER)&&(function(){try{return window.VKApp&&VKApp.version&&VKApp.version()==='laptop';}catch(e){return false;}})()){location.replace(location.pathname+'?u='+Date.now());return;}
+      if(m&&verNewer(m[1],APP_VER)&&(function(){try{return window.VKApp&&VKApp.version&&VKApp.version()==='laptop';}catch(e){return false;}})()){preUp(m[1],function(net){reloadTo(net);});return;}
       // staff phones update by themselves when they're on their home screen and not typing, so no one keeps an old version
-      if(m&&verNewer(m[1],APP_VER)&&!document.hidden&&S.uid&&S.view===homeOf()&&!(S.p&&S.p.ck)&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&(function(){try{if(sessionStorage.getItem('vkAutoUp')===m[1])return false;sessionStorage.setItem('vkAutoUp',m[1]);return true;}catch(e){return false;}})()){try{var qs=new URLSearchParams(location.search);qs.set('u',Date.now());location.replace(location.pathname+'?'+qs.toString());}catch(e){location.reload();}return;}
-      if(m&&verNewer(m[1],APP_VER)&&nb){nb.textContent='⬆️ في تحديث جديد '+(lb?verTxt(lb[1]):m[1])+' — دوس هنا عشان تحدّث';nb.style.display='block';}
+      if(m&&verNewer(m[1],APP_VER)&&!document.hidden&&S.uid&&S.view===homeOf()&&!(S.p&&S.p.ck)&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))&&(function(){try{if(sessionStorage.getItem('vkAutoUp')===m[1])return false;sessionStorage.setItem('vkAutoUp',m[1]);return true;}catch(e){return false;}})()){preUp(m[1],function(net){if(!net||navigator.onLine!==false){try{reloadTo(net);}catch(e){location.reload();}}});return;}
+      if(m&&verNewer(m[1],APP_VER)&&nb){nb.dataset.v=m[1];nb.textContent='⬆️ في تحديث جديد '+(lb?verTxt(lb[1]):m[1])+' — دوس هنا عشان تحدّث';nb.style.display='block';}
     }).catch(function(){});
   }
   setTimeout(check,4000);setInterval(check,5*60000);
@@ -4077,6 +4091,7 @@ app.addEventListener('click',function(ev){
     db.collection('orders').add(o).then(function(ref){pushEvt('order',ref&&ref.id);if(o.gq)gstatSet(o.gq,'new',o.no);if(prtUsed()){if(stationOn()){stDone[ref.id+':0']=1;prtSet(ref.id,o,'ok','');kitPrint(o,function(r){if(r!=='ok')prtSet(ref.id,o,'fail',('جهاز الطباعة: '+r).slice(0,120));});}else prtSet(ref.id,o,'none','');}}).catch(function(e){flash(e&&e.code==='permission-denied'?'الطلب ما اتبعتش · فيه تحديث ناقص في السيستم · بلّغ المدير':'الطلب ما اتبعتش، اتأكد من النت وجرّب تاني');});
     if(S.draft.greq)gqSet(S.draft.greq,'acc');
     S.cart={};S.draft={dest:dd,room:null,bb:false,co:dd==='co'?S.draft.co:null};S.err='';go('rest-orders');
+    if(navigator.onLine===false){flash('📵 طلب #'+o.no+' ('+destTxt(o)+') اتسجّل على الموبايل · مفيش نت دلوقتي · هيتبعت للمطبخ لوحده أول ما النت يرجع · ماتقفلش الأبلكيشن');return;}
     flash('طلب #'+o.no+' ('+destTxt(o)+') اتبعت للمطبخ'+(o.dest==='table'&&o.chk?' · 🧾 اتضاف على الشيك المفتوح للترابيزة':o.dest==='table'?' · 🧾 اتفتح شيك جديد للترابيزة':'')+(o.pay==='room'?' واتسجّل على حساب الغرفة':o.pay==='co'?' واتسجّل على حساب الشركة':''),waFor(kitchenStaff(),'طلب جديد #'+o.no+' · '+destTxt(o)+'\n'+itemsTxt(o)+(o.note?'\nملاحظة: '+o.note:'')));return;
   }
   if(a==='mq'){var mi=+b.dataset.i;S.mcart[mi]=Math.max(0,(S.mcart[mi]||0)+(+b.dataset.d));if(!S.mcart[mi])delete S.mcart[mi];render();return;}
@@ -4620,7 +4635,10 @@ var roleUnsubs=[];
 // listeners that depend on the job: (re)started once we know who is signed in, and again if the job changes
 function listenRole(){roleUnsubs.forEach(function(u){try{u();}catch(e){}});roleUnsubs=[];
   S.prt={};if(needData('prt'))roleUnsubs.push(db.collection('prt').where('at','>=',Date.now()-36*3600000).onSnapshot(function(sn){var m={};sn.forEach(function(d){m[d.id]=d.data();});S.prt=m;render();},function(){}));
-  if(needData('orders'))roleUnsubs.push(db.collection('orders').where('at','>=',Date.now()-36*3600000).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.orders=l;render();if(urgentForMe()>before)ring();},function(){}));
+  if(needData('orders'))roleUnsubs.push(db.collection('orders').where('at','>=',Date.now()-36*3600000).onSnapshot({includeMetadataChanges:true},function(snap){var pd={},pk=[];snap.forEach(function(d){if(d.metadata&&d.metadata.hasPendingWrites){pd[d.id]=1;pk.push(d.id);}});pk=pk.sort().join(',');netPend(!!pk,'orders');
+    // orders written on this phone and not yet on the server (no internet): shown as «لسه ما وصلش»
+    if(S.orders&&S.oPendK===pk&&snap.docChanges&&!snap.docChanges().length)return;S.oPend=pd;S.oPendK=pk;
+    var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.orders=l;render();if(urgentForMe()>before)ring();},function(){}));
   if(needData('orders'))roleUnsubs.push(db.collection('orders').where('paid','==',false).onSnapshot(function(snap){var l=[];snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.bills=l;render();},function(){}));
   if(needData('chats'))roleUnsubs.push(db.collection('chats').where('open','==',true).onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});S.chats=l;render();if(urgentForMe()>before)ring();},function(){}));
   if(needData('greq'))roleUnsubs.push(db.collection('greq').where('st','==','new').onSnapshot(function(snap){var l=[],before=urgentForMe();snap.forEach(function(d){l.push(Object.assign({id:d.id},d.data()));});cleanApply(l.filter(function(g){return g.type==='clean';}));S.greq=l.filter(function(g){return g.type!=='clean'&&g.type!=='survey';});render();if(urgentForMe()>before)ring();},function(){}));

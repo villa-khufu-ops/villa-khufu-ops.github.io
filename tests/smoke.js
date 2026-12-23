@@ -562,6 +562,56 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   if (await att.count()) { await att.first().click({ force: true }); await p.waitForTimeout(400); }
   ok(p.errs.length === 0, 'attendance: no script errors ' + p.errs.join(' | '));
 
+  // weak internet: an order sent with no internet says it is kept on the phone, the red bar shows, the order card says «لسه ما وصلش»
+  { const po = await page('rec.html');
+    await po.click('[data-v="rest"]', { force: true }); await po.waitForTimeout(400);
+    await po.click('[data-a="cat"][data-i="1"]'); await po.waitForTimeout(200);
+    await po.locator('[data-a="q"][data-d="1"]').first().click(); await po.waitForTimeout(200);
+    await po.click('.cartbar'); await po.waitForTimeout(400);
+    await po.click('[data-a="dest"][data-d="table"]'); await po.waitForTimeout(200);
+    await po.evaluate(() => { const i = document.getElementById('otable'); if (i) i.value = '9'; });
+    await po.context().setOffline(true); await po.waitForTimeout(200);
+    await po.click('[data-a="sendOrder"]'); await po.waitForTimeout(600);
+    let tt = await txt(po); const bar = await po.evaluate(() => { const e = document.getElementById('netBar'); return e && e.style.display !== 'none' ? e.textContent : ''; });
+    ok(tt.includes('اتسجّل على الموبايل') && /مفيش نت/.test(bar), 'order sent with no internet: honest message and the red bar');
+    await po.evaluate(() => { const o = Object.values(__DB.orders).filter((x) => x.dest === 'table' && Date.now() - x.at < 60000)[0]; window.__oid = o && (o.no || 1); });
+    ok(await po.evaluate(() => !!window.__oid), 'the order is kept (sent when the internet is back)');
+    await po.context().setOffline(false); await po.waitForTimeout(300);
+    ok(await po.evaluate(() => { const e = document.getElementById('netBar'); return !e || e.style.display === 'none'; }), 'red bar goes away when the internet is back');
+    ok(po.errs.length === 0, 'offline order: no script errors ' + po.errs.join(' | ')); }
+
+  // sync/sync.js: code that runs inside the app page must only use browser things, and the main sync step must run without errors
+  { const sc = require('./sync-check.js');
+    ok(sc.count >= 5 && sc.bad.length === 0, 'sync: page code uses no Node-only variables ' + sc.bad.join(' | '));
+    ok(!!sc.mainSrc, 'sync: main page step found');
+    if (sc.mainSrc) {
+      const ps = await page('admin.html');
+      const r = await ps.evaluate(async (src) => {
+        const pad = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const T = pad(new Date()), t2 = new Date(); t2.setDate(t2.getDate() + 3); const OUT = pad(t2);
+        const db = firebase.firestore();
+        await db.collection('rooms').doc('104').set({ status: 'occ', in: T, out: OUT, gk: '222333', bk: 'BK104' }, { merge: true });
+        await db.collection('rooms').doc('110').set({ status: 'occ', in: T, out: OUT, gk: '222333', bk: 'BK110' }, { merge: true });
+        await db.collection('rooms').doc('102').set({ status: 'clean', in: null, out: null, gk: null, arrival: null }, { merge: true });
+        const A = [
+          { room: '104', status: 'Checked In', in: T, out: OUT, plan: 'HB', pax: 2, bk: 'BK104', notes: null },
+          { room: '110', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK110', notes: null },
+          { room: '102', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK102', notes: null },
+        ];
+        try {
+          const fn = (0, eval)('(' + src + ')');
+          const rep = await fn({ A, TODAY: T, DRY: false, TMR: null });
+          const R = __DB.rooms;
+          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status };
+        } catch (e) { return { err: String(e && e.stack || e).slice(0, 300) }; }
+      }, sc.mainSrc);
+      ok(!r.err, 'sync: main step runs in the page without errors ' + (r.err || ''));
+      ok(r.ok && r.inn.includes('102') && r.st102 === 'occ' && /^\d{6}$/.test(r.g102 || ''), 'sync: check-in from the system gives the room a 6-digit guest code ' + JSON.stringify({ in: r.inn, g: r.g102 }));
+      ok(r.ok && r.g104 && r.g110 && r.g104 !== r.g110 && r.g102 !== r.g104 && r.g102 !== r.g110, 'sync: rooms sharing a code get different codes ' + JSON.stringify([r.g104, r.g110, r.g102]));
+      ok(ps.errs.length === 0, 'sync run in page: no script errors ' + ps.errs.join(' | '));
+    }
+  }
+
   await b.close(); srv.close();
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
