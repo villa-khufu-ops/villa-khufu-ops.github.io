@@ -580,6 +580,19 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(await po.evaluate(() => { const e = document.getElementById('netBar'); return !e || e.style.display === 'none'; }), 'red bar goes away when the internet is back');
     ok(po.errs.length === 0, 'offline order: no script errors ' + po.errs.join(' | ')); }
 
+  // v133: company reports – Excel gets the hotel letterhead, A4 PDF report button next to print
+  { const pr = await page('admin.html');
+    await pr.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'meals'; document.getElementById('app').appendChild(x); x.click(); }); await pr.waitForTimeout(1200);
+    ok(await pr.locator('[data-a="repPdf"]').count() >= 1, 'reports have a «تقرير PDF» button');
+    await pr.evaluate(() => { window.print = () => {}; }); await pr.locator('[data-a="repPdf"]').first().click(); await pr.waitForTimeout(500);
+    const d = await pr.evaluate(() => window.__repDoc || '');
+    ok(d.includes('VILLA KHUFU PYRAMIDS HOTEL') && d.includes('تقرير الوجبات') && d.includes('<table') && !/<button/.test(d), 'PDF report has the hotel header, title, tables and no buttons');
+    const xl = await pr.evaluate(() => { let got = null; const X = { utils: { sheet_to_json: () => [['a', 'b'], [1, 2]], aoa_to_sheet: (a) => ({ a }) }, writeFile: (wb) => { got = wb; } };
+      vkXlHead(X); X.writeFile({ SheetNames: ['S'], Sheets: { S: {} } }, 'مبيعات-المطعم.xlsx'); return got && got.Sheets.S.a; }).catch((e) => 'ERR ' + e);
+    ok(Array.isArray(xl) && /Villa Khufu/.test(xl[0][0]) && /مبيعات المطعم/.test(xl[1][0]) && xl[4][0] === 'a', 'Excel files start with the hotel letterhead ' + JSON.stringify(xl && xl.slice && xl.slice(0, 2)));
+    ok(await pr.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'vk', 'new phones start with the Villa Khufu theme');
+    ok(pr.errs.length === 0, 'v133 reports: no script errors ' + pr.errs.join(' | ')); }
+
   // sync/sync.js: code that runs inside the app page must only use browser things, and the main sync step must run without errors
   { const sc = require('./sync-check.js');
     ok(sc.count >= 5 && sc.bad.length === 0, 'sync: page code uses no Node-only variables ' + sc.bad.join(' | '));
