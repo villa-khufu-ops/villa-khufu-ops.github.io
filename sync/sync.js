@@ -371,6 +371,14 @@ async function applyToApp(ctx, aiosellRows, tmr) {
       // ---- room move: the booking that was checked in to room X is now checked in to room Y ----
       // its open bills (restaurant, minibar, tours, transfers, laundry, part payments) follow it to Y automatically
       rep.move = [];
+      // a guest moved INTO a room that had a checkout earlier: that is a new guest for the room, not the one reception checked out
+      const movedInto = async (room, since) => {
+        if (rep.move.some((m) => m.split(' ')[0].split('←')[1] === room)) return true;
+        let yes = false;
+        (await db.collection('log').where('room', '==', room).where('type', '==', 'roomMove').get().catch(() => ({ forEach() {} })))
+          .forEach((d) => { if ((d.data().at || 0) >= since) yes = true; });
+        return yes;
+      };
       const bkNow = {};
       for (const room of Object.keys(byRoom)) { const a = byRoom[room]; if (a.bk && rank(a.status) === 2) bkNow[a.bk] = room; }
       for (const [from, r] of Object.entries(R)) {
@@ -437,7 +445,8 @@ async function applyToApp(ctx, aiosellRows, tmr) {
           } else if (a.out <= TODAY) {
             rep.skip.push(`${room}: Aiosell لسه بيقول Checked In بس الخروج النهارده والأبلكيشن مخرّجها`);
           } else if (r.coAt && Date.now() - r.coAt < 36 * 3600000 && a.in < coDay(r.coAt)
-                     && !(r.arrival && r.arrival.in === a.in)) {
+                     && !(r.arrival && r.arrival.in === a.in)
+                     && !(await movedInto(room, r.coAt))) {
             // reception checked this guest out in the app (early departure) and Aiosell isn't updated yet:
             // don't put the old guest back in the room, or the cleaned room would need cleaning again
             rep.skip.push(`${room}: الأبلكيشن عامل لها تشيك آوت بدري وAiosell لسه بيقول Checked In · سجّل الخروج على Aiosell`);

@@ -593,21 +593,31 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         await db.collection('rooms').doc('104').set({ status: 'occ', in: T, out: OUT, gk: '222333', bk: 'BK104' }, { merge: true });
         await db.collection('rooms').doc('110').set({ status: 'occ', in: T, out: OUT, gk: '222333', bk: 'BK110' }, { merge: true });
         await db.collection('rooms').doc('102').set({ status: 'clean', in: null, out: null, gk: null, arrival: null }, { merge: true });
+        const t0 = new Date(); t0.setDate(t0.getDate() - 3); const IN3 = pad(t0);
+        // 105: previous guest checked out 2h ago, then a guest staying since 3 days was moved into it (move log) → must be checked in
+        await db.collection('rooms').doc('105').set({ status: 'clean', in: null, out: null, gk: null, arrival: null, coAt: Date.now() - 2 * 3600000 }, { merge: true });
+        await db.collection('log').add({ room: '105', type: 'roomMove', at: Date.now() - 3600000, d: T, reason: 'test' });
+        // 106: early checkout by reception 2h ago, system still says Checked In (same old guest) → stays out
+        await db.collection('rooms').doc('106').set({ status: 'clean', in: null, out: null, gk: null, arrival: null, coAt: Date.now() - 2 * 3600000 }, { merge: true });
         const A = [
           { room: '104', status: 'Checked In', in: T, out: OUT, plan: 'HB', pax: 2, bk: 'BK104', notes: null },
           { room: '110', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK110', notes: null },
           { room: '102', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK102', notes: null },
+          { room: '105', status: 'Checked In', in: IN3, out: OUT, plan: 'BB', pax: 2, bk: 'BK105', notes: null },
+          { room: '106', status: 'Checked In', in: IN3, out: OUT, plan: 'BB', pax: 2, bk: 'BK106', notes: null },
         ];
         try {
           const fn = (0, eval)('(' + src + ')');
           const rep = await fn({ A, TODAY: T, DRY: false, TMR: null });
           const R = __DB.rooms;
-          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status };
+          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status };
         } catch (e) { return { err: String(e && e.stack || e).slice(0, 300) }; }
       }, sc.mainSrc);
       ok(!r.err, 'sync: main step runs in the page without errors ' + (r.err || ''));
       ok(r.ok && r.inn.includes('102') && r.st102 === 'occ' && /^\d{6}$/.test(r.g102 || ''), 'sync: check-in from the system gives the room a 6-digit guest code ' + JSON.stringify({ in: r.inn, g: r.g102 }));
       ok(r.ok && r.g104 && r.g110 && r.g104 !== r.g110 && r.g102 !== r.g104 && r.g102 !== r.g110, 'sync: rooms sharing a code get different codes ' + JSON.stringify([r.g104, r.g110, r.g102]));
+      ok(r.ok && r.st105 === 'occ', 'sync: guest moved into a room that had a checkout earlier gets checked in ' + JSON.stringify({ st: r.st105, skip: r.skip }));
+      ok(r.ok && r.st106 !== 'occ' && r.skip.some((x) => /^106: .*تشيك آوت بدري/.test(x)), 'sync: early checkout by reception still not undone ' + r.st106);
       ok(ps.errs.length === 0, 'sync run in page: no script errors ' + ps.errs.join(' | '));
     }
   }
