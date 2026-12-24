@@ -529,6 +529,10 @@ function syncLine(){var a=Math.max((S.prep[today()]||{}).syncAt||0,(S.prep[tomor
   if(old)return '<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>التحديث من السيستم واقف من '+ago(S.now-a)+'</b><span>آخر تحديث '+ds+' الساعة '+hm(a)+' · الدخول والخروج والوصول ممكن يكونوا مش محدّثين · راجعهم على السيستم بنفسك لحد ما يرجع</span></span></div>';
   return '<p class="sub" style="margin:0;text-align:center">آخر تحديث للبرنامج: '+ds+' الساعة '+hm(a)+' · من '+ago(S.now-a)+'</p>';}
 var SYNC_LATE=20*60000;
+function syncSkip(){var L=((S.prep[tomorrow()]||{}).skip||[]).filter(function(x){return x&&x.m&&S.now-(x.since||0)>=20*60000;});if(!L.length)return '';
+  return '<div class="card" style="border:2px solid var(--alert);gap:8px"><span class="ttl" style="color:var(--alert)">⚠️ الأبلكيشن مش متطابق مع السيستم</span><p class="note" style="margin:0">التحديث التلقائي مش قادر يظبّط الغرف دي لوحده · ظبّطها في الأبلكيشن أو السيستم</p>'+
+  L.map(function(x){var mn=Math.round((S.now-x.since)/60000);return '<div style="display:flex;gap:8px;align-items:flex-start"><b style="min-width:42px;color:var(--alert)">'+h(x.room)+'</b><span style="flex:1;font-size:14px">'+h(String(x.m).replace(/^[^:]+:\s*/,'').replace(/Aiosell/g,'السيستم'))+'<br><small style="color:var(--muted)">من '+(mn>=60?Math.floor(mn/60)+' ساعة '+(mn%60?'و'+(mn%60)+' دقيقة':''):mn+' دقيقة')+'</small></span></div>';}).join('')+
+  '<button class="btn b-line" data-a="go" data-v="rooms-st">افتح حالة الغرف</button></div>';}
 function syncAlert(){var a=Math.max((S.prep[today()]||{}).syncAt||0,(S.prep[tomorrow()]||{}).syncAt||0);return a&&S.now-a>SYNC_LATE?syncLine():'';}
 function rel(d){var n=dayDiff(today(),d);return n===0?'النهارده':n===1?'بكرة':fmt(d);}
 function nights(n){return n===1?'ليلة':n===2?'ليلتين':n+' ليالي';}
@@ -1038,7 +1042,7 @@ function vHome(){
   if(a.indexOf('users')>=0)tiles+=big('msg-new','رسالة لموظف','بتظهرله في الأبلكيشن لحد ما يقراها',ICON.bell,false);
   if(a.indexOf('users')>=0)tiles+=big('users','المستخدمين','الحسابات وأرقام الواتساب',ICON.users,false);
   return top('أهلاً، '+m.name,ROLES[m.role].label,null,soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+
-   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0?syncAlert():'')+attCard()+tiles+soundHint()+'</div>';
+   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0?syncAlert()+syncSkip():'')+attCard()+tiles+soundHint()+'</div>';
 }
 function tipList(groups){var o=groups.filter(function(g){return g[1].length;}).map(function(g){return '<small>'+g[0]+'</small>'+g[1].map(function(n){return '<b>'+h(n)+'</b>';}).join('');}).join('');return '<div class="tip" role="tooltip">'+(o||'مفيش')+'</div>';}
 function big(v,l,d,ic,main,n){return '<button class="big'+(main?' main':'')+(n?' pulse':'')+'" data-a="go" data-v="'+v+'"><span class="ic">'+ic+'</span><span class="grow"><span class="l">'+l+(n?' <span class="cnt">'+n+'</span>':'')+'</span><span class="d">'+d+'</span></span></button>';}
@@ -3823,9 +3827,9 @@ function current(){
   if(S.view==='rec-codes'&&a.indexOf('rec')<0&&!isRestMgr())S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.23.1';
+var APP_VER='2026.12.24.1';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v131';
+var APP_LABEL='v132';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------

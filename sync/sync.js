@@ -502,7 +502,10 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         const b = db.batch();
         const t = new Date(TODAY + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1);
         const pdoc = db.collection('prep').doc(t.toISOString().slice(0, 10));
-        b.set(pdoc, { syncAt: Date.now() }, { merge: true });
+        // rooms where the app and the system don't match (need a person): kept with the time they were first seen, shown in the app
+        const prevSk = (((await pdoc.get().catch(() => null)) || { data: () => ({}) }).data() || {}).skip || [];
+        rep.skipL = rep.skip.filter((m) => !/اتعمله كود جديد/.test(m)).map((m) => ({ room: m.split(':')[0].trim(), m, since: (prevSk.find((p) => p && p.m === m) || {}).since || Date.now() }));
+        b.set(pdoc, { syncAt: Date.now(), skip: rep.skipL }, { merge: true });
         // tomorrow's arrivals: replace the whole arr map (assign = HK pre-assignments, untouched)
         if (TMR) b.update(pdoc, { arr: TMR.arr, arrAt: Date.now() });
         for (const [room, data] of Object.entries(upd)) b.update(db.collection('rooms').doc(room), data);
@@ -653,6 +656,7 @@ async function nightlyErrors(ctx) {
 
 // watchdog: failed rounds in a row (file kept with the saved session). After 3 (~30 min) Fawzy gets one message + push; one more when it works again
 const FAILS = path.join(DIR, '.state', 'fails.json');
+const SKIPS = path.join(DIR, '.state', 'skips.json');
 function readFails() { try { return JSON.parse(fs.readFileSync(FAILS, 'utf8')); } catch (_) { return { n: 0, since: 0, sent: false }; } }
 function writeFails(x) { try { fs.mkdirSync(path.dirname(FAILS), { recursive: true }); fs.writeFileSync(FAILS, JSON.stringify(x)); } catch (_) {} }
 async function tellBoss(text) {
@@ -700,6 +704,14 @@ async function runOnce() {
     }
     const rep = await applyToApp(ctx, rows, tmr);
     log(summary(rep));
+    // a mismatch that stays 30 min: Fawzy gets one message (once per problem), so a stuck room is never missed for hours again
+    if (!DRY && Array.isArray(rep.skipL)) {
+      let st = {}; try { st = JSON.parse(fs.readFileSync(SKIPS, 'utf8')); } catch (_) {}
+      const keep = {}, fresh = [], now = Date.now();
+      for (const x of rep.skipL) { keep[x.m] = st[x.m] || { since: x.since, sent: false }; if (!keep[x.m].sent && now - keep[x.m].since >= 30 * 60000) fresh.push(x); }
+      if (fresh.length && await tellBoss('⚠️ الأبلكيشن مش متطابق مع السيستم من أكتر من نص ساعة:\n' + fresh.map((x) => '• ' + x.m.replace(/Aiosell/g, 'السيستم')).join('\n') + '\n\nالريسبشن يظبّطها، ولو مش واضحة ابعت الرسالة دي لـ Claude.')) fresh.forEach((x) => { keep[x.m].sent = true; });
+      try { fs.mkdirSync(path.dirname(SKIPS), { recursive: true }); fs.writeFileSync(SKIPS, JSON.stringify(keep)); } catch (_) {}
+    }
     // tell housekeeping managers which rooms just checked out, so they can hand them out for cleaning
     if (!DRY && rep.out && rep.out.length && typeof fetch === 'function') {
       for (const no of rep.out) {

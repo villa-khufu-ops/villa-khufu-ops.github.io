@@ -610,7 +610,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
           const fn = (0, eval)('(' + src + ')');
           const rep = await fn({ A, TODAY: T, DRY: false, TMR: null });
           const R = __DB.rooms;
-          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status };
+          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status, psk: Object.values(__DB.prep || {}).map((x) => x.skip || []).flat().map((x) => x.room) };
         } catch (e) { return { err: String(e && e.stack || e).slice(0, 300) }; }
       }, sc.mainSrc);
       ok(!r.err, 'sync: main step runs in the page without errors ' + (r.err || ''));
@@ -618,6 +618,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ok(r.ok && r.g104 && r.g110 && r.g104 !== r.g110 && r.g102 !== r.g104 && r.g102 !== r.g110, 'sync: rooms sharing a code get different codes ' + JSON.stringify([r.g104, r.g110, r.g102]));
       ok(r.ok && r.st105 === 'occ', 'sync: guest moved into a room that had a checkout earlier gets checked in ' + JSON.stringify({ st: r.st105, skip: r.skip }));
       ok(r.ok && r.st106 !== 'occ' && r.skip.some((x) => /^106: .*تشيك آوت بدري/.test(x)), 'sync: early checkout by reception still not undone ' + r.st106);
+      ok(r.ok && r.psk.includes('106') && !r.psk.includes('110'), 'sync: rooms that need a person are saved for the app (not the code notes) ' + JSON.stringify(r.psk));
+      // the card shows on the manager's home once the problem is 20 min old
+      await ps.evaluate(() => { const db = firebase.firestore(); const k = Object.keys(__DB.prep).find((d) => (__DB.prep[d].skip || []).length); const sk = __DB.prep[k].skip.map((x) => Object.assign({}, x, { since: Date.now() - 45 * 60000 })); return db.collection('prep').doc(k).set({ skip: sk }, { merge: true }); });
+      await ps.waitForTimeout(400); await ps.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'home'; document.getElementById('app').appendChild(x); x.click(); }); await ps.waitForTimeout(600);
+      { const tt = await txt(ps); ok(tt.includes('مش متطابق مع السيستم') && tt.includes('106') && tt.includes('45 دقيقة'), 'home shows the not-matching card with the room and how long'); }
+      if (process.env.SHOTS) await ps.screenshot({ path: process.env.SHOTS + '/skip-card.png' });
       ok(ps.errs.length === 0, 'sync run in page: no script errors ' + ps.errs.join(' | '));
     }
   }
