@@ -516,7 +516,8 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         const pdoc = db.collection('prep').doc(t.toISOString().slice(0, 10));
         // rooms where the app and the system don't match (need a person): kept with the time they were first seen, shown in the app
         const prevSk = (((await pdoc.get().catch(() => null)) || { data: () => ({}) }).data() || {}).skip || [];
-        rep.skipL = rep.skip.filter((m) => !/اتعمله كود جديد/.test(m)).map((m) => ({ room: m.split(':')[0].trim(), m, since: (prevSk.find((p) => p && p.m === m) || {}).since || Date.now() }));
+        // check-out is at 12:00: a leaving guest still in the room / with an open bill is normal before 12:30, so those wait till then
+        rep.skipL = rep.skip.filter((m) => !/اتعمله كود جديد/.test(m)).map((m) => Object.assign({ room: m.split(':')[0].trim(), m, since: (prevSk.find((p) => p && p.m === m) || {}).since || Date.now() }, /مخرجتهاش|الخروج النهارده/.test(m) ? { wait: '12:30' } : {}));
         b.set(pdoc, { syncAt: Date.now(), skip: rep.skipL }, { merge: true });
         // tomorrow's arrivals: replace the whole arr map (assign = HK pre-assignments, untouched)
         if (TMR) b.update(pdoc, { arr: TMR.arr, arrAt: Date.now() });
@@ -720,7 +721,8 @@ async function runOnce() {
     if (!DRY && Array.isArray(rep.skipL)) {
       let st = {}; try { st = JSON.parse(fs.readFileSync(SKIPS, 'utf8')); } catch (_) {}
       const keep = {}, fresh = [], now = Date.now();
-      for (const x of rep.skipL) { keep[x.m] = st[x.m] || { since: x.since, sent: false }; if (!keep[x.m].sent && now - keep[x.m].since >= 30 * 60000) fresh.push(x); }
+      const hmNow = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false });
+      for (const x of rep.skipL) { keep[x.m] = st[x.m] || { since: x.since, sent: false }; if (!keep[x.m].sent && now - keep[x.m].since >= 30 * 60000 && !(x.wait && hmNow < x.wait)) fresh.push(x); }
       if (fresh.length && await tellBoss('⚠️ الأبلكيشن مش متطابق مع السيستم من أكتر من نص ساعة:\n' + fresh.map((x) => '• ' + x.m.replace(/Aiosell/g, 'السيستم')).join('\n') + '\n\nالريسبشن يظبّطها، ولو مش واضحة ابعت الرسالة دي لـ Claude.')) fresh.forEach((x) => { keep[x.m].sent = true; });
       try { fs.mkdirSync(path.dirname(SKIPS), { recursive: true }); fs.writeFileSync(SKIPS, JSON.stringify(keep)); } catch (_) {}
     }

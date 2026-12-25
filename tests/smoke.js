@@ -642,6 +642,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       await ps.waitForTimeout(400); await ps.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'home'; document.getElementById('app').appendChild(x); x.click(); }); await ps.waitForTimeout(600);
       { const tt = await txt(ps); ok(tt.includes('مش متطابق مع السيستم') && tt.includes('106') && tt.includes('45 دقيقة'), 'home shows the not-matching card with the room and how long'); }
       if (process.env.SHOTS) await ps.screenshot({ path: process.env.SHOTS + '/skip-card.png' });
+      // check-out is 12:00: a leaving-guest problem waits till 12:30 (here: till 23:59) before it shows
+      await ps.evaluate(() => { const k = Object.keys(__DB.prep).find((d) => (__DB.prep[d].skip || []).length); return firebase.firestore().collection('prep').doc(k).set({ skip: [{ room: '120', m: '120: عليها فاتورة مش متدفعة، مخرجتهاش', since: Date.now() - 45 * 60000, wait: '23:59' }] }, { merge: true }); });
+      await ps.waitForTimeout(400);
+      { const tt = await txt(ps); ok(!tt.includes('مخرجتهاش'), 'leaving-guest problems wait till after check-out time'); }
       ok(ps.errs.length === 0, 'sync run in page: no script errors ' + ps.errs.join(' | '));
     }
   }
