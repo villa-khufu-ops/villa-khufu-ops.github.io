@@ -593,6 +593,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(await pr.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'vk', 'new phones start with the Villa Khufu theme');
     ok(pr.errs.length === 0, 'v133 reports: no script errors ' + pr.errs.join(' | ')); }
 
+  // v136: month comparison has charts (occupancy line, revenue by section, revenue per day) that also go into the PDF
+  { const pc = await page('admin.html');
+    await pc.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'cmp'; document.getElementById('app').appendChild(x); x.click(); }); await pc.waitForTimeout(2500);
+    const nC = await pc.locator('svg.vkc').count(); const t3 = await txt(pc);
+    ok(nC === 3 || t3.includes('مفيش بيانات'), 'month comparison shows 3 charts (' + nC + ')');
+    if (nC) { await pc.evaluate(() => { window.print = () => {}; }); await pc.locator('[data-a="repPdf"]').first().click(); await pc.waitForTimeout(400);
+      ok(await pc.evaluate(() => (window.__repDoc || '').split('class="vkc"').length - 1) === 3, 'charts go into the PDF report'); }
+    if (process.env.SHOTS) await pc.screenshot({ path: process.env.SHOTS + '/cmp-charts.png', fullPage: true });
+    ok(pc.errs.length === 0, 'v136 charts: no script errors ' + pc.errs.join(' | ')); }
+
   // sync/sync.js: code that runs inside the app page must only use browser things, and the main sync step must run without errors
   { const sc = require('./sync-check.js');
     ok(sc.count >= 5 && sc.bad.length === 0, 'sync: page code uses no Node-only variables ' + sc.bad.join(' | '));
@@ -631,7 +641,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
           const fn = (0, eval)('(' + src + ')');
           const rep = await fn({ A, TODAY: T, DRY: false, TMR: null });
           const R = __DB.rooms;
-          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status, r107: { st: R['107'].status, ar: R['107'].arrival }, r108: { st: R['108'].status, ar: R['108'].arrival }, psk: Object.values(__DB.prep || {}).map((x) => x.skip || []).flat().map((x) => x.room) };
+          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status, r107: { st: R['107'].status, ar: R['107'].arrival }, r108: { st: R['108'].status, ar: R['108'].arrival }, hk: rep.hkDue, psk: Object.values(__DB.prep || {}).map((x) => x.skip || []).flat().map((x) => x.room) };
         } catch (e) { return { err: String(e && e.stack || e).slice(0, 300) }; }
       }, sc.mainSrc);
       ok(!r.err, 'sync: main step runs in the page without errors ' + (r.err || ''));
@@ -644,6 +654,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       // room status page: a room with the leaving guest inside also shows today's arrival
       await ps.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rooms-st'; document.getElementById('app').appendChild(x); x.click(); }); await ps.waitForTimeout(500);
       ok(await ps.evaluate(() => { const b = [...document.querySelectorAll('[aria-label^="غرفة 108،"]')][0]; return !!b && /وصول اليوم/.test(b.getAttribute('aria-label')) && /مغادرة اليوم/.test(b.getAttribute('aria-label')); }), 'room status: 108 shows leaving today and arriving today');
+      ok(r.ok && Array.isArray(r.hk) && r.hk.includes('108') && r.hk.includes('107'), 'sync: arrival rooms not ready for 14:00 are listed for the 13:30 reminder ' + JSON.stringify(r.hk));
       ok(r.ok && r.psk.includes('106') && !r.psk.includes('110'), 'sync: rooms that need a person are saved for the app (not the code notes) ' + JSON.stringify(r.psk));
       // the card shows on the manager's home once the problem is 20 min old
       await ps.evaluate(() => { const db = firebase.firestore(); const k = Object.keys(__DB.prep).find((d) => (__DB.prep[d].skip || []).length); const sk = __DB.prep[k].skip.map((x) => Object.assign({}, x, { since: Date.now() - 45 * 60000 })); return db.collection('prep').doc(k).set({ skip: sk }, { merge: true }); });

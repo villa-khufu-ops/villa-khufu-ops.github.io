@@ -557,6 +557,11 @@ function syncLine(){var a=Math.max((S.prep[today()]||{}).syncAt||0,(S.prep[tomor
   if(old)return '<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>التحديث من السيستم واقف من '+ago(S.now-a)+'</b><span>آخر تحديث '+ds+' الساعة '+hm(a)+' · الدخول والخروج والوصول ممكن يكونوا مش محدّثين · راجعهم على السيستم بنفسك لحد ما يرجع</span></span></div>';
   return '<p class="sub" style="margin:0;text-align:center">آخر تحديث للبرنامج: '+ds+' الساعة '+hm(a)+' · من '+ago(S.now-a)+'</p>';}
 var SYNC_LATE=20*60000;
+// check-in 14:00: rooms with a guest coming today that are not ready yet (from 12:00, red from 13:30)
+function hkDue(){var d=new Date(S.now),m=d.getHours()*60+d.getMinutes();if(m<12*60||m>=15*60)return '';
+  var L=arrivals().filter(function(no){var r=room(no);return !(r.status==='free'&&arrReady(r));});if(!L.length)return '';var late=m>=13*60+30;
+  return '<div class="card" style="gap:6px;border:2px solid '+(late?'var(--alert)':'var(--accent)')+'"><span class="ttl" style="color:'+(late?'var(--alert)':'var(--accent)')+'">'+(late?'⏰ الساعة قربت ٢ · ':'🛏️ ')+'غرف وصول لازم تجهز قبل الساعة ٢ ('+L.length+')</span>'+
+   '<div class="row" style="flex-wrap:wrap;gap:6px;justify-content:flex-start">'+L.map(function(no){var r=room(no);return '<span class="chip '+(r.status==='occ'?'c-warn':'c-info')+'"><b>'+no+'</b> · '+(r.status==='occ'?'النزيل لسه جوه':r.status==='free'?'لسه ما اتراجعتش':r.status==='maint'?'صيانة':'محتاجة تنظيف')+'</span>';}).join('')+'</div></div>';}
 function syncSkip(){var dn=new Date(S.now),hmN=pad(dn.getHours())+':'+pad(dn.getMinutes());// check-out 12:00 · check-in 14:00: leaving-guest problems only count after 12:30
   var L=((S.prep[tomorrow()]||{}).skip||[]).filter(function(x){return x&&x.m&&S.now-(x.since||0)>=20*60000&&!(x.wait&&hmN<x.wait);});if(!L.length)return '';
   return '<div class="card" style="border:2px solid var(--alert);gap:8px"><span class="ttl" style="color:var(--alert)">⚠️ الأبلكيشن مش متطابق مع السيستم</span><p class="note" style="margin:0">التحديث التلقائي مش قادر يظبّط الغرف دي لوحده · ظبّطها في الأبلكيشن أو السيستم</p>'+
@@ -1071,7 +1076,7 @@ function vHome(){
   if(a.indexOf('users')>=0)tiles+=big('msg-new','رسالة لموظف','بتظهرله في الأبلكيشن لحد ما يقراها',ICON.bell,false);
   if(a.indexOf('users')>=0)tiles+=big('users','المستخدمين','الحسابات وأرقام الواتساب',ICON.users,false);
   return top('أهلاً، '+m.name,ROLES[m.role].label,null,soundBtn()+'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>')+
-   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0?syncAlert()+syncSkip():'')+attCard()+tiles+soundHint()+'</div>';
+   '<div class="stack">'+toastHtml()+(a.indexOf('rec')>=0?trBanner():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0?syncAlert()+syncSkip():'')+(a.indexOf('users')>=0||a.indexOf('rec')>=0||myRole()==='hkm'||myRole()==='hks'?hkDue():'')+attCard()+tiles+soundHint()+'</div>';
 }
 function tipList(groups){var o=groups.filter(function(g){return g[1].length;}).map(function(g){return '<small>'+g[0]+'</small>'+g[1].map(function(n){return '<b>'+h(n)+'</b>';}).join('');}).join('');return '<div class="tip" role="tooltip">'+(o||'مفيش')+'</div>';}
 function big(v,l,d,ic,main,n){return '<button class="big'+(main?' main':'')+(n?' pulse':'')+'" data-a="go" data-v="'+v+'"><span class="ic">'+ic+'</span><span class="grow"><span class="l">'+l+(n?' <span class="cnt">'+n+'</span>':'')+'</span><span class="d">'+d+'</span></span></button>';}
@@ -1379,7 +1384,7 @@ function vHk(){
   if(tab==='assign')body+=hkTools(solo);
   var repBtn='<button class="ib" data-a="go" data-v="daily" aria-label="التقارير">'+ICON.report+'</button>';
   return top('التنظيف',need.length+' محتاجة تنظيف · '+rv.length+' مراجعة · '+mt.length+' صيانة',solo?null:'home',repBtn+soundBtn()+(solo?'<button class="ib" data-a="go" data-v="pin" aria-label="حسابي · الاسم والرقم السري">'+ICON.user+'</button><button class="ib" data-a="logout" aria-label="تسجيل خروج">'+ICON.out+'</button>':''))+
-   '<div class="stack">'+toastHtml()+banners+soundHint()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:2px">'+tabs.replace(/<button role="tab"/g,'<button role="tab" style="font-size:12px;padding:0 2px"')+'</div>'+body+'</div>';
+   '<div class="stack">'+toastHtml()+hkDue()+banners+soundHint()+'<div class="tabs" role="tablist" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:2px">'+tabs.replace(/<button role="tab"/g,'<button role="tab" style="font-size:12px;padding:0 2px"')+'</div>'+body+'</div>';
 }
 function vHkRoom(){
   var no=S.p.no,r=room(no),m=META[no],o=rsOf(no),b=RS_B[o.base],t=r.task;
@@ -2062,11 +2067,11 @@ function cmpAgg(F){var m1=Date.parse(F.from+'T00:00:00'),mE=Date.parse(dAdd(F.to
   return Promise.all([db.collection('orders').where('at','>=',m1).where('at','<',mE).get(),db.collection('laundry').where('at','>=',m1).where('at','<',mE).get(),
     Promise.all(days.map(function(d){return db.collection('prep').doc(d).get().then(function(x){return x.exists?(x.data().nights||null):null;}).catch(function(){return null;});})),
     db.collection('exp').where('d','>=',F.from).where('d','<=',F.to).get().catch(function(){return null;})]).then(function(r){
-    var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0,nTour:0,pax:0,cancel:0,exp:null};
-    r[0].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel'){T.cancel++;return;}var v=o.total||0;
+    var T={food:0,mini:0,tour:0,trn:0,wash:0,plan:0,n:0,nTour:0,pax:0,cancel:0,exp:null},DR={},dkey=function(at){var x=new Date(at);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());};
+    r[0].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel'){T.cancel++;return;}var v=o.total||0,dk=o.d||dkey(o.at);DR[dk]=(DR[dk]||0)+v;
       if(o.kind==='plan')T.plan+=v;else if(o.kind==='mini')T.mini+=v;else if(o.kind==='tour'&&o.tour&&o.tour.tr)T.trn+=v;else if(o.kind==='tour'){T.tour+=v;T.nTour++;T.pax+=+(o.tour&&o.tour.pax)||1;}else{T.food+=v;T.n++;}});
-    r[1].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel')return;T.wash+=o.price||0;});
-    var rn=0,dd=0;r[2].forEach(function(m){if(!m)return;dd++;rn+=Object.keys(m).length;});T.rn=rn;T.occ=dd?Math.round(rn*100/(allNos().length*dd)):null;
+    r[1].forEach(function(x){var o=x.data();if(o.void===true||o.st==='cancel')return;T.wash+=o.price||0;var dk=o.d||dkey(o.at);DR[dk]=(DR[dk]||0)+(o.price||0);});
+    var rn=0,dd=0,NO=allNos().length;T.days=days.map(function(d,i){var m=r[2][i];return {d:d,occ:m?Math.round(Object.keys(m).length*100/NO):null,rev:r2(DR[d]||0)};});r[2].forEach(function(m){if(!m)return;dd++;rn+=Object.keys(m).length;});T.rn=rn;T.occ=dd?Math.round(rn*100/(allNos().length*dd)):null;
     if(r[3]){T.exp=0;r[3].forEach(function(x){var e=x.data();if(e.st==='ok'&&e.cat!=='adv'&&(e.cur||'EGP')==='EGP')T.exp+=+e.amt||0;});}
     ['food','mini','tour','trn','wash','plan'].forEach(function(k){T[k]=r2(T[k]);});
     T.total=r2(T.food+T.mini+T.tour+T.trn+T.wash+T.plan);T.empty=!T.total&&!T.n&&!rn;return T;});}
@@ -2078,6 +2083,24 @@ function cmpLoad(){var ym=S.p.m||today().slice(0,7),t=today(),cur=ym===t.slice(0
    .catch(function(e){if(S.cmp&&S.cmp.key===key){S.cmp={key:key,at:Date.now(),P:P,err:String(e&&e.code||e)};render();}});}
 function cmpDelta(a,b){if(b==null||a==null)return '';if(!b)return a?'<span class="sub">جديد</span>':'';var p=Math.round((a-b)*100/b);
   return '<span style="font-size:12px;font-weight:800;color:'+(p>=0?'var(--ok)':'var(--bad,#b3261e)')+'">'+(p>=0?'▲ ':'▼ ')+Math.abs(p)+'%</span>';}
+// ---- charts for the month comparison (plain SVG; also go into the A4 PDF report) ----
+function chLine(A,B,lab){var W=340,H=150,pl=30,pb=20,n=Math.max(A.length,B.length,2),x=function(i){return pl+i*(W-pl-8)/(n-1);},y=function(v){return H-pb-(v||0)*(H-pb-10)/100;};
+  var path=function(L){var d='',on=false;L.forEach(function(p,i){if(p.occ==null){on=false;return;}d+=(on?'L':'M')+x(i).toFixed(1)+' '+y(p.occ).toFixed(1);on=true;});return d;};
+  var g=[0,50,100].map(function(v){return '<line x1="'+pl+'" x2="'+(W-8)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(pl-4)+'" y="'+(y(v)+4)+'" font-size="10" text-anchor="end" fill="var(--muted)">'+v+'%</text>';}).join('');
+  var xl=[0,Math.floor((n-1)/2),n-1].map(function(i){return '<text x="'+x(i)+'" y="'+(H-5)+'" font-size="10" text-anchor="middle" fill="var(--muted)">'+(i+1)+'</text>';}).join('');
+  return '<svg class="vkc" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+h(lab)+'" style="direction:ltr">'+g+xl+'<path d="'+path(B)+'" fill="none" stroke="#B9B0A2" stroke-width="2" stroke-dasharray="4 3"/><path d="'+path(A)+'" fill="none" stroke="#C9A24A" stroke-width="2.6" stroke-linejoin="round"/></svg>';}
+function chBars(rows,lab){var W=340,bh=18,gap=12,H=rows.length*(bh*2+gap)+4,mx=Math.max.apply(null,rows.map(function(r){return Math.max(r[1]||0,r[2]||0);}).concat([1])),lw=92,bw=W-lw-58;
+  return '<svg class="vkc" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+h(lab)+'" style="direction:ltr">'+rows.map(function(r,i){var y0=i*(bh*2+gap)+2,a=(r[1]||0)*bw/mx,b=(r[2]||0)*bw/mx;
+    return '<text x="'+(W-2)+'" y="'+(y0+bh+4)+'" font-size="12" font-weight="700" text-anchor="end" fill="var(--ink)">'+h(r[0])+'</text>'+
+      '<rect x="'+(W-lw-a)+'" y="'+y0+'" width="'+Math.max(a,1)+'" height="'+(bh-3)+'" rx="4" fill="#C9A24A"/><text x="'+(W-lw-a-4)+'" y="'+(y0+bh-6)+'" font-size="10" text-anchor="end" fill="var(--ink)">'+money(r[1]||0)+'</text>'+
+      '<rect x="'+(W-lw-b)+'" y="'+(y0+bh)+'" width="'+Math.max(b,1)+'" height="'+(bh-3)+'" rx="4" fill="#B9B0A2"/><text x="'+(W-lw-b-4)+'" y="'+(y0+2*bh-6)+'" font-size="10" text-anchor="end" fill="var(--muted)">'+money(r[2]||0)+'</text>';}).join('')+'</svg>';}
+function chCols(L,lab){var W=340,H=140,pb=18,n=Math.max(L.length,1),mx=Math.max.apply(null,L.map(function(p){return p.rev||0;}).concat([1])),bw=(W-12)/n;
+  return '<svg class="vkc" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+h(lab)+'" style="direction:ltr">'+L.map(function(p,i){var hh=(p.rev||0)*(H-pb-8)/mx;return '<rect x="'+(6+i*bw+1).toFixed(1)+'" y="'+(H-pb-hh).toFixed(1)+'" width="'+Math.max(bw-2,1).toFixed(1)+'" height="'+Math.max(hh,0).toFixed(1)+'" rx="2" fill="#C9A24A"><title>'+(i+1)+': '+money(p.rev||0)+'</title></rect>';}).join('')+
+    [0,Math.floor((n-1)/2),n-1].map(function(i){return '<text x="'+(6+i*bw+bw/2).toFixed(1)+'" y="'+(H-4)+'" font-size="10" text-anchor="middle" fill="var(--muted)">'+(i+1)+'</text>';}).join('')+'</svg>';}
+function cmpCharts(P,R){var A=R[0],B=R[1];if(A.empty)return '';var key='<div class="row" style="justify-content:flex-start;gap:14px;font-size:12px"><span><b style="color:#C9A24A">━━</b> '+h(P[0].label)+'</span><span><b style="color:#B9B0A2">━ ━</b> '+h(P[1].label)+'</span></div>';
+  return '<div class="card printme" style="gap:8px"><span class="ttl">📊 الإشغال يوم بيوم</span>'+key+chLine(A.days||[],B.empty?[]:(B.days||[]),'الإشغال يوم بيوم')+'</div>'+
+   '<div class="card printme" style="gap:8px"><span class="ttl">💰 الإيراد حسب القسم</span>'+key+chBars([['المطعم',A.food,B.food],['الميني بار',A.mini,B.mini],['الرحلات',A.tour,B.tour],['الانتقالات',A.trn,B.trn],['المغسلة',A.wash,B.wash],['فرق الوجبات',A.plan,B.plan]].filter(function(r){return r[1]||r[2];}),'الإيراد حسب القسم')+'</div>'+
+   '<div class="card printme" style="gap:8px"><span class="ttl">📅 الإيراد يوم بيوم · '+h(P[0].label)+'</span>'+chCols(A.days||[],'الإيراد يوم بيوم')+'</div>';}
 function vCmp(){setTimeout(cmpLoad,0);var ym=S.p.m||today().slice(0,7),t=today(),C=S.cmp;
   var head=top('📈 مقارنة الشهور','الشهر ده · الشهر اللي فات · نفس الشهر السنة اللي فاتت','reports')+'<div class="stack">'+toastHtml()+
    '<div class="card noprint" style="gap:8px"><div class="row" style="gap:8px;align-items:flex-end"><button class="btn b-line" style="width:auto" data-a="cmpM" data-v="'+cmpShift(ym,-1)+'">‹ قبله</button>'+
@@ -2098,7 +2121,7 @@ function vCmp(){setTimeout(cmpLoad,0);var ym=S.p.m||today().slice(0,7),t=today()
   if(R[1].empty)notes.push('الشهر اللي فات: مفيش بيانات مسجلة.');
   notes.push('▲ / ▼ = الشهر المختار زاد أو قل كام % عن العمود ده. المصروفات بالجنيه بس ومن غير السلف.');
   var sum='';if(!A.empty&&!R[1].empty&&R[1].total){var p=Math.round((A.total-R[1].total)*100/R[1].total);sum='<div class="card" style="background:'+(p>=0?'var(--ok-bg)':'var(--warn-bg)')+';color:'+(p>=0?'var(--ok)':'var(--warn)')+'"><b>'+(p>=0?'📈 الإيراد زاد ':'📉 الإيراد قل ')+Math.abs(p)+'% عن '+h(P[1].label)+'</b></div>';}
-  return head+sum+tbl+'<div class="card" style="gap:6px">'+notes.map(function(n){return '<span class="sub">• '+h(n)+'</span>';}).join('')+'</div></div>';}
+  return head+sum+cmpCharts(P,R)+tbl+'<div class="row noprint" style="gap:8px"><button class="btn b-main grow" data-a="eodPrint">اطبع</button></div><div class="card" style="gap:6px">'+notes.map(function(n){return '<span class="sub">• '+h(n)+'</span>';}).join('')+'</div></div>';}
 // ===== unusual activity of one day: cancels, removed charges, free items, meal-plan discounts, cancelled advances & transfers =====
 // v128: an item recorded at a price different from the menu, or a total that doesn't match its items + service & VAT
 var PX_FROM='2026-12-21',PXM=null;
@@ -3863,9 +3886,9 @@ function current(){
   if(S.view==='rec-codes'&&a.indexOf('rec')<0&&!isRestMgr())S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.25.2';
+var APP_VER='2026.12.25.3';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v135';
+var APP_LABEL='v136';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -3937,7 +3960,7 @@ function repPdf(){try{var src=[].slice.call(app.querySelectorAll('.printme'));if
     'header h1{margin:2px 0;font-size:20px}header p{margin:0;color:#6F675C;font-size:12px}.meta{text-align:left;font-size:10.5px;color:#6F675C;line-height:1.6}'+
     'section{border:1px solid #E8E1D5;border-radius:10px;padding:10px 12px;margin:0 0 10px;break-inside:avoid}section .ttl,section h2,section h3{display:block;font-weight:800;font-size:14px;color:#6B4E12;margin:0 0 6px}'+
     'table{width:100%;border-collapse:collapse;margin:4px 0}th{background:#15120E;color:#E9D7A8;font-weight:700;padding:6px;text-align:start}td{padding:5px 6px;border-bottom:1px solid #EEE7DA}tr:nth-child(even) td{background:#FAF6EE}'+
-    '.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.chip{border:1px solid #E8E1D5;border-radius:12px;padding:1px 8px;font-size:11px}.note{color:#6F675C}svg{max-width:22px;max-height:22px}img{max-width:100%}'+
+    '.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.chip{border:1px solid #E8E1D5;border-radius:12px;padding:1px 8px;font-size:11px}.note{color:#6F675C}svg:not(.vkc){max-width:22px;max-height:22px}svg.vkc{width:100%;max-width:520px;height:auto;display:block;margin:0 auto}img{max-width:100%}'+
     'footer{position:fixed;bottom:-12mm;left:0;right:0;display:flex;justify-content:space-between;font-size:9.5px;color:#9A9083;border-top:1px solid #E8E1D5;padding-top:4px}';
   var doc='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+h(title)+' – Villa Khufu</title><style>'+css+'</style></head><body>'+
     '<header><img src="'+location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'')+'logo.jpg" alt=""><div class="h"><div class="n">VILLA KHUFU PYRAMIDS HOTEL</div><h1>'+h(title)+'</h1>'+(sub?'<p>'+h(sub)+'</p>':'')+'</div><div class="meta">اتطبع '+h(dt)+(who?'<br>بواسطة '+h(who):'')+'</div></header>'+

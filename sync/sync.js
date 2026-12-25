@@ -586,6 +586,11 @@ async function applyToApp(ctx, aiosellRows, tmr) {
       }
       if (DRY) rep.diag = Object.keys(R).filter((k) => R[k].coHold).map((k) => k + ' ' + JSON.stringify({ st: R[k].status, in: R[k].in, out: R[k].out, bk: !!R[k].bk, arr: R[k].arrival ? R[k].arrival.in : null, aio: byRoom[k] ? { st: byRoom[k].status, in: byRoom[k].in, out: byRoom[k].out, sameBk: !!(byRoom[k].bk && byRoom[k].bk === R[k].bk), bkElsewhere: R[k].bk ? (Object.keys(byRoom).filter((q) => q !== k && byRoom[q].bk === R[k].bk).join(',') || null) : null } : null, bills: BILLS[k] || [] }));
       rep.tmr = TMR ? Object.keys(TMR.arr).length : null;
+      // check-in 14:00: rooms with a guest coming today that are not ready (for the 13:30 reminder)
+      rep.hkDue = Object.keys(R).filter((no) => { const r = Object.assign({}, R[no], upd[no] || {}); const a = r.arrival;
+        if (!a || !a.in || a.in > TODAY) return false; if (r.status === 'occ' && r.in === a.in) return false;
+        const cleanToday = r.cleanAt && new Date(r.cleanAt).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === TODAY;
+        return !(r.status === 'free' && (a.ready || cleanToday)); }).sort();
       return rep;
     }, { A: aiosellRows, TODAY: todayCairo(), DRY, TMR: tmr });
   } finally {
@@ -689,21 +694,23 @@ const FAILS = path.join(DIR, '.state', 'fails.json');
 const SKIPS = path.join(DIR, '.state', 'skips.json');
 function readFails() { try { return JSON.parse(fs.readFileSync(FAILS, 'utf8')); } catch (_) { return { n: 0, since: 0, sent: false }; } }
 function writeFails(x) { try { fs.mkdirSync(path.dirname(FAILS), { recursive: true }); fs.writeFileSync(FAILS, JSON.stringify(x)); } catch (_) {} }
-async function tellBoss(text) {
+async function tellBoss(text, roles) {
   if (DRY) return false;
   let ctx, page;
   try {
     ctx = await openContext(); page = await ctx.newPage();
     await page.goto(APP_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await appSignIn(page);
-    const id = await page.evaluate(async ({ text, TODAY }) => {
+    const id = await page.evaluate(async ({ text, TODAY, roles }) => {
       const db = firebase.firestore(); const me = firebase.auth().currentUser.uid;
       const staff = {}; (await db.collection('staff').get()).forEach((d) => { staff[d.id] = d.data(); });
       const boss = Object.keys(staff).find((u) => staff[u].username === 'fawzy') || Object.keys(staff).find((u) => staff[u].role === 'admin') || me;
-      const ref = await db.collection('msgs').add({ to: boss, from: me, by: me, text: String(text).slice(0, 1990), d: TODAY, at: Date.now(), read: false });
-      return ref.id;
-    }, { text, TODAY: todayCairo() });
-    try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'msg', id }) }); } catch (_) {}
+      const to = [boss].concat(Object.keys(staff).filter((u) => u !== boss && staff[u].active !== false && (roles || []).includes(staff[u].role)));
+      const ids = [];
+      for (const u of to) { const ref = await db.collection('msgs').add({ to: u, from: me, by: me, text: String(text).slice(0, 1990), d: TODAY, at: Date.now(), read: false }); ids.push(ref.id); }
+      return ids;
+    }, { text, TODAY: todayCairo(), roles: roles || [] });
+    for (const one of id) { try { await fetch(PUSH_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: 'msg', id: one }) }); } catch (_) {} }
     log('إنذار اتبعت لفوزي');
     return true;
   } catch (e) { log('تنبيه: ماقدرتش أبعت الإنذار (' + String((e && e.message) || e).split('\n')[0] + ')'); return false; }
@@ -742,6 +749,16 @@ async function runOnce() {
       for (const x of rep.skipL) { keep[x.m] = st[x.m] || { since: x.since, sent: false }; if (!keep[x.m].sent && now - keep[x.m].since >= 30 * 60000 && !(x.wait && hmNow < x.wait)) fresh.push(x); }
       if (fresh.length && await tellBoss('⚠️ الأبلكيشن مش متطابق مع السيستم من أكتر من نص ساعة:\n' + fresh.map((x) => '• ' + x.m.replace(/Aiosell/g, 'السيستم')).join('\n') + '\n\nالريسبشن يظبّطها، ولو مش واضحة ابعت الرسالة دي لـ Claude.')) fresh.forEach((x) => { keep[x.m].sent = true; });
       try { fs.mkdirSync(path.dirname(SKIPS), { recursive: true }); fs.writeFileSync(SKIPS, JSON.stringify(keep)); } catch (_) {}
+    }
+    // 13:30 (check-in is 14:00): one reminder a day to housekeeping managers, reception and Fawzy if arrival rooms aren't ready
+    if (!DRY && Array.isArray(rep.hkDue)) {
+      const hm = new Date().toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false });
+      const HK = path.join(DIR, '.state', 'hk1330.json'); let st = {}; try { st = JSON.parse(fs.readFileSync(HK, 'utf8')); } catch (_) {}
+      if (hm >= '13:30' && hm < '15:00' && st.d !== todayCairo() && rep.hkDue.length) {
+        if (await tellBoss('⏰ الساعة ١:٣٠ والتشيك إن الساعة ٢\nغرف وصول لسه مش جاهزة: ' + rep.hkDue.join('، ') + '\nالتنظيف يخلّصها والمدير يراجعها.', ['hkm', 'hks', 'rec', 'shiftm'])) {
+          try { fs.mkdirSync(path.dirname(HK), { recursive: true }); fs.writeFileSync(HK, JSON.stringify({ d: todayCairo() })); } catch (_) {}
+        }
+      }
     }
     // tell housekeeping managers which rooms just checked out, so they can hand them out for cleaning
     if (!DRY && rep.out && rep.out.length && typeof fetch === 'function') {
