@@ -485,6 +485,23 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         }
       }
 
+      // today's arrivals in rooms where the guest who leaves today is still inside: Aiosell's today table shows only that guest,
+      // so take them from last night's «arrivals tomorrow» list (prep/<today>.arr). Gone again by itself if the booking disappears
+      // after the old guest leaves (no-guest branch above). Check-out is 12:00, check-in 14:00.
+      {
+        const pt = ((await db.collection('prep').doc(TODAY).get().catch(() => null)) || { data: () => ({}) }).data() || {};
+        for (const room of Object.keys(pt.arr || {})) {
+          const x = pt.arr[room], r = R[room];
+          if (!r || !x || x.in !== TODAY) continue;
+          if (!byRoom[room] || rank(byRoom[room].status) !== 2 || byRoom[room].in === TODAY) continue; // only while the system still has the leaving guest inside
+          if (r.status === 'occ' && r.in === TODAY) continue; // the coming guest is already in
+          const was = (upd[room] && 'arrival' in upd[room]) ? upd[room].arrival : r.arrival;
+          if (was && was.in === TODAY) continue; // already shown
+          if (upd[room] && upd[room].status === 'occ') continue; // checked in this round
+          put(room, { arrival: { in: x.in, out: x.out || null, plan: x.plan || null, pax: x.pax ?? null, notes: x.notes || null, src: 'aiosell' } });
+          rep.arrAdd.push(room);
+        }
+      }
       // today's arrival for a room that still has the guest who leaves today: Aiosell lists both, the room keeps the guest
       // inside, but reception must still see the coming guest in «وصول النهارده» (marked «الغرفة لسه مشغولة بالنزيل اللي قبله»)
       for (const a of A) {
