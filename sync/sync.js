@@ -485,6 +485,18 @@ async function applyToApp(ctx, aiosellRows, tmr) {
         }
       }
 
+      // today's arrival for a room that still has the guest who leaves today: Aiosell lists both, the room keeps the guest
+      // inside, but reception must still see the coming guest in «وصول النهارده» (marked «الغرفة لسه مشغولة بالنزيل اللي قبله»)
+      for (const a of A) {
+        const room = a.room, r = R[room], cur = byRoom[room];
+        if (!r || rank(a.status) !== 1 || !a.in || a.in > TODAY || !cur || cur === a || rank(cur.status) !== 2) continue;
+        if (r.status !== 'occ' || r.in === a.in || (a.bk && a.bk === cur.bk)) continue;
+        const was = (upd[room] && 'arrival' in upd[room]) ? upd[room].arrival : r.arrival;
+        const arr = { in: a.in, out: a.out || null, plan: a.plan, pax: a.pax, notes: (was && was.in === a.in && was.notes) || null, src: 'aiosell' };
+        const same = was && was.in === arr.in && was.out === arr.out && (was.plan || null) === arr.plan && (was.pax ?? null) === arr.pax && was.src === 'aiosell';
+        if (!same) { put(room, { arrival: Object.assign({}, arr, was && was.in === arr.in ? { ready: was.ready ?? null, readyAt: was.readyAt ?? null } : {}) }); rep.arrAdd.push(room); }
+      }
+
       const PAY = /virtual credit card|charge|cancel|grace period|genius|payment|prepaid|paid|card|commission|invoice|price|rate|deposit|refund|booking\.?\s?com|extranet|expedia|settings/i;
       const clean = (t) => {
         const kept = String(t).split(/(?<=[.!?\n])\s+/).filter((x) => x.trim() && !PAY.test(x)).join(' ').trim().slice(0, 150);

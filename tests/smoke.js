@@ -612,18 +612,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         await db.collection('log').add({ room: '105', type: 'roomMove', at: Date.now() - 3600000, d: T, reason: 'test' });
         // 106: early checkout by reception 2h ago, system still says Checked In (same old guest) → stays out
         await db.collection('rooms').doc('106').set({ status: 'clean', in: null, out: null, gk: null, arrival: null, coAt: Date.now() - 2 * 3600000 }, { merge: true });
+        // 107: guest leaving today still inside + next guest arriving today (system lists both) → stays occupied AND shows the arrival
+        await db.collection('rooms').doc('107').set({ status: 'occ', in: IN3, out: T, gk: '454545', bk: 'BK107a', arrival: null, coAt: null }, { merge: true });
         const A = [
           { room: '104', status: 'Checked In', in: T, out: OUT, plan: 'HB', pax: 2, bk: 'BK104', notes: null },
           { room: '110', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK110', notes: null },
           { room: '102', status: 'Checked In', in: T, out: OUT, plan: 'BB', pax: 2, bk: 'BK102', notes: null },
           { room: '105', status: 'Checked In', in: IN3, out: OUT, plan: 'BB', pax: 2, bk: 'BK105', notes: null },
           { room: '106', status: 'Checked In', in: IN3, out: OUT, plan: 'BB', pax: 2, bk: 'BK106', notes: null },
+          { room: '107', status: 'Checked In', in: IN3, out: T, plan: 'BB', pax: 2, bk: 'BK107a', notes: null },
+          { room: '107', status: 'Assigned', in: T, out: OUT, plan: 'HB', pax: 3, bk: 'BK107b', notes: null },
         ];
         try {
           const fn = (0, eval)('(' + src + ')');
           const rep = await fn({ A, TODAY: T, DRY: false, TMR: null });
           const R = __DB.rooms;
-          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status, psk: Object.values(__DB.prep || {}).map((x) => x.skip || []).flat().map((x) => x.room) };
+          return { ok: 1, inn: rep.in, skip: rep.skip, g102: R['102'].gk, g104: R['104'].gk, g110: R['110'].gk, st102: R['102'].status, st105: R['105'].status, st106: R['106'].status, r107: { st: R['107'].status, ar: R['107'].arrival }, psk: Object.values(__DB.prep || {}).map((x) => x.skip || []).flat().map((x) => x.room) };
         } catch (e) { return { err: String(e && e.stack || e).slice(0, 300) }; }
       }, sc.mainSrc);
       ok(!r.err, 'sync: main step runs in the page without errors ' + (r.err || ''));
@@ -631,6 +635,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ok(r.ok && r.g104 && r.g110 && r.g104 !== r.g110 && r.g102 !== r.g104 && r.g102 !== r.g110, 'sync: rooms sharing a code get different codes ' + JSON.stringify([r.g104, r.g110, r.g102]));
       ok(r.ok && r.st105 === 'occ', 'sync: guest moved into a room that had a checkout earlier gets checked in ' + JSON.stringify({ st: r.st105, skip: r.skip }));
       ok(r.ok && r.st106 !== 'occ' && r.skip.some((x) => /^106: .*تشيك آوت بدري/.test(x)), 'sync: early checkout by reception still not undone ' + r.st106);
+      ok(r.ok && r.r107.st === 'occ' && r.r107.ar && r.r107.ar.in && r.r107.ar.plan === 'HB' && r.r107.ar.pax === 3, 'sync: today\'s arrival shows for a room whose guest leaves today ' + JSON.stringify(r.r107));
       ok(r.ok && r.psk.includes('106') && !r.psk.includes('110'), 'sync: rooms that need a person are saved for the app (not the code notes) ' + JSON.stringify(r.psk));
       // the card shows on the manager's home once the problem is 20 min old
       await ps.evaluate(() => { const db = firebase.firestore(); const k = Object.keys(__DB.prep).find((d) => (__DB.prep[d].skip || []).length); const sk = __DB.prep[k].skip.map((x) => Object.assign({}, x, { since: Date.now() - 45 * 60000 })); return db.collection('prep').doc(k).set({ skip: sk }, { merge: true }); });
