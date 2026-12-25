@@ -641,6 +641,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ok(r.ok && r.st106 !== 'occ' && r.skip.some((x) => /^106: .*تشيك آوت بدري/.test(x)), 'sync: early checkout by reception still not undone ' + r.st106);
       ok(r.ok && r.r107.st === 'occ' && r.r107.ar && r.r107.ar.in && r.r107.ar.plan === 'HB' && r.r107.ar.pax === 3, 'sync: today\'s arrival shows for a room whose guest leaves today ' + JSON.stringify(r.r107));
       ok(r.ok && r.r108.st === 'occ' && r.r108.ar && r.r108.ar.plan === 'FB' && r.r108.ar.notes === 'late', 'sync: today\'s arrival from last night\'s list shows while the leaving guest is still inside ' + JSON.stringify(r.r108));
+      // room status page: a room with the leaving guest inside also shows today's arrival
+      await ps.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rooms-st'; document.getElementById('app').appendChild(x); x.click(); }); await ps.waitForTimeout(500);
+      ok(await ps.evaluate(() => { const b = [...document.querySelectorAll('[aria-label^="غرفة 108،"]')][0]; return !!b && /وصول اليوم/.test(b.getAttribute('aria-label')) && /مغادرة اليوم/.test(b.getAttribute('aria-label')); }), 'room status: 108 shows leaving today and arriving today');
       ok(r.ok && r.psk.includes('106') && !r.psk.includes('110'), 'sync: rooms that need a person are saved for the app (not the code notes) ' + JSON.stringify(r.psk));
       // the card shows on the manager's home once the problem is 20 min old
       await ps.evaluate(() => { const db = firebase.firestore(); const k = Object.keys(__DB.prep).find((d) => (__DB.prep[d].skip || []).length); const sk = __DB.prep[k].skip.map((x) => Object.assign({}, x, { since: Date.now() - 45 * 60000 })); return db.collection('prep').doc(k).set({ skip: sk }, { merge: true }); });

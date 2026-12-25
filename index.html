@@ -1128,7 +1128,7 @@ var RS_B={occ:['مشغولة','rs-occ'],free:['فاضية',''],off:['مقفول�
 var RS_FL={'0':'الدور الأرضي','1':'الدور الأول','2':'الدور التاني','3':'الدور التالت','4':'الدور الرابع'};
 function rsIc(k,lg){return '<span class="rsi '+RS_I[k][1]+(lg?' lg':'')+'" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">'+RS_I[k][2]+'</svg></span>';}
 function rsOf(no){var r=room(no),t=today(),mm=S.maint.filter(function(m){return m.open&&String(m.room)===String(no);});
-  return {base:r.status==='occ'?'occ':r.status==='maint'?'off':'free',cl:needs(no)||!!r.task,ar:!!(r.status!=='occ'&&r.arrival&&r.arrival.in&&r.arrival.in<=t),dp:!!(r.status==='occ'&&r.out&&r.out<=t),mn:r.status==='maint'||mm.length>0,mm:mm};}
+  return {base:r.status==='occ'?'occ':r.status==='maint'?'off':'free',cl:needs(no)||!!r.task,ar:!!(r.arrival&&r.arrival.in&&r.arrival.in<=t&&!(r.status==='occ'&&r.in===r.arrival.in)),dp:!!(r.status==='occ'&&r.out&&r.out<=t),mn:r.status==='maint'||mm.length>0,mm:mm};}
 function rsHas(o,k){return k==='all'||(k in RS_B?o.base===k:!!o[k]);}
 function rsIcons(o){return ['cl','ar','dp','mn'].filter(function(k){return o[k];}).map(function(k){return rsIc(k);}).join('');}
 function rsAria(no,o,extra){return 'غرفة '+no+'، '+RS_B[o.base][0]+['cl','ar','dp','mn'].filter(function(k){return o[k];}).map(function(k){return '، '+RS_I[k][0];}).join('')+(extra?'، '+extra:'');}
@@ -3863,9 +3863,9 @@ function current(){
   if(S.view==='rec-codes'&&a.indexOf('rec')<0&&!isRestMgr())S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.25.1';
+var APP_VER='2026.12.25.2';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v134';
+var APP_LABEL='v135';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
