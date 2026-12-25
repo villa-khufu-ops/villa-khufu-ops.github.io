@@ -1163,6 +1163,7 @@ function vRoomsSt(){
     else if(a.indexOf('rec')>=0&&o.base==='occ')open='<button class="btn b-line" data-a="go" data-v="rec-room" data-n="'+sel+'">افتح الغرفة في الاستقبال</button>';
     else if(a.indexOf('rec')>=0&&o.ar)open='<button class="btn b-line" data-a="go" data-v="rec-arr">افتح وصول النهارده</button>';
     det='<div class="card" id="rsDet" style="border:2px solid var(--ink)"><div class="row"><span class="grow ttl" style="font-size:17px">غرفة '+sel+' · '+b[0]+'</span><button class="ib" data-a="rsSel" data-n="'+sel+'" aria-label="اقفل تفاصيل الغرفة">✕</button></div><span class="sub ltr" style="text-align:right">'+h(META[sel].cat)+'</span>'+(rsJobs(sel)||'<p class="sub" style="margin:0">مفيش مهام على الغرفة دي</p>')+open+
+      (o.base==='occ'&&(a.indexOf('rec')>=0||a.indexOf('users')>=0)?'<button class="btn '+(S.p.qr?'b-main':'b-line')+'" data-a="welQr">📱 '+(S.p.qr?'اقفل الـ QR':'QR للنزيل يصوّره')+'</button>'+(S.p.qr?qrBlock(sel):''):'')+
       '<button class="btn b-line" data-a="go" data-v="report" data-n="'+sel+'" data-b="rooms-st">'+ICON.wrench+' بلّغ عن صيانة</button></div>';}
   return top('حالة الغرف',C.occ+' مشغولة · '+C.free+' فاضية · '+C.off+' مقفولة',S.p.back||homeOf())+'<div class="stack">'+toastHtml()+
     rsChips(f,'rsF')+rsLegend()+det+rsGrid(f,function(no){return rsCard(no,'rsSel','',sel===no);})+'</div>';
@@ -1292,7 +1293,7 @@ function vRecRoom(){
     '<button class="btn b-line" style="background:transparent;color:#fff;border-color:#fff" data-a="go" data-v="rec-room" data-n="'+no+'">رجوع</button></div>':
    S.p.confirm?
    '<div class="card" style="border:2px solid var(--warn)"><span class="ttl">متأكد إن غرفة '+no+' خرجت؟</span>'+(due?'<span class="chip c-warn" style="align-self:flex-start;font-size:13px;white-space:normal">عليه '+parts.join(' + ')+(parts.length>1?' = <span class="money">'+money(due)+'</span>':'')+' · اتأكد إنه اتدفع</span>':'')+(lb.some(function(o){return o.st!=='done';})?'<span class="sub" style="color:var(--warn);font-weight:700">فيه غسيل للغرفة دي لسه في المغسلة</span>':'')+'<span class="sub">الغرفة هتتبعت للتنظيف عشان تتنضف</span><div class="row"><button class="btn b-main" data-a="doOut" data-n="'+no+'">أيوه، خرجت</button><button class="btn b-line" data-a="go" data-v="rec-room" data-n="'+no+'">لأ</button></div></div>':
-   (r.gk?'<div class="card" style="flex-direction:row;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:22px">🔑</span><span class="grow"><b>كود النزيل لطلبات الـ QR</b><br><span class="sub">بيتبعت جوه رسالة الترحيب · اديه للنزيل لو سأل</span></span><b class="ltr" style="font-size:24px;letter-spacing:3px">'+h(r.gk)+'</b></div>':'')+
+   (r.gk?'<div class="card" style="flex-direction:row;align-items:center;gap:10px;padding:10px 14px"><span style="font-size:22px">🔑</span><span class="grow"><b>كود النزيل لطلبات الـ QR</b><br><span class="sub">بيتبعت جوه رسالة الترحيب · اديه للنزيل لو سأل</span></span><b class="ltr" style="font-size:24px;letter-spacing:3px">'+h(r.gk)+'</b></div>':'')+'<button class="btn '+(S.p.qr?'b-main':'b-line')+'" data-a="welQr">📱 '+(S.p.qr?'اقفل الـ QR':'QR للنزيل يصوّره عند الدخول')+'</button>'+(S.p.qr?qrBlock(no):'')+
    '<button class="btn '+(r.in===today()?'b-wa':'b-line')+'" data-a="go" data-v="rec-wel" data-n="'+no+'">'+ICON.wa+' رسالة ترحيب للنزيل (الواي فاي · الفطار · المنيو)</button>'+
    '<button class="btn b-line" data-a="go" data-v="rec-inv" data-n="'+no+'">'+ICON.report+' فاتورة للنزيل (إنجليزي) · اطبع</button><button class="btn b-main" data-a="go" data-v="rec-room" data-n="'+no+'" data-c="1">'+ICON.out+' الغرفة خرجت · تسجيل خروج</button>';
   return top('غرفة '+no,'مشغولة','rec-occ')+'<div class="stack">'+toastHtml()+(r.coHold&&due?'<div class="alert" role="alert" style="background:#B42318;color:#fff">'+ICON.bell+'<span><b>الغرفة خرجت على السيستم وعليها فواتير مفتوحة</b><span>حصّل '+money(due)+' من النزيل وسجّل الخروج من هنا</span></span></div>':'')+checksBtn+
@@ -2912,6 +2913,7 @@ function vRecWel(){var no=S.p.no,lg=S.p.lg||'en',t=welMsg(no,lg);
    (S.p.qr?'<div class="card" style="align-items:center;text-align:center;gap:10px"><span class="ttl">خلّي النزيل يصوّر الكود ده بكاميرا موبايله</span><div style="width:260px;max-width:75vw;background:#fff;padding:10px;border-radius:12px">'+qrSvg(gLink(no))+'</div><span class="sub">بتفتحله صفحة غرفة '+no+' على طول بالكود بتاعه: يطلب أكل، يحجز رحلة، ويكلّم الاستقبال</span></div>':'')+'</div>';}
 var PRE_MSG=function(){return 'Welcome to Villa Khufu Pyramids! 🌴\nWe look forward to welcoming you.\n\nBefore you arrive, you can see our restaurant menu and book your tours or a massage here:\n'+preUrl()+'\n\nFor any help, message us on WhatsApp: +20 109 412 8452';};
 var qrLib=null;
+function qrBlock(no){return '<div class="card" style="align-items:center;text-align:center;gap:10px"><span class="ttl">خلّي النزيل يصوّر الكود ده بكاميرا موبايله</span><div style="width:260px;max-width:75vw;background:#fff;padding:10px;border-radius:12px">'+qrSvg(gLink(no))+'</div><span class="sub">بتفتحله صفحة غرفة '+no+' على طول بالكود بتاعه: يطلب أكل، يحجز رحلة، ويكلّم الاستقبال</span></div>';}
 function qrSvg(text){
   if(!window.qrcode){if(!qrLib){qrLib=document.createElement('script');qrLib.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';qrLib.onload=function(){render();};document.head.appendChild(qrLib);}return '<p class="hint">بيحمّل الـ QR…</p>';}
   try{var q=window.qrcode(0,'H');q.addData(text);q.make();return '<div style="position:relative">'+q.createSvgTag({cellSize:8,margin:2,scalable:true})+'<img src="icon-192.png" alt="" style="position:absolute;left:50%;top:50%;width:22%;height:22%;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #fff;background:#fff"></div>';}catch(e){return '<p class="err">الـ QR ما اتعملش</p>';}
@@ -3886,9 +3888,9 @@ function current(){
   if(S.view==='rec-codes'&&a.indexOf('rec')<0&&!isRestMgr())S.view=homeOf();
   return VIEWS[S.view]||vHome;
 }
-var APP_VER='2026.12.25.3';
+var APP_VER='2026.12.25.4';
 // the version people see: goes up by 1 with every update
-var APP_LABEL='v136';
+var APP_LABEL='v137';
 function verTxt(l){return 'Version '+String(l||'').replace(/^v/i,'');}
 var APP_NAME='';
 // ---------- "not sent yet" bar: a tap made without internet is kept on the phone and sent later, so say so instead of looking done ----------
@@ -4080,7 +4082,7 @@ app.addEventListener('click',function(ev){
   if(a==='logout'){try{if(window.VKApp&&VKApp.setAuth)VKApp.setAuth('');}catch(e){}auth&&auth.signOut();S.view='home';S.err='';return;}
   if(a==='sound'){toggleSound();return;}
   if(a==='rsF'){S.p.f=b.dataset.f;render();return;}
-  if(a==='rsSel'){S.p.sel=S.p.sel===no?null:no;render();if(S.p.sel)setTimeout(function(){var d=document.getElementById('rsDet');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest'});},30);return;}
+  if(a==='rsSel'){S.p.sel=S.p.sel===no?null:no;S.p.qr=false;render();if(S.p.sel)setTimeout(function(){var d=document.getElementById('rsDet');if(d&&d.scrollIntoView)d.scrollIntoView({block:'nearest'});},30);return;}
   if(a==='dirtyRoom'){flash('غرفة '+no+' لسه ما اتنضفتش · استنى التنظيف يخلّصها ويراجعها');return;}
   if(a==='tab'){S.p.tab=b.dataset.t;if(S.view==='hk')S.lastTab=b.dataset.t;render();return;}
   if(a==='arrIn'){var ar=room(no).arrival;if(!ar||room(no).status!=='free')return;logEv('checkin',no,{ready:!!ar.ready});aioTodo(no,'دخول النزيل ('+fmt(ar.in)+' ← '+fmt(ar.out)+')');

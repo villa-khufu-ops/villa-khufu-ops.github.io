@@ -555,6 +555,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-a="welQr"]'); await p.waitForTimeout(400);
   t = await txt(p); ok(t.includes('خلّي النزيل يصوّر') && (await p.locator('#app svg').count()) >= 1, 'reception can show the guest a QR of his room page');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/welqr.png', fullPage: true });
+  // v137: the guest QR also from the room page and from حالة الغرف
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rec-room'; x.dataset.n = '104'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  await p.click('[data-a="welQr"]'); await p.waitForTimeout(300);
+  t = await txt(p); ok(t.includes('خلّي النزيل يصوّر') && t.includes('اقفل الـ QR'), 'room page opens the guest QR in one tap');
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rooms-st'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  t = await txt(p); ok(!t.includes('خلّي النزيل يصوّر'), 'QR closed after leaving the page');
+  await p.click('[data-a="rsSel"][data-n="104"]'); await p.waitForTimeout(300);
+  await p.click('#rsDet [data-a="welQr"]'); await p.waitForTimeout(300);
+  t = await txt(p); ok(t.includes('خلّي النزيل يصوّر') && t.includes('غرفة 104'), 'room status page shows the guest QR of the chosen room');
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/rs-qr.png' });
 
   // 7. attendance page
   p = await page('rec.html');
