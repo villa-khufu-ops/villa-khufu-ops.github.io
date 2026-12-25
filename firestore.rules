@@ -114,8 +114,8 @@ service cloud.firestore {
             && resource.data.kind == 'tour'
             && onlyKeys(['tour'])
             && request.resource.data.tour.diff(resource.data.tour).affectedKeys().hasOnly(['phone', 'flight', 'date', 'time', 'pax', 'from', 'to']))
-        // المطبخ: استلام وجاهز بس
-        || (hasRole(['kit'])
+        // المطبخ والويتر: استلام وجاهز بس
+        || (hasRole(['kit', 'rest'])
             && onlyKeys(['st', 'ackAt', 'ackBy', 'next', 'readyAt'])
             && request.resource.data.st in ['prep', 'ready']);
       allow delete: if isAdmin();

@@ -613,6 +613,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     if (process.env.SHOTS) await pc.screenshot({ path: process.env.SHOTS + '/cmp-charts.png', fullPage: true });
     ok(pc.errs.length === 0, 'v136 charts: no script errors ' + pc.errs.join(' | ')); }
 
+  // v138: the waiter receives the order, marks it ready, and sees the room codes
+  { const pw = await page('waiter.html');
+    await pw.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rest-orders'; document.getElementById('app').appendChild(x); x.click(); }); await pw.waitForTimeout(500);
+    ok(await pw.locator('[data-a="kAck"][data-id="wo1"]').count() === 1, 'waiter can receive a new order');
+    await pw.click('[data-a="kAck"][data-id="wo1"]'); await pw.waitForTimeout(400);
+    ok(await pw.evaluate(() => __DB.orders.wo1.st === 'prep' && __DB.orders.wo1.ackBy === 'w5'), 'waiter receiving puts the order in preparation');
+    await pw.click('[data-a="kReady"][data-id="wo1"]'); await pw.waitForTimeout(400);
+    ok(await pw.evaluate(() => __DB.orders.wo1.st === 'ready'), 'waiter can mark the order ready');
+    await pw.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'rest'; document.getElementById('app').appendChild(x); x.click(); }); await pw.waitForTimeout(400);
+    ok(await pw.locator('[data-a="go"][data-v="rec-codes"]').count() >= 1, 'waiter has the room codes button');
+    await pw.click('[data-a="go"][data-v="rec-codes"]'); await pw.waitForTimeout(400);
+    const tw = await txt(pw); ok(tw.includes('أكواد الغرف') && tw.includes('111222') && (await pw.locator('[data-a="gkRenew"]').count()) === 0, 'waiter sees the room codes, without the renew button');
+    ok(pw.errs.length === 0, 'v138 waiter: no script errors ' + pw.errs.join(' | ')); }
+
   // sync/sync.js: code that runs inside the app page must only use browser things, and the main sync step must run without errors
   { const sc = require('./sync-check.js');
     ok(sc.count >= 5 && sc.bad.length === 0, 'sync: page code uses no Node-only variables ' + sc.bad.join(' | '));

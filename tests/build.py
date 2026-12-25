@@ -12,6 +12,7 @@ pages = {
   'guest.html': ('', ''),
   'hkm.html': ('m8', "__DB.staff.m8={name:'مديرة التنظيف',username:'hkm',role:'hkm',active:true};"),
   'restm.html': ('m7', "__DB.staff.m7={name:'المتر',username:'maitre',role:'restm',active:true};"),
+  'waiter.html': ('w5', "__DB.staff.w5={name:'الويتر',username:'waiter',role:'rest',active:true};__DB.rooms['104']=Object.assign(__DB.rooms['104']||{},{status:'occ',gk:'111222'});__DB.orders=Object.assign(__DB.orders||{},{wo1:{d:new Date().toISOString().slice(0,10),at:Date.now()-60000,by:'r1',dest:'table',table:'4',items:[{n:'Koshari',p:5,q:1}],total:6.4,st:'new',no:7,pay:'cash',paid:false}});"),
   'kitchen.html': ('u1', "__DB.geo=Object.assign(__DB.geo||{},{printer:{kit:'192.168.1.100'}});__DB.orders=Object.assign(__DB.orders||{},{ko1:{d:new Date().toISOString().slice(0,10),at:Date.now()-60000,by:'r1',dest:'table',table:'5',items:[{n:'Koshari',p:5,q:2}],total:12.77,st:'new',no:3,pay:'cash',paid:true}});__DB.prt={ko1:{st:'fail',at:Date.now()-50000,by:'r1',no:3,err:'x'}};"),
 }
 for f, (uid, extra) in pages.items():
