@@ -662,8 +662,10 @@ async function nightlyErrors(ctx) {
       let AL = null;
       try { if (window.vkDayAlerts) AL = await window.vkDayAlerts(TODAY); } catch (_) { AL = null; }
       const nA = AL && AL.L ? AL.L.length : 0;
+      let ACT = null;
+      try { if (window.vkDayActs) ACT = await window.vkDayActs(TODAY); } catch (_) { ACT = null; }
       await pref.set({ errRepD: TODAY, errRepN: L.length, alN: nA }, { merge: true });
-      if (!L.length && !nA) return { n: 0 };
+      if (!L.length && !nA && !(ACT && ACT.length)) return { n: 0 };
       const staff = {}; (await db.collection('staff').get()).forEach((d) => { staff[d.id] = d.data(); });
       const boss = Object.keys(staff).find((u) => staff[u].username === 'fawzy') || Object.keys(staff).find((u) => staff[u].role === 'admin') || me;
       const G = {};
@@ -677,7 +679,9 @@ async function nightlyErrors(ctx) {
         al = '🚨 حاجات غريبة النهارده (' + nA + ')\n' + who + '\n\n' + top + (nA > 10 ? '\n… والباقي في التقارير ← حاجات غريبة حصلت' : '');
       }
       const er = L.length ? '🛠️ أخطاء الأبلكيشن · آخر 24 ساعة\n' + L.length + ' خطأ عند الموظفين:\n\n' + lines.join('\n') + '\n\nابعت الجزء ده لـ Claude يصلّحه.' : '';
-      const text = ('📋 تقرير آخر اليوم\n\n' + [al, er].filter(Boolean).join('\n\n──────\n\n')).slice(0, 1990);
+      // who did what today (details: التقارير ← شغل الموظفين اليوم)
+      const ac = ACT && ACT.length ? '👥 شغل الموظفين النهارده\n' + ACT.slice(0, 14).map((x) => '• ' + x.who + ': ' + x.n + ' عملية' + (x.h ? ' · ' + x.h + ' ساعة' : '') + (x.top.length ? ' (' + x.top.join('، ') + ')' : '')).join('\n') + '\nالتفاصيل: التقارير ← شغل الموظفين اليوم' : '';
+      const text = ('📋 تقرير آخر اليوم\n\n' + [al, ac, er].filter(Boolean).join('\n\n──────\n\n')).slice(0, 1990);
       const ref = await db.collection('msgs').add({ to: boss, from: me, by: me, text, d: TODAY, at: Date.now(), read: false });
       return { n: L.length, a: nA, id: ref.id };
     }, { TODAY: todayCairo() });

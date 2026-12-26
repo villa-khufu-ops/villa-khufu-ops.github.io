@@ -633,6 +633,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const tw = await txt(pw); ok(tw.includes('أكواد الغرف') && tw.includes('111222') && (await pw.locator('[data-a="gkRenew"]').count()) === 0, 'waiter sees the room codes, without the renew button');
     ok(pw.errs.length === 0, 'v138 waiter: no script errors ' + pw.errs.join(' | ')); }
 
+  // v140: daily staff activity report
+  { const pa = await page('admin.html');
+    await pa.evaluate(() => { const d = new Date(), T = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), n = Date.now();
+      firebase.firestore().collection('staff').doc('k9').set({ name: 'سعيد الويتر', username: 'saeed', role: 'rest', active: true });
+      __DB.log = Object.assign(__DB.log || {}, { la1: { d: T, at: n - 7200e3, type: 'checkin', room: '104', by: 'r1' }, la2: { d: T, at: n - 3600e3, type: 'roomMove', room: '105', by: 'u1', src: 'aiosell' } });
+      __DB.orders = Object.assign(__DB.orders || {}, { ao1: { d: T, at: n - 5000e3, by: 'k9', kind: 'food', table: '3', items: [{ n: 'Koshari', p: 5, q: 2 }], total: 12.77, st: 'done', no: 41 } });
+      __DB.att = Object.assign(__DB.att || {}, { at1: { uid: 'k9', d: T, inAt: n - 8 * 3600e3, outAt: n - 3600e3, st: 'closed' } }); });
+    await pa.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'act'; document.getElementById('app').appendChild(x); x.click(); }); await pa.waitForTimeout(1500);
+    const ta = await txt(pa);
+    ok(ta.includes('شغل الموظفين') && ta.includes('سعيد الويتر') && ta.includes('أوردر مطعم') && ta.includes('7س'), 'staff activity: waiter with his order and 7 hours');
+    ok(ta.includes('تشيك إن') && ta.includes('التحديث التلقائي'), 'staff activity: reception check-in, automatic sync counted apart');
+    const na = await pa.evaluate(() => window.vkDayActs().then((L) => L.map((x) => x.who + ':' + x.n).join('|')));
+    ok(/سعيد الويتر:1/.test(na), 'nightly summary lists each employee ' + na);
+    if (process.env.SHOTS) await pa.screenshot({ path: process.env.SHOTS + '/act.png', fullPage: true });
+    ok(pa.errs.length === 0, 'v140 activity: no script errors ' + pa.errs.join(' | ')); }
+
   // sync/sync.js: code that runs inside the app page must only use browser things, and the main sync step must run without errors
   { const sc = require('./sync-check.js');
     ok(sc.count >= 5 && sc.bad.length === 0, 'sync: page code uses no Node-only variables ' + sc.bad.join(' | '));
