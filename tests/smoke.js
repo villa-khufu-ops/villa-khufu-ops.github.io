@@ -201,6 +201,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await p.click('[data-v="att-all"]'); await p.waitForTimeout(600);
   ok((await txt(p)).includes('حضور فريق التنظيف'), 'housekeeping manager sees her team attendance for the month');
   if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/hkm.png' });
+  // v139: the supervisor presses «استلمت · هتبدأ» for the worker
+  await p.evaluate(() => { __DB.staff.hw1 = { name: 'سعاد', username: 'soad', role: 'hk', active: true }; const at = Date.now() - 60000; return firebase.firestore().collection('rooms').doc('105').set({ status: 'clean', task: { w: 'hw1', st: 'new', at } }, { merge: true }); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const x = document.createElement('button'); x.dataset.a = 'go'; x.dataset.v = 'hk'; document.getElementById('app').appendChild(x); x.click(); }); await p.waitForTimeout(400);
+  ok(await p.locator('[data-a="ack"][data-n="105"]').count() === 1, 'supervisor sees «استلمت · هتبدأ» for a room given to a worker');
+  await p.click('[data-a="ack"][data-n="105"]'); await p.waitForTimeout(500);
+  ok(await p.evaluate(() => { const t = __DB.rooms['105'].task; return t.st === 'ack' && t.w === 'hw1' && t.ackBy === 'm8'; }), 'supervisor accept keeps the room on the worker and records who pressed');
   ok(p.errs.length === 0, 'housekeeping manager: no script errors ' + p.errs.join(' | '));
   // 6b. driver account: sees only his transfers, with weekday, guest phone and flight
   p = await page('driver.html');
